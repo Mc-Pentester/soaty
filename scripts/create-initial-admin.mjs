@@ -1,10 +1,8 @@
 #!/usr/bin/env node
-"use strict";
-
-const readline = require("node:readline");
-const { stdin, stdout } = require("node:process");
-const { PrismaClient, UserRole } = require("@prisma/client");
-const { hash } = require("bcryptjs");
+import readline from "node:readline";
+import { stdin, stdout } from "node:process";
+import { PrismaClient, UserRole } from "@prisma/client";
+import { hash } from "bcryptjs";
 
 const prisma = new PrismaClient();
 
