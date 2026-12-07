@@ -8,7 +8,7 @@ declare module "next-auth" {
     user: {
       id: string;
       role: UserRole;
-    } & DefaultSession["user"];
+    } & NonNullable<DefaultSession["user"]>;
   }
 
   interface User {

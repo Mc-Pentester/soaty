@@ -41,12 +41,12 @@ export const authOptions: NextAuthOptions = {
     async jwt({ token, user }) {
       if (user) {
         token.sub = user.id;
-        token.role = (user as typeof user & { role: string }).role;
+        token.role = user.role;
       }
       return token;
     },
     async session({ session, token }) {
-      if (session.user && token.sub && typeof token.role === "string") {
+      if (session.user && token.sub && token.role) {
         session.user.id = token.sub;
         session.user.role = token.role;
       }
