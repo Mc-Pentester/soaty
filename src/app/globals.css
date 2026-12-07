@@ -1,0 +1,4 @@
+:root { color-scheme: light; --ink: #17251f; --muted: #64746c; --brand: #176b4b; --paper: #f5f8f5; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: Arial, Helvetica, sans-serif; }
+a { color: inherit; }
