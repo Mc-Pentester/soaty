@@ -24,3 +24,17 @@
 - Les dons validés et les écritures comptables ne sont pas effacés sans piste d'audit.
 - Minimiser les données personnelles ; ne pas exposer publiquement les informations des enfants ou des bénéficiaires.
 - Les intégrations de paiement restent désactivées tant que les comptes marchands, webhooks et vérifications de signature ne sont pas validés.
+
+## Provisionnement du premier administrateur
+
+Le premier compte ADMIN est créé uniquement depuis un terminal de confiance, avec accès direct à la base PostgreSQL. Il n'existe aucune route HTTP d'inscription ou de bootstrap.
+
+1. Configurer `DATABASE_URL` dans l'environnement privé du serveur.
+2. Appliquer les migrations validées : `npx prisma migrate deploy`.
+3. Depuis le répertoire du projet, lancer `npm run admin:create`.
+4. Saisir le courriel, le nom et un mot de passe d'au moins 14 caractères. La saisie du mot de passe est masquée et confirmée.
+5. Se connecter via `/connexion`, puis vérifier les permissions depuis l'interface d'administration.
+
+Le script normalise le courriel en minuscules, calcule un hash bcrypt (coût 12), n'affiche jamais le mot de passe ou son hash et utilise une transaction sérialisable. Il refuse de créer un second ADMIN. En cas de conflit de transaction, relancer la commande après avoir vérifié l'état de la base.
+
+Ne pas exécuter cette commande sur un poste partagé ou une base de production sans sauvegarde vérifiée. Ne jamais placer le mot de passe dans le code, dans un fichier versionné, dans une commande shell ou dans les journaux. La procédure de création des comptes suivants doit rester réservée aux administrateurs autorisés.
