@@ -1,0 +1,56 @@
+import { compare } from "bcryptjs";
+import type { NextAuthOptions } from "next-auth";
+import CredentialsProvider from "next-auth/providers/credentials";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+
+const credentialsSchema = z.object({
+  email: z.string().trim().email().max(254),
+  password: z.string().min(1).max(128),
+});
+
+export const authOptions: NextAuthOptions = {
+  session: { strategy: "jwt", maxAge: 8 * 60 * 60 },
+  pages: { signIn: "/connexion" },
+  providers: [
+    CredentialsProvider({
+      name: "SOATY",
+      credentials: {
+        email: { label: "Courriel", type: "email" },
+        password: { label: "Mot de passe", type: "password" },
+      },
+      async authorize(rawCredentials) {
+        const parsed = credentialsSchema.safeParse(rawCredentials);
+        if (!parsed.success) return null;
+
+        const email = parsed.data.email.toLowerCase();
+        const user = await prisma.user.findUnique({
+          where: { email },
+          select: { id: true, email: true, name: true, passwordHash: true, role: true, active: true },
+        });
+
+        if (!user?.active) return null;
+        const validPassword = await compare(parsed.data.password, user.passwordHash);
+        if (!validPassword) return null;
+
+        return { id: user.id, email: user.email, name: user.name, role: user.role };
+      },
+    }),
+  ],
+  callbacks: {
+    async jwt({ token, user }) {
+      if (user) {
+        token.sub = user.id;
+        token.role = (user as typeof user & { role: string }).role;
+      }
+      return token;
+    },
+    async session({ session, token }) {
+      if (session.user && token.sub && typeof token.role === "string") {
+        session.user.id = token.sub;
+        session.user.role = token.role;
+      }
+      return session;
+    },
+  },
+};
