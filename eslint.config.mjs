@@ -1,11 +1,6 @@
-export default [
+import tseslint from "typescript-eslint";
+
+export default tseslint.config(
   { ignores: [".next/**", "node_modules/**", "coverage/**"] },
-  {
-    files: ["**/*.{js,mjs,ts,tsx}"],
-    rules: {
-      "no-debugger": "error",
-      "no-duplicate-imports": "error",
-      "no-unreachable": "error",
-    },
-  },
-];
+  ...tseslint.configs.recommended,
+);
