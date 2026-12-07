@@ -7,6 +7,7 @@ import { InvalidJsonBodyError, parseJsonBody } from "@/lib/request-json";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
+const USERS_PER_PAGE = 20;
 const createUserSchema = z.object({
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   name: z.string().trim().min(2).max(120),
@@ -30,14 +31,24 @@ function errorResponse(error: unknown) {
   return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     await requirePermission("users:manage");
+    const requestedPage = Number(new URL(request.url).searchParams.get("page") ?? "1");
+    if (!Number.isSafeInteger(requestedPage) || requestedPage < 1) {
+      return NextResponse.json({ error: "INVALID_PAGE" }, { status: 400 });
+    }
+
+    const total = await prisma.user.count();
+    const totalPages = Math.max(1, Math.ceil(total / USERS_PER_PAGE));
+    const page = Math.min(requestedPage, totalPages);
     const users = await prisma.user.findMany({
-      orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: 100,
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+      skip: (page - 1) * USERS_PER_PAGE,
+      take: USERS_PER_PAGE,
       select: { id: true, email: true, name: true, role: true, active: true, createdAt: true },
     });
-    return NextResponse.json({ users });
+    return NextResponse.json({ users, page, pageSize: USERS_PER_PAGE, total, totalPages });
   } catch (error) { return errorResponse(error); }
 }
 
