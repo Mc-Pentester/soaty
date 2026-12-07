@@ -1,4 +1,5 @@
 import type { UserRole } from "@prisma/client";
+import type { DefaultSession } from "next-auth";
 import "next-auth";
 import "next-auth/jwt";
 
@@ -7,7 +8,7 @@ declare module "next-auth" {
     user: {
       id: string;
       role: UserRole;
-    } & NonNullable<Session["user"]>;
+    } & DefaultSession["user"];
   }
 
   interface User {
