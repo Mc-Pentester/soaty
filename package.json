@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "admin:create": "node scripts/create-initial-admin.cjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
