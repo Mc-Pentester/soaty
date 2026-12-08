@@ -1,0 +1,42 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+
+export const dynamic = "force-dynamic";
+
+function money(minor: bigint, currency: "HTG" | "USD", lang: string) {
+  return new Intl.NumberFormat(lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
+}
+
+export default async function CampaignDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ lang?: string }> }) {
+  const { id } = await params;
+  const query = await searchParams;
+  const lang = query.lang === "ht" || query.lang === "en" ? query.lang : "fr";
+  const campaign = await prisma.campaign.findFirst({
+    where: { id, active: true, AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: new Date() } }] }, { OR: [{ endsAt: null }, { endsAt: { gte: new Date() } }] }] },
+    select: { id: true, title: true, description: true, targetMinor: true, targetCurrency: true, startsAt: true, endsAt: true }
+  });
+  if (!campaign) notFound();
+  const total = await prisma.donation.aggregate({ where: { campaignId: id, currency: campaign.targetCurrency, status: "VALIDATED" }, _sum: { amountMinor: true }, _count: { _all: true } });
+  const collected = total._sum.amountMinor ?? 0n;
+  const pct = campaign.targetMinor > 0n ? Math.min(100, Number(collected * 100n / campaign.targetMinor)) : 0;
+  const content = {
+    fr: { back: "Toutes les campagnes", label: "Campagne SOATY", goal: "Objectif de collecte", raised: "Montant validé", donors: "dons validés", progress: "de l’objectif atteint", about: "À propos de ce projet", contribute: "Comment contribuer", unavailable: "Les paiements en ligne ne sont pas encore activés. Contactez l’équipe SOATY pour connaître les modalités de contribution.", note: "Les montants présentés correspondent aux dons validés dans cette devise. Aucun taux de conversion n’est appliqué.", dates: "Période de collecte", ongoing: "Campagne ouverte", start: "Début", end: "Fin" },
+    ht: { back: "Tout kanpay yo", label: "Kanpay SOATY", goal: "Objektif koleksyon", raised: "Montan valide", donors: "don valide", progress: "nan objektif la reyalize", about: "Konsènan pwojè sa a", contribute: "Kijan pou kontribye", unavailable: "Peman sou entènèt poko aktive. Kontakte ekip SOATY pou konnen kijan ou ka kontribye.", note: "Montan yo se don ki valide nan menm lajan an. Nou pa fè okenn konvèsyon.", dates: "Peryòd koleksyon", ongoing: "Kanpay la ouvè", start: "Kòmansman", end: "Fen" },
+    en: { back: "All campaigns", label: "SOATY campaign", goal: "Fundraising goal", raised: "Validated amount", donors: "validated donations", progress: "of goal reached", about: "About this project", contribute: "How to contribute", unavailable: "Online payments are not enabled yet. Contact the SOATY team for available contribution options.", note: "Figures show validated donations in this currency only. No currency conversion is applied.", dates: "Campaign period", ongoing: "Campaign open", start: "Starts", end: "Ends" }
+  }[lang];
+  const date = (value: Date | null) => value ? value.toLocaleDateString(lang === "en" ? "en-US" : "fr-HT", { day: "numeric", month: "long", year: "numeric" }) : content.ongoing;
+  return <main className="detail-page">
+    <div className="detail-top"><Link href={"/?lang=" + lang} className="brand"><span className="brand-mark">S</span><span>SOATY<small>SOVE AVNI TIMOUN YO</small></span></Link><Link href={"/?lang=" + lang} className="detail-back">← {content.back}</Link></div>
+    <section className="detail-hero">
+      <div className="detail-art"><span>SOATY <b>✳</b></span><div className="detail-art-orbit" /><div className="detail-art-core">✳</div></div>
+      <div className="detail-copy"><p className="eyebrow"><span />{content.label}</p><h1>{campaign.title}</h1><p>{campaign.description}</p><div className="detail-period"><span>{content.dates}</span><strong>{date(campaign.startsAt)} — {date(campaign.endsAt)}</strong></div></div>
+    </section>
+    <section className="detail-progress">
+      <div><p className="eyebrow">{content.raised}</p><strong className="detail-raised">{money(collected, campaign.targetCurrency, lang)}</strong><p className="detail-note">{content.note}</p></div>
+      <div className="detail-target"><span>{content.goal}</span><strong>{money(campaign.targetMinor, campaign.targetCurrency, lang)}</strong><div className="progress-track" role="progressbar" aria-label={content.progress} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><span style={{ width: pct + "%" }} /></div><div className="progress-meta"><span>{pct}% {content.progress}</span><span>{total._count._all} {content.donors}</span></div></div>
+    </section>
+    <section className="detail-bottom"><div><p className="eyebrow">SOATY · {content.about}</p><h2>{campaign.title}</h2><p>{campaign.description}</p></div><aside id="contribuer"><p className="eyebrow">{content.contribute}</p><p>{content.unavailable}</p><span className="coming-soon">SOATY · HAÏTI</span></aside></section>
+    <footer className="detail-footer">SOATY · Sove Avni Timoun Yo <Link href={"/?lang=" + lang}>← {content.back}</Link></footer>
+  </main>;
+}
