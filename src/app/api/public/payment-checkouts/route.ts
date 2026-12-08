@@ -35,6 +35,8 @@ export async function POST(request: Request) {
 
     assertTranzakLiveConfig();
     const result = await prisma.$transaction(async tx => {
+      const latestIntent = await tx.donationIntent.findUnique({ where: { id: intent.id }, select: { status: true } });
+      if (!latestIntent || latestIntent.status === "PAID" || latestIntent.status === "CLOSED") throw new Error("INTENT_NOT_PAYABLE");
       const active = await tx.paymentAttempt.findFirst({
         where: { donationIntentId: intent.id, status: { in: [PaymentAttemptStatus.PENDING, PaymentAttemptStatus.PROCESSING] } },
         orderBy: { createdAt: "desc" },
@@ -83,6 +85,7 @@ export async function POST(request: Request) {
     }
   } catch (error) {
     if (error instanceof SyntaxError || error instanceof z.ZodError) return NextResponse.json({ error: "INVALID_REQUEST" }, { status: 400 });
+    if (error instanceof Error && error.message === "INTENT_NOT_PAYABLE") return NextResponse.json({ error: "INTENT_NOT_PAYABLE" }, { status: 409 });
     if (error instanceof Error && (error.message === "CHECKOUT_IN_PROGRESS" || error.message === "CHECKOUT_METHOD_ALREADY_SELECTED")) return NextResponse.json({ error: error.message }, { status: 409 });
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return NextResponse.json({ error: "CHECKOUT_IN_PROGRESS" }, { status: 409 });
     if (error instanceof TranzakError && error.message.includes("NOT_CONFIGURED")) return NextResponse.json({ error: "PAYMENT_PROVIDER_NOT_READY" }, { status: 503 });
