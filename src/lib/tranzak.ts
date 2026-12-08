@@ -24,7 +24,7 @@ export function webhookSecret() {
 }
 
 export function decimalToMinor(value: string | number): bigint {
-  const match = /^(\\d{1,12})(?:\\.(\\d{1,2}))?$/.exec(String(value));
+  const match = /^(\d{1,12})(?:\.(\d{1,2}))?$/.exec(String(value));
   if (!match) throw new TranzakError("INVALID_PROVIDER_AMOUNT");
   return BigInt(match[1]) * 100n + BigInt((match[2] || "").padEnd(2, "0"));
 }
@@ -68,6 +68,18 @@ export async function retrieveTranzakPayment(transactionId: string) {
 export function verifyTranzakSignature(rawBody: string, signature: string, secret = webhookSecret()) {
   if (!/^[a-f0-9]{64}$/i.test(signature)) return false;
   const expected = createHmac("sha256", secret).update(rawBody, "utf8").digest();
+  const supplied = Buffer.from(signature, "hex");
+  return supplied.length === expected.length && timingSafeEqual(expected, supplied);
+}
+
+export function verifyTranzakReturnQuery(rawQuery: string, secret = webhookSecret()) {
+  const marker = "&signature=";
+  const position = rawQuery.lastIndexOf(marker);
+  if (position < 0) return false;
+  const signed = rawQuery.slice(0, position);
+  const signature = rawQuery.slice(position + marker.length);
+  if (!/^[a-f0-9]{64}$/i.test(signature)) return false;
+  const expected = createHmac("sha256", secret).update(signed, "utf8").digest();
   const supplied = Buffer.from(signature, "hex");
   return supplied.length === expected.length && timingSafeEqual(expected, supplied);
 }
