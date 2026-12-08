@@ -32,6 +32,12 @@ enum DonationStatus {
   CANCELLED
 }
 
+enum DonationIntentStatus {
+  OPEN
+  CONTACTED
+  CLOSED
+}
+
 enum AuditAction {
   CREATE
   UPDATE
@@ -74,6 +80,7 @@ model Campaign {
   startsAt DateTime?
   endsAt DateTime?
   donations Donation[]
+  donationIntents DonationIntent[]
   auditEntries AuditLog[]
   createdAt DateTime @default(now())
 }
@@ -100,6 +107,23 @@ model Donation {
   auditEntries AuditLog[]
   @@index([currency, createdAt])
   @@index([status, createdAt])
+}
+
+model DonationIntent {
+  id String @id @default(cuid())
+  name String
+  email String?
+  phone String?
+  amountMinor BigInt
+  currency Currency
+  message String?
+  status DonationIntentStatus @default(OPEN)
+  campaignId String?
+  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status, createdAt])
+  @@index([campaignId])
 }
 
 model Expense {
