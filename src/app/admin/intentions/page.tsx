@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
 
-type Intent = { id: string; name: string; email: string | null; phone: string | null; amountMinor: string; currency: "HTG" | "USD"; message: string | null; status: "OPEN" | "CONTACTED" | "CLOSED"; createdAt: string; campaign: { id: string; title: string } | null };
+type Intent = { id: string; name: string; email: string | null; phone: string | null; amountMinor: string; currency: "HTG" | "USD"; message: string | null; status: "OPEN" | "CONTACTED" | "CLOSED" | "PAID"; createdAt: string; campaign: { id: string; title: string } | null };
 const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
 const style = { padding: "9px 11px", border: "1px solid #cbd5ce", borderRadius: 7, background: "white", font: "inherit" };
 
@@ -48,7 +48,7 @@ export default function DonationIntentsPage() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 130 }}>
           {row.status === "OPEN" && <button disabled={busy === row.id} onClick={() => void update(row.id, "CONTACTED")} style={{ ...style, background: "#edf1e8" }}>Marquer contactée</button>}
-          {row.status !== "CLOSED" && <button disabled={busy === row.id} onClick={() => void update(row.id, "CLOSED")} style={style}>Clôturer</button>}
+          {row.status !== "CLOSED" && row.status !== "PAID" && <button disabled={busy === row.id} onClick={() => void update(row.id, "CLOSED")} style={style}>Clôturer</button>}
           {row.status === "CONTACTED" && <span style={{ fontSize: 11, color: "var(--muted)" }}>Contact effectué</span>}
           {row.status === "CLOSED" && <span style={{ fontSize: 11, color: "var(--muted)" }}>Clôturée</span>}\n          {row.status === "PAID" && <span style={{ fontSize: 11, color: "var(--muted)" }}>Paiement confirmé</span>}
         </div>
