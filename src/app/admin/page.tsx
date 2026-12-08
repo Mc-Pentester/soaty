@@ -9,6 +9,7 @@ export default async function AdminPage() {
     const canManageDonors = hasPermission(user.role, "donors:manage");
     const canCreateDonors = hasPermission(user.role, "donors:create");
     const canManageCampaigns = hasPermission(user.role, "campaigns:manage");
+    const canReadDonations = hasPermission(user.role, "donations:read");
 
     return (
       <main style={{ maxWidth: 960, margin: "0 auto", padding: "48px 24px" }}>
@@ -24,6 +25,11 @@ export default async function AdminPage() {
           <h2 style={{ marginTop: 0 }}>Donateurs</h2>
           <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>{canManageDonors ? "Consultez, recherchez et modifiez les fiches des donateurs. Chaque modification est auditée." : canCreateDonors ? "Consultez les fiches et ajoutez les donateurs rencontrés lors des collectes." : "Consultez et recherchez les fiches des donateurs."}</p>
           <a href="/admin/donateurs" style={{ display: "inline-block", padding: "12px 18px", background: "var(--brand)", color: "white", borderRadius: 8, textDecoration: "none", fontWeight: 700 }}>{canManageDonors ? "Gérer les donateurs" : canCreateDonors ? "Consulter et ajouter des donateurs" : "Consulter les donateurs"}</a>
+        </section>}
+        {canReadDonations && <section style={{ marginTop: 18, padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
+          <h2 style={{ marginTop: 0 }}>Registre des dons</h2>
+          <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Enregistrez les dons, consultez les reçus et suivez leur validation par la trésorerie.</p>
+          <a href="/admin/dons" style={{ display: "inline-block", padding: "12px 18px", background: "var(--brand)", color: "white", borderRadius: 8, textDecoration: "none", fontWeight: 700 }}>Gérer les dons</a>
         </section>}
         {canManageUsers && <section style={{ marginTop: 18, padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
           <h2 style={{ marginTop: 0 }}>Équipe et autorisations</h2>
