@@ -1,0 +1,86 @@
+import { randomUUID } from "node:crypto";
+import { DonationChannel, DonationIntentStatus, DonationStatus, PaymentAttemptStatus, Prisma } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+
+function receiptNumber() {
+  return "SOATY-" + new Date().toISOString().slice(0, 10).replaceAll("-", "") + "-" + randomUUID().replaceAll("-", "").slice(0, 10).toUpperCase();
+}
+
+export async function settleTranzakAttempt(input: {
+  reference: string;
+  transactionId: string;
+  eventId: string;
+  eventType: string;
+  status: "completed" | "failed";
+}) {
+  return prisma.$transaction(async tx => {
+    const attempt = await tx.paymentAttempt.findUnique({
+      where: { reference: input.reference },
+      include: { donationIntent: true },
+    });
+    if (!attempt || attempt.provider !== "TRANZAK") throw new Error("PAYMENT_ATTEMPT_NOT_FOUND");
+    if (attempt.providerTransactionId && attempt.providerTransactionId !== input.transactionId) {
+      throw new Error("PROVIDER_TRANSACTION_MISMATCH");
+    }
+
+    await tx.providerWebhookEvent.create({
+      data: { id: input.eventId, provider: "TRANZAK", eventType: input.eventType, transactionId: input.transactionId },
+    });
+
+    const current = await tx.paymentAttempt.findUnique({ where: { id: attempt.id } });
+    if (!current) throw new Error("PAYMENT_ATTEMPT_NOT_FOUND");
+
+    if (input.status === "completed" && current.status !== PaymentAttemptStatus.COMPLETED) {
+      const existingDonation = await tx.donation.findUnique({ where: { paymentAttemptId: attempt.id } });
+      if (!existingDonation) {
+        const donor = await tx.donor.create({
+          data: { name: attempt.donationIntent.name, email: attempt.donationIntent.email, phone: attempt.donationIntent.phone },
+        });
+        const validatedAt = new Date();
+        const finalReceiptNumber = receiptNumber();
+        const donation = await tx.donation.create({
+          data: {
+            receiptNumber: "SOATY-ONLINE-" + attempt.reference,
+            finalReceiptNumber,
+            receiptIssuedAt: validatedAt,
+            donorId: donor.id,
+            campaignId: attempt.donationIntent.campaignId,
+            amountMinor: attempt.amountMinor,
+            currency: attempt.currency,
+            channel: DonationChannel.MOBILE_MONEY,
+            status: DonationStatus.VALIDATED,
+            paymentAttemptId: attempt.id,
+            validatedAt,
+          },
+        });
+        await tx.auditLog.create({
+          data: { action: "CREATE", entityType: "Donation", entityId: donation.id, donationId: donation.id,
+            after: { status: "VALIDATED", finalReceiptNumber, provider: "TRANZAK", providerTransactionId: input.transactionId, amountMinor: attempt.amountMinor.toString(), currency: attempt.currency } },
+        });
+      }
+      await tx.paymentAttempt.update({
+        where: { id: attempt.id },
+        data: { status: PaymentAttemptStatus.COMPLETED, providerTransactionId: input.transactionId, completedAt: new Date(), failureReason: null },
+      });
+      await tx.donationIntent.update({ where: { id: attempt.donationIntentId }, data: { status: DonationIntentStatus.PAID } });
+      await tx.auditLog.create({
+        data: { action: "UPDATE", entityType: "PaymentAttempt", entityId: attempt.id,
+          before: { status: current.status }, after: { status: "COMPLETED", provider: "TRANZAK", providerTransactionId: input.transactionId } },
+      });
+      await tx.auditLog.create({
+        data: { action: "UPDATE", entityType: "DonationIntent", entityId: attempt.donationIntentId,
+          before: { status: attempt.donationIntent.status }, after: { status: "PAID" } },
+      });
+    } else if (input.status === "failed" && current.status !== PaymentAttemptStatus.COMPLETED) {
+      await tx.paymentAttempt.update({
+        where: { id: attempt.id },
+        data: { status: PaymentAttemptStatus.FAILED, providerTransactionId: input.transactionId, failureReason: "PROVIDER_PAYMENT_FAILED" },
+      });
+      await tx.auditLog.create({
+        data: { action: "UPDATE", entityType: "PaymentAttempt", entityId: attempt.id,
+          before: { status: current.status }, after: { status: "FAILED", provider: "TRANZAK" } },
+      });
+    }
+    return { status: input.status, reference: attempt.reference };
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+}
