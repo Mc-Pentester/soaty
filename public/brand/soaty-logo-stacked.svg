@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 520">
+<g transform="translate(180 65) scale(1)"><g stroke-linecap="round" stroke-linejoin="round">
+<path d="M20 83C18 42 44 14 80 12c36 2 62 30 60 71" fill="none" stroke="#159B62" stroke-width="9"/>
+<circle cx="59" cy="49" r="10" fill="#159B62"/><circle cx="101" cy="49" r="10" fill="#159B62"/>
+<path d="M43 79c0-14 6-20 16-20s16 6 16 20M85 79c0-14 6-20 16-20s16 6 16 20" fill="#159B62"/>
+<path d="M22 86q26-10 58 5 32-15 58-5v26q-29-9-58 7-29-16-58-7z" fill="#1877B9"/>
+<path d="M80 91v28" stroke="#fff" stroke-width="3"/>
+<path d="m80 19 5 10 11 1-8 8 2 11-10-5-10 5 2-11-8-8 11-1z" fill="#F4A62A" stroke="#fff" stroke-width="1.5"/>
+</g></g>
+<text x="260" y="315" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="92" font-weight="800" letter-spacing="2" fill="#173B59">SOATY</text>
+<path d="M105 345q155 25 310 0" fill="none" stroke="#159B62" stroke-width="7" stroke-linecap="round"/>
+<text x="260" y="405" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="600" letter-spacing="1.2" fill="#426174">SOLIDARITÉ • ÉDUCATION • AVENIR</text></svg>
