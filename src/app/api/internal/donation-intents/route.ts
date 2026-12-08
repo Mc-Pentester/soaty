@@ -34,7 +34,7 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const actor = await requirePermission("donation-intents:manage");
-    const input = z.object({ id: z.string().min(1).max(64), status: z.nativeEnum(DonationIntentStatus) }).parse(await parseJsonBody(request));
+    const input = z.object({ id: z.string().min(1).max(64), status: z.enum(["OPEN", "CONTACTED", "CLOSED"]) }).parse(await parseJsonBody(request));
     const result = await prisma.$transaction(async tx => {
       const before = await tx.donationIntent.findUnique({ where: { id: input.id } });
       if (!before) return null;
