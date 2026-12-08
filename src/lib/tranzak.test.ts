@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { decimalToMinor, verifyTranzakReturnQuery, verifyTranzakSignature } from "@/lib/tranzak";
+import { decimalToMinor, verifyTranzakReturnQuery, verifyTranzakSignature } from "./tranzak";
 
 describe("Tranzak webhook security", () => {
   it("verifies HMAC over the exact raw body", () => {
