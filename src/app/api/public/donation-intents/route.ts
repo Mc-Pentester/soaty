@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     if (input.website) return NextResponse.json({ accepted: true }, { status: 202 });
 
     const campaignId = input.campaignId || null;
-    const reference = `SOATY-INT-${randomUUID().slice(0, 8).toUpperCase()}`;
+    const reference = `SOATY-INT-${randomUUID().replaceAll("-", "").toUpperCase()}`;
     const intent = await prisma.$transaction(async (tx) => {
       if (campaignId) {
         const now = new Date();
