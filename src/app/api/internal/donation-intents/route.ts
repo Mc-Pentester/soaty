@@ -40,7 +40,9 @@ export async function PATCH(request: Request) {
       const before = await tx.donationIntent.findUnique({ where: { id: input.id } });
       if (!before) return null;
       if (before.status === DonationIntentStatus.PAID) throw new Error("INTENT_ALREADY_PAID");
-      const updated = await tx.donationIntent.update({ where: { id: input.id }, data: { status: input.status } });
+      const changed = await tx.donationIntent.updateMany({ where: { id: input.id, status: { not: DonationIntentStatus.PAID } }, data: { status: input.status } });
+      if (changed.count !== 1) throw new Error("INTENT_ALREADY_PAID");
+      const updated = await tx.donationIntent.findUniqueOrThrow({ where: { id: input.id } });
       await tx.auditLog.create({
         data: { action: "UPDATE", entityType: "DonationIntent", entityId: updated.id, actorId: actor.id,
           before: { status: before.status }, after: { status: updated.status } },
