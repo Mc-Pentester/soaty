@@ -6,7 +6,7 @@
 2. Pour une intention HTG, il choisit MonCash ou NatCash. Le serveur crée une tentative persistée avec une référence SOATY unique.
 3. Le serveur appelle Tranzak avec la clé privée et redirige le navigateur vers l'URL HTTPS renvoyée par le prestataire.
 4. Le webhook Tranzak est vérifié sur le corps brut avec HMAC-SHA256 et comparaison à temps constant.
-5. Le serveur relit la transaction auprès de Tranzak et compare identifiant, référence, montant et devise à la tentative locale.
+5. Le webhook signé compare référence, montant et devise à la tentative locale. Le retour navigateur et le scheduler relisent aussi l'état réel auprès de Tranzak.
 6. Une transaction DB idempotente crée le don validé, le reçu final, le journal d'audit et marque l'intention comme payée. Les webhooks répétés ne créent pas de doublon.
 7. Le retour navigateur est également signé et vérifié, puis le serveur relit la transaction. Le navigateur ne peut jamais déclarer lui-même un paiement réussi.
 8. Un endpoint de réconciliation permet de retrouver les paiements terminés si le webhook ou le retour n'arrive pas.
