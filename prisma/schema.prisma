@@ -7,11 +7,11 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum Currency { HTG USD }
-enum UserRole { ADMIN TREASURER COLLECTOR PROJECT_MANAGER }
-enum DonationChannel { ONLINE FIELD BANK_TRANSFER MOBILE_MONEY }
-enum DonationStatus { PENDING VALIDATED CANCELLED }
-enum AuditAction { CREATE UPDATE VALIDATE CANCEL }
+enum Currency {\n  HTG\n  USD\n}
+enum UserRole {\n  ADMIN\n  TREASURER\n  COLLECTOR\n  PROJECT_MANAGER\n}
+enum DonationChannel {\n  ONLINE\n  FIELD\n  BANK_TRANSFER\n  MOBILE_MONEY\n}
+enum DonationStatus {\n  PENDING\n  VALIDATED\n  CANCELLED\n}
+enum AuditAction {\n  CREATE\n  UPDATE\n  VALIDATE\n  CANCEL\n}
 
 model User {
   id           String   @id @default(cuid())
