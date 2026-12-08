@@ -8,6 +8,8 @@
 4. Le webhook Tranzak est vérifié sur le corps brut avec HMAC-SHA256 et comparaison à temps constant.
 5. Le serveur relit la transaction auprès de Tranzak et compare identifiant, référence, montant et devise à la tentative locale.
 6. Une transaction DB idempotente crée le don validé, le reçu final, le journal d'audit et marque l'intention comme payée. Les webhooks répétés ne créent pas de doublon.
+7. Le retour navigateur est également signé et vérifié, puis le serveur relit la transaction. Le navigateur ne peut jamais déclarer lui-même un paiement réussi.
+8. Un endpoint de réconciliation permet de retrouver les paiements terminés si le webhook ou le retour n'arrive pas.
 
 Le retour du navigateur n'est jamais une preuve de paiement. Seule une confirmation vérifiée côté serveur modifie le registre.
 
@@ -19,9 +21,14 @@ Configurer dans l'environnement serveur SOATY :
 - `TRANZAK_WEBHOOK_SECRET` : secret propre au site Tranzak commençant par `whsec_`.
 - `NEXTAUTH_SECRET` : secret aléatoire d'au moins 32 caractères (également utilisé pour hacher les clés IP du rate limiting).
 - `RATE_LIMIT_HASH_SECRET` : facultatif, secret aléatoire dédié d'au moins 32 caractères.
+- `PAYMENT_RECONCILIATION_SECRET` : secret aléatoire d'au moins 32 caractères pour le scheduler.
 
-Enregistrer dans Tranzak le webhook HTTPS public :
-`https://<domaine-public-soaty>/api/webhooks/tranzak`
+Configurer dans Tranzak, Developer → Websites :
+
+- Webhook HTTPS : `https://<domaine-public-soaty>/api/webhooks/tranzak`
+- Return URL HTTPS : `https://<domaine-public-soaty>/api/payments/tranzak/return`
+
+Appeler périodiquement `GET /api/cron/tranzak-reconcile` (par exemple toutes les 5 minutes) avec l'en-tête `Authorization: Bearer <PAYMENT_RECONCILIATION_SECRET>`. L'endpoint ne traite que les tentatives encore en attente depuis au moins 15 minutes et vérifie chaque statut directement auprès de Tranzak.
 
 Les clés `tk_test_` sont volontairement refusées par l'application. Aucun paiement sandbox, mock ou événement fabriqué n'est accepté dans le registre. La mise en production dépend de l'approbation/KYC du compte marchand SOATY et de la disponibilité des méthodes dans le tableau de bord Tranzak.
 
@@ -33,6 +40,7 @@ Cette première intégration active MonCash et NatCash en HTG. Les cartes et les
 
 - Création d'intention : 5 requêtes par adresse IP hachée / 15 minutes.
 - Création de checkout : 3 requêtes par adresse IP hachée / 15 minutes.
+- Consultation du statut : 12 requêtes par adresse IP hachée / 5 minutes.
 - Les compteurs sont atomiques et partagés entre instances via PostgreSQL.
 - Les adresses IP brutes ne sont pas stockées. Le reverse proxy de production doit remplacer les en-têtes IP par l'adresse client fiable.
 
