@@ -11,6 +11,7 @@ function fail(error: unknown) {
   if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message === "UNAUTHENTICATED" ? 401 : 403 });
   if (error instanceof InvalidJsonBodyError) return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
   if (error instanceof z.ZodError) return NextResponse.json({ error: "VALIDATION_ERROR", details: error.flatten() }, { status: 400 });
+  if (error instanceof Error && error.message === "INTENT_ALREADY_PAID") return NextResponse.json({ error: "INTENT_ALREADY_PAID" }, { status: 409 });
   return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
 }
 
@@ -38,6 +39,7 @@ export async function PATCH(request: Request) {
     const result = await prisma.$transaction(async tx => {
       const before = await tx.donationIntent.findUnique({ where: { id: input.id } });
       if (!before) return null;
+      if (before.status === DonationIntentStatus.PAID) throw new Error("INTENT_ALREADY_PAID");
       const updated = await tx.donationIntent.update({ where: { id: input.id }, data: { status: input.status } });
       await tx.auditLog.create({
         data: { action: "UPDATE", entityType: "DonationIntent", entityId: updated.id, actorId: actor.id,
