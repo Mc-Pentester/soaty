@@ -37,7 +37,7 @@ export default function DonationIntentsPage() {
     {message && <p role="status" style={{ padding: 12, background: "#edf7ef", borderRadius: 8 }}>{message}</p>}
     {error && <p role="alert" style={{ padding: 12, background: "#fff0ef", color: "#9f251d", borderRadius: 8 }}>{error}</p>}
     <section style={{ marginTop: 22, display: "flex", gap: 12, alignItems: "center" }}>
-      <label htmlFor="intent-status">Afficher</label><select id="intent-status" value={status} onChange={e => setStatus(e.target.value)} style={style}><option value="OPEN">Nouvelles</option><option value="CONTACTED">Contactées</option><option value="CLOSED">Clôturées</option></select>
+      <label htmlFor="intent-status">Afficher</label><select id="intent-status" value={status} onChange={e => setStatus(e.target.value)} style={style}><option value="OPEN">Nouvelles</option><option value="CONTACTED">Contactées</option><option value="CLOSED">Clôturées</option><option value="PAID">Payées</option></select>
       <span style={{ color: "var(--muted)", fontSize: 12 }}>{rows.length} demande(s)</span>
     </section>
     <section style={{ marginTop: 14, display: "grid", gap: 12 }}>
@@ -50,7 +50,7 @@ export default function DonationIntentsPage() {
           {row.status === "OPEN" && <button disabled={busy === row.id} onClick={() => void update(row.id, "CONTACTED")} style={{ ...style, background: "#edf1e8" }}>Marquer contactée</button>}
           {row.status !== "CLOSED" && <button disabled={busy === row.id} onClick={() => void update(row.id, "CLOSED")} style={style}>Clôturer</button>}
           {row.status === "CONTACTED" && <span style={{ fontSize: 11, color: "var(--muted)" }}>Contact effectué</span>}
-          {row.status === "CLOSED" && <span style={{ fontSize: 11, color: "var(--muted)" }}>Clôturée</span>}
+          {row.status === "CLOSED" && <span style={{ fontSize: 11, color: "var(--muted)" }}>Clôturée</span>}\n          {row.status === "PAID" && <span style={{ fontSize: 11, color: "var(--muted)" }}>Paiement confirmé</span>}
         </div>
       </article>)}
       {rows.length === 0 && <p style={{ padding: 30, background: "white", borderRadius: 8, color: "var(--muted)" }}>Aucune demande dans cette catégorie.</p>}
