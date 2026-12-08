@@ -1,5 +1,8 @@
 import { prisma } from "@/lib/prisma";
 
+// Campaigns and donation totals are database-backed and must be read at request time.
+export const dynamic = "force-dynamic";
+
 function formatMoney(minor:bigint,currency:"HTG"|"USD"){
   return new Intl.NumberFormat("fr-HT",{style:"currency",currency}).format(Number(minor)/100);
 }
