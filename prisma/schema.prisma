@@ -7,37 +7,11 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum Currency {
-  HTG
-  USD
-}
-
-enum UserRole {
-  ADMIN
-  TREASURER
-  COLLECTOR
-  PROJECT_MANAGER
-}
-
-enum DonationChannel {
-  ONLINE
-  FIELD
-  BANK_TRANSFER
-  MOBILE_MONEY
-}
-
-enum DonationStatus {
-  PENDING
-  VALIDATED
-  CANCELLED
-}
-
-enum AuditAction {
-  CREATE
-  UPDATE
-  VALIDATE
-  CANCEL
-}
+enum Currency { HTG USD }
+enum UserRole { ADMIN TREASURER COLLECTOR PROJECT_MANAGER }
+enum DonationChannel { ONLINE FIELD BANK_TRANSFER MOBILE_MONEY }
+enum DonationStatus { PENDING VALIDATED CANCELLED }
+enum AuditAction { CREATE UPDATE VALIDATE CANCEL }
 
 model User {
   id           String   @id @default(cuid())
@@ -52,12 +26,16 @@ model User {
 }
 
 model Donor {
-  id        String   @id @default(cuid())
-  name      String
-  email     String?
-  phone     String?
-  createdAt DateTime @default(now())
-  donations Donation[]
+  id           String   @id @default(cuid())
+  name         String
+  email        String?
+  phone        String?
+  createdAt    DateTime @default(now())
+  donations    Donation[]
+  auditEntries AuditLog[]
+  @@index([name])
+  @@index([email])
+  @@index([phone])
 }
 
 model Campaign {
@@ -77,34 +55,34 @@ model Campaign {
 model Donation {
   id                String         @id @default(cuid())
   receiptNumber     String         @unique
-  donorId            String?
-  donor              Donor?         @relation(fields: [donorId], references: [id])
-  campaignId         String?
-  campaign           Campaign?      @relation(fields: [campaignId], references: [id])
-  amountMinor        BigInt
-  currency           Currency
-  channel            DonationChannel
-  status             DonationStatus @default(PENDING)
-  recordedById       String?
-  recordedBy         User?          @relation("RecordedDonations", fields: [recordedById], references: [id])
-  exchangeRate       Decimal?       @db.Decimal(18, 8)
-  reportingCurrency  Currency?
-  createdAt          DateTime       @default(now())
-  validatedAt        DateTime?
-  auditEntries       AuditLog[]
+  donorId           String?
+  donor             Donor?         @relation(fields: [donorId], references: [id])
+  campaignId        String?
+  campaign          Campaign?      @relation(fields: [campaignId], references: [id])
+  amountMinor       BigInt
+  currency          Currency
+  channel           DonationChannel
+  status            DonationStatus @default(PENDING)
+  recordedById      String?
+  recordedBy        User?          @relation("RecordedDonations", fields: [recordedById], references: [id])
+  exchangeRate      Decimal?       @db.Decimal(18, 8)
+  reportingCurrency Currency?
+  createdAt         DateTime       @default(now())
+  validatedAt       DateTime?
+  auditEntries      AuditLog[]
   @@index([currency, createdAt])
   @@index([status, createdAt])
 }
 
 model Expense {
-  id          String   @id @default(cuid())
-  description String
-  amountMinor BigInt
-  currency    Currency
-  category    String
-  documentUrl String?
-  incurredAt  DateTime
-  createdAt   DateTime @default(now())
+  id           String   @id @default(cuid())
+  description  String
+  amountMinor  BigInt
+  currency     Currency
+  category     String
+  documentUrl  String?
+  incurredAt   DateTime
+  createdAt    DateTime @default(now())
   auditEntries AuditLog[]
 }
 
@@ -124,6 +102,9 @@ model AuditLog {
   campaign   Campaign?   @relation(fields: [campaignId], references: [id])
   expenseId  String?
   expense    Expense?    @relation(fields: [expenseId], references: [id])
+  donorId    String?
+  donor      Donor?      @relation(fields: [donorId], references: [id])
   createdAt  DateTime    @default(now())
   @@index([entityType, entityId, createdAt])
+  @@index([donorId])
 }
