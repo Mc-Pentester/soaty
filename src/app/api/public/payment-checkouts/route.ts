@@ -67,9 +67,15 @@ export async function POST(request: Request) {
       });
       return NextResponse.json({ paymentUrl: payment.paymentUrl, reference: attempt.reference }, { status: 201 });
     } catch (error) {
+      // A timeout or 5xx may happen after the provider created the charge. Keep it pending
+      // so reconciliation can query Tranzak by our reference instead of allowing a duplicate.
+      const definitelyRejected = error instanceof TranzakError && /^TRANZAK_REQUEST_FAILED_4\\d{2}$/.test(error.message);
       await prisma.paymentAttempt.update({
         where: { id: attempt.id },
-        data: { status: PaymentAttemptStatus.FAILED, failureReason: error instanceof TranzakError ? error.message : "PROVIDER_UNAVAILABLE" },
+        data: {
+          status: definitelyRejected ? PaymentAttemptStatus.FAILED : PaymentAttemptStatus.PENDING,
+          failureReason: definitelyRejected ? error.message : "PROVIDER_RESPONSE_UNCERTAIN",
+        },
       });
       if (error instanceof TranzakError && error.message.includes("NOT_CONFIGURED")) return NextResponse.json({ error: "PAYMENT_PROVIDER_NOT_READY" }, { status: 503 });
       return NextResponse.json({ error: "PAYMENT_PROVIDER_UNAVAILABLE" }, { status: 502 });
