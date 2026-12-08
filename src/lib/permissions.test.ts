@@ -20,6 +20,7 @@ describe("role permissions", () => {
 
   it("limits project managers to project operations", () => {
     expect(hasPermission("PROJECT_MANAGER", "campaigns:manage")).toBe(true);
+    expect(hasPermission("PROJECT_MANAGER", "campaigns:read")).toBe(true);
     expect(hasPermission("PROJECT_MANAGER", "expenses:create")).toBe(true);
     expect(hasPermission("PROJECT_MANAGER", "users:manage")).toBe(false);
     expect(hasPermission("PROJECT_MANAGER", "donations:validate")).toBe(false);
