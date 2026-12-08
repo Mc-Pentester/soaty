@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { PaymentAttemptStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { retrieveTranzakPayment, TranzakError } from "@/lib/tranzak";
+import { retrieveTranzakPayment, retrieveTranzakPaymentByReference, TranzakError } from "@/lib/tranzak";
 import { settleTranzakAttempt } from "@/lib/payment-settlement";
 
 export const runtime = "nodejs";
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
   if (!authorized(request)) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   const cutoff = new Date(Date.now() - 15 * 60 * 1000);
   const attempts = await prisma.paymentAttempt.findMany({
-    where: { provider: "TRANZAK", status: { in: [PaymentAttemptStatus.PENDING, PaymentAttemptStatus.PROCESSING] }, createdAt: { lte: cutoff }, providerTransactionId: { not: null } },
+    where: { provider: "TRANZAK", status: { in: [PaymentAttemptStatus.PENDING, PaymentAttemptStatus.PROCESSING] }, createdAt: { lte: cutoff } },
     orderBy: { createdAt: "asc" }, take: 50,
     select: { reference: true, providerTransactionId: true, amountMinor: true, currency: true },
   });
@@ -29,9 +29,10 @@ export async function GET(request: Request) {
   let deferred = 0;
   for (const attempt of attempts) {
     try {
-      const transactionId = attempt.providerTransactionId;
-      if (!transactionId) { deferred++; continue; }
-      const payment = await retrieveTranzakPayment(transactionId);
+      const payment = attempt.providerTransactionId
+        ? await retrieveTranzakPayment(attempt.providerTransactionId)
+        : await retrieveTranzakPaymentByReference(attempt.reference);
+      const transactionId = payment.transactionId;
       if (payment.reference !== attempt.reference || payment.amountMinor !== attempt.amountMinor || payment.currency !== attempt.currency) {
         deferred++; continue;
       }
