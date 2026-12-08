@@ -10,15 +10,16 @@ const amount = z.string().regex(/^\d{1,12}(?:\.\d{1,2})?$/).transform((v) => {
   const [whole, fraction = ""] = v.split(".");
   return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
 }).refine((v) => v > 0n);
-const createSchema = z.object({
+const campaignFields = z.object({
   title:z.string().trim().min(3).max(140),
   description:z.string().trim().min(10).max(4000),
   targetAmount:amount,
   targetCurrency:z.nativeEnum(Currency),
   startsAt:z.string().datetime().nullable().optional(),
   endsAt:z.string().datetime().nullable().optional(),
-}).refine(v=>!v.startsAt||!v.endsAt||new Date(v.endsAt)>new Date(v.startsAt));
-const updateSchema = createSchema.partial().extend({id:z.string().min(1).max(64),active:z.boolean().optional()})
+});
+const createSchema = campaignFields.refine(v=>!v.startsAt||!v.endsAt||new Date(v.endsAt)>new Date(v.startsAt));
+const updateSchema = campaignFields.partial().extend({id:z.string().min(1).max(64),active:z.boolean().optional()})
   .refine(v=>Object.keys(v).some(k=>k!=="id"));
 const serialize = (c:Campaign) => ({...c,targetMinor:c.targetMinor.toString()});
 function fail(e:unknown) {
