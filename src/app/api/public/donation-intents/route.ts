@@ -3,6 +3,7 @@ import { Currency, Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -26,12 +27,16 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
+  const rate = await enforceRateLimit(request, "public-donation-intent", 5, 15 * 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json({ error: "RATE_LIMITED" }, { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } });
+  }
+
   try {
     const body = await request.text();
     if (new TextEncoder().encode(body).byteLength > 8192) return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
     const raw = JSON.parse(body);
     const input = schema.parse(raw);
-    // A filled honeypot is silently accepted without storing or processing the submission.
     if (input.website) return NextResponse.json({ accepted: true }, { status: 202 });
 
     const campaignId = input.campaignId || null;
