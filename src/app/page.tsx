@@ -20,7 +20,7 @@ const copy = {
     impactTitle: "Un engagement qui se construit avec vous", impactText: "Chaque contribution compte. En soutenant une campagne, vous participez à une action collective suivie avec sérieux.",
     waysTitle: "Comment contribuer ?", way1: "Choisissez une campagne", way1Text: "Parcourez les projets actifs et leurs objectifs.", way2: "Contactez notre équipe", way2Text: "Pour le moment, les paiements en ligne ne sont pas encore activés. Les modalités de contribution sont communiquées par notre équipe.", way3: "Recevez un suivi", way3Text: "Les dons sont enregistrés et validés dans le registre SOATY.",
     contact: "Nous contacter", noPayment: "Paiement en ligne bientôt disponible",
-    footer: "Sove Avni Timoun Yo · Ensemble pour l’avenir des enfants.", privacy: "La protection et la dignité des enfants passent avant toute communication."
+    footer: "Sove Avni Timoun Yo · Ensemble pour l’avenir des enfants.", artTitle: "Un avenir à construire", artCaption: "GRANDIR · APPRENDRE · ESPÉRER", participate: "PARTICIPER", badge: "DONS SUIVIS", privacy: "La protection et la dignité des enfants passent avant toute communication."
   },
   ht: {
     navMission: "Misyon nou", navCampaigns: "Kanpay nou yo", navTransparency: "Transparans", navDonate: "Sipòte SOATY",
@@ -38,7 +38,7 @@ const copy = {
     impactTitle: "Angajman nou bati ansanm avèk ou", impactText: "Chak kontribisyon konte. Lè ou sipòte yon kanpay, ou patisipe nan yon aksyon kolektif nou suiv avèk serye.",
     waysTitle: "Kijan pou kontribye?", way1: "Chwazi yon kanpay", way1Text: "Gade pwojè ki aktif yo ak objektif yo.", way2: "Kontakte ekip nou an", way2Text: "Pou kounye a, peman sou entènèt poko aktive. Ekip nou an ap ba ou enfòmasyon sou fason pou kontribye.", way3: "Resevwa swivi", way3Text: "Nou anrejistre don yo epi valide yo nan rejis SOATY a.",
     contact: "Kontakte nou", noPayment: "Peman sou entènèt ap disponib byento",
-    footer: "Sove Avni Timoun Yo · Ansanm pou avni timoun yo.", privacy: "Pwoteksyon ak diyite timoun yo toujou an premye."
+    footer: "Sove Avni Timoun Yo · Ansanm pou avni timoun yo.", artTitle: "Yon avni pou konstwi", artCaption: "GRANDI · APRANN · ESPERE", participate: "PATISIPE", badge: "SWIVI DON YO", privacy: "Pwoteksyon ak diyite timoun yo toujou an premye."
   },
   en: {
     navMission: "Our mission", navCampaigns: "Campaigns", navTransparency: "Transparency", navDonate: "Support SOATY",
@@ -56,7 +56,7 @@ const copy = {
     impactTitle: "A commitment built with you", impactText: "Every contribution matters. Supporting a campaign means taking part in a collective effort that is carefully tracked.",
     waysTitle: "How to contribute", way1: "Choose a campaign", way1Text: "Explore active projects and their goals.", way2: "Contact our team", way2Text: "Online payments are not enabled yet. Our team can share the available ways to contribute.", way3: "Stay informed", way3Text: "Donations are recorded and validated in the SOATY register.",
     contact: "Contact our team", noPayment: "Online giving coming soon",
-    footer: "Sove Avni Timoun Yo · Together for children’s futures.", privacy: "Children’s safety and dignity come before publicity."
+    footer: "Sove Avni Timoun Yo · Together for children’s futures.", artTitle: "A future to build", artCaption: "GROW · LEARN · HOPE", participate: "TAKE PART", badge: "DONATIONS TRACKED", privacy: "Children’s safety and dignity come before publicity."
   }
 } as const;
 
@@ -97,8 +97,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
       <div className="hero-art" aria-label="Illustration abstraite de croissance et d’entraide" role="img">
         <div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" />
         <div className="art-sun" /><div className="art-leaf leaf-one" /><div className="art-leaf leaf-two" /><div className="art-leaf leaf-three" />
-        <div className="art-card"><span className="art-card-icon">✳</span><span>Un avenir<br/><strong>à construire</strong></span></div>
-        <span className="art-caption">GRANDIR · APPRENDRE · ESPÉRER</span>
+        <div className="art-card"><span className="art-card-icon">✳</span><span>{t.artTitle.split(" ").slice(0, -2).join(" ")}<br/><strong>{t.artTitle.split(" ").slice(-2).join(" ")}</strong></span></div>
+        <span className="art-caption">{t.artCaption}</span>
       </div>
       <div className="hero-bottom"><span>01 / 03</span><span className="hero-line" /><span>HAÏTI · SOLIDARITÉ · AVENIR</span></div>
     </section>
@@ -130,9 +130,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
       </div>}
     </section>
 
-    <section id="transparence" className="transparency-section"><div className="wrap transparency-grid"><div className="transparency-symbol">S<span>✳</span></div><div><p className="eyebrow">SOATY · {t.navTransparency}</p><h2>{t.impactTitle}</h2><p>{t.impactText}</p></div><div className="transparency-stamp"><span>100%</span><small>DONNÉES<br/>SUIVIES</small></div></div></section>
+    <section id="transparence" className="transparency-section"><div className="wrap transparency-grid"><div className="transparency-symbol">S<span>✳</span></div><div><p className="eyebrow">SOATY · {t.navTransparency}</p><h2>{t.impactTitle}</h2><p>{t.impactText}</p></div><div className="transparency-stamp"><span>✳</span><small>{t.badge}</small></div></div></section>
 
-    <section id="comment-aider" className="ways-section wrap"><div className="section-heading"><div><p className="eyebrow">PARTICIPER</p><h2>{t.waysTitle}</h2></div></div><div className="ways-grid">
+    <section id="comment-aider" className="ways-section wrap"><div className="section-heading"><div><p className="eyebrow">{t.participate}</p><h2>{t.waysTitle}</h2></div></div><div className="ways-grid">
       <article><span>01</span><h3>{t.way1}</h3><p>{t.way1Text}</p><a href="#campagnes">{t.navCampaigns} ↗</a></article>
       <article className="way-highlight"><span>02</span><h3>{t.way2}</h3><p>{t.way2Text}</p><span className="coming-soon">{t.noPayment}</span></article>
       <article><span>03</span><h3>{t.way3}</h3><p>{t.way3Text}</p></article>
