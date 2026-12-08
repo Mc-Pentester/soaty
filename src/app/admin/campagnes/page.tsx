@@ -18,7 +18,7 @@ export default function CampaignsPage(){
  <section style={{marginTop:24,padding:24,background:"white",border:"1px solid #e2eae4",borderRadius:12}}><h2 style={{marginTop:0}}>{editingId?"Modifier la campagne":"Nouvelle campagne"}</h2>
  <form onSubmit={create} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(210px,1fr))",gap:14,alignItems:"end"}}>
  <label style={{display:"grid",gap:6}}>Titre<input required minLength={3} maxLength={140} value={title} onChange={e=>setTitle(e.target.value)} style={field}/></label>
- <label style={{display:"grid",gap:6}}>Objectif<input required inputMode="decimal" pattern="\\d+(\\.\\d{1,2})?" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="150000.00" style={field}/></label>
+ <label style={{display:"grid",gap:6}}>Objectif<input required inputMode="decimal" pattern="\d+(\.\d{1,2})?" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="150000.00" style={field}/></label>
  <label style={{display:"grid",gap:6}}>Devise<select value={currency} onChange={e=>setCurrency(e.target.value as Currency)} style={field}><option value="HTG">HTG — Gourde</option><option value="USD">USD — Dollar US</option></select></label>
  <label style={{display:"grid",gap:6}}>Début<input type="date" value={start} onChange={e=>setStart(e.target.value)} style={field}/></label><label style={{display:"grid",gap:6}}>Fin<input type="date" value={end} onChange={e=>setEnd(e.target.value)} style={field}/></label>
  <label style={{display:"grid",gap:6,gridColumn:"1 / -1"}}>Description<textarea required minLength={10} maxLength={4000} rows={3} value={description} onChange={e=>setDescription(e.target.value)} style={field}/></label>
