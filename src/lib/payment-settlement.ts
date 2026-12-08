@@ -95,3 +95,20 @@ export async function settleTranzakAttempt(input: {
     return { status: input.status, reference: attempt.reference };
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
+
+export async function failUnmatchedTranzakAttempt(reference: string) {
+  return prisma.$transaction(async tx => {
+    const attempt = await tx.paymentAttempt.findUnique({ where: { reference } });
+    if (!attempt || attempt.provider !== "TRANZAK" || attempt.providerTransactionId
+      || attempt.status === PaymentAttemptStatus.COMPLETED || attempt.status === PaymentAttemptStatus.FAILED) return false;
+    await tx.paymentAttempt.update({
+      where: { id: attempt.id },
+      data: { status: PaymentAttemptStatus.FAILED, failureReason: "PROVIDER_REFERENCE_NOT_FOUND" },
+    });
+    await tx.auditLog.create({
+      data: { action: "UPDATE", entityType: "PaymentAttempt", entityId: attempt.id,
+        before: { status: attempt.status }, after: { status: "FAILED", reason: "PROVIDER_REFERENCE_NOT_FOUND" } },
+    });
+    return true;
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+}
