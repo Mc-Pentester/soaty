@@ -10,6 +10,8 @@ export type Permission =
   | "donations:create"
   | "donations:read"
   | "donations:validate"
+  | "donation-intents:read"
+  | "donation-intents:manage"
   | "expenses:create"
   | "expenses:read"
   | "expenses:manage"
@@ -21,12 +23,12 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   ADMIN: [
     "users:manage", "campaigns:manage", "campaigns:read",
     "donors:create", "donors:read", "donors:manage",
-    "donations:create", "donations:read", "donations:validate",
+    "donations:create", "donations:read", "donations:validate", "donation-intents:read", "donation-intents:manage",
     "expenses:create", "expenses:read", "expenses:manage",
     "treasury:read", "reports:read", "audit:read",
   ],
   TREASURER: [
-    "campaigns:read", "donors:read", "donations:read", "donations:validate",
+    "campaigns:read", "donors:read", "donations:read", "donations:validate", "donation-intents:read", "donation-intents:manage",
     "expenses:create", "expenses:read", "expenses:manage",
     "treasury:read", "reports:read", "audit:read",
   ],
