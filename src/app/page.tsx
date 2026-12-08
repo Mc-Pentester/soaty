@@ -1,41 +1,143 @@
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 
-// Campaigns and donation totals are database-backed and must be read at request time.
 export const dynamic = "force-dynamic";
 
-function formatMoney(minor:bigint,currency:"HTG"|"USD"){
-  return new Intl.NumberFormat("fr-HT",{style:"currency",currency}).format(Number(minor)/100);
+const copy = {
+  fr: {
+    navMission: "Notre mission", navCampaigns: "Nos campagnes", navTransparency: "Transparence", navDonate: "Soutenir SOATY",
+    eyebrow: "Chaque geste ouvre un avenir", title: "L’avenir d’un enfant ne devrait jamais attendre.",
+    intro: "SOATY rassemble celles et ceux qui veulent agir concrètement pour les enfants. Découvrez nos actions, choisissez une campagne et suivez les contributions validées.",
+    explore: "Découvrir les campagnes", how: "Comment aider ?", trust: "Une solidarité suivie, une gestion responsable.",
+    missionEyebrow: "Pourquoi SOATY", missionTitle: "Faire grandir les possibilités, ensemble.",
+    missionText: "Nous mobilisons les contributions autour de projets utiles aux enfants. Chaque don enregistré est suivi et chaque campagne rend compte de son objectif.",
+    pillar1: "Des projets concrets", pillar1Text: "Des campagnes présentées avec un objectif et une période de collecte.",
+    pillar2: "Une gestion responsable", pillar2Text: "Les dons sont enregistrés puis validés par les personnes autorisées.",
+    pillar3: "De la transparence", pillar3Text: "Les montants affichés reflètent uniquement les dons validés, dans leur devise d’origine.",
+    campaignsEyebrow: "Agir maintenant", campaignsTitle: "Les campagnes à soutenir", campaignsText: "Choisissez une cause et aidez-nous à faire avancer le projet.",
+    empty: "Aucune campagne publique n’est ouverte pour le moment. Revenez bientôt pour découvrir nos prochaines actions.",
+    collected: "collectés", target: "Objectif", progress: "de l’objectif", view: "Voir la campagne",
+    impactTitle: "Un engagement qui se construit avec vous", impactText: "Chaque contribution compte. En soutenant une campagne, vous participez à une action collective suivie avec sérieux.",
+    waysTitle: "Comment contribuer ?", way1: "Choisissez une campagne", way1Text: "Parcourez les projets actifs et leurs objectifs.", way2: "Contactez notre équipe", way2Text: "Pour le moment, les paiements en ligne ne sont pas encore activés. Les modalités de contribution sont communiquées par notre équipe.", way3: "Recevez un suivi", way3Text: "Les dons sont enregistrés et validés dans le registre SOATY.",
+    contact: "Nous contacter", noPayment: "Paiement en ligne bientôt disponible",
+    footer: "Sove Avni Timoun Yo · Ensemble pour l’avenir des enfants.", privacy: "La protection et la dignité des enfants passent avant toute communication."
+  },
+  ht: {
+    navMission: "Misyon nou", navCampaigns: "Kanpay nou yo", navTransparency: "Transparans", navDonate: "Sipòte SOATY",
+    eyebrow: "Chak jès ouvè yon avni", title: "Avni yon timoun pa dwe tann.",
+    intro: "SOATY rasanble tout moun ki vle aji toutbon pou timoun yo. Dekouvri aksyon nou yo, chwazi yon kanpay epi swiv kontribisyon ki valide yo.",
+    explore: "Dekouvri kanpay yo", how: "Kijan pou ede?", trust: "Solidarite ki byen suiv, jesyon ki responsab.",
+    missionEyebrow: "Poukisa SOATY", missionTitle: "Ann grandi posiblite yo ansanm.",
+    missionText: "Nou rasanble kontribisyon pou pwojè ki itil timoun yo. Nou suiv chak don ki anrejistre epi chak kanpay montre objektif li.",
+    pillar1: "Pwojè konkrè", pillar1Text: "Kanpay ki prezante ak objektif ak peryòd koleksyon.",
+    pillar2: "Jesyon responsab", pillar2Text: "Yo anrejistre don yo epi moun ki gen otorizasyon valide yo.",
+    pillar3: "Transparans", pillar3Text: "Montan yo montre sèlman don ki valide, nan lajan yo te resevwa a.",
+    campaignsEyebrow: "Aji kounye a", campaignsTitle: "Kanpay pou sipòte", campaignsText: "Chwazi yon koz epi ede pwojè a vanse.",
+    empty: "Pa gen kanpay piblik ki ouvè pou kounye a. Tounen byento pou dekouvri pwochen aksyon nou yo.",
+    collected: "ranmase", target: "Objektif", progress: "nan objektif la", view: "Gade kanpay la",
+    impactTitle: "Angajman nou bati ansanm avèk ou", impactText: "Chak kontribisyon konte. Lè ou sipòte yon kanpay, ou patisipe nan yon aksyon kolektif nou suiv avèk serye.",
+    waysTitle: "Kijan pou kontribye?", way1: "Chwazi yon kanpay", way1Text: "Gade pwojè ki aktif yo ak objektif yo.", way2: "Kontakte ekip nou an", way2Text: "Pou kounye a, peman sou entènèt poko aktive. Ekip nou an ap ba ou enfòmasyon sou fason pou kontribye.", way3: "Resevwa swivi", way3Text: "Nou anrejistre don yo epi valide yo nan rejis SOATY a.",
+    contact: "Kontakte nou", noPayment: "Peman sou entènèt ap disponib byento",
+    footer: "Sove Avni Timoun Yo · Ansanm pou avni timoun yo.", privacy: "Pwoteksyon ak diyite timoun yo toujou an premye."
+  },
+  en: {
+    navMission: "Our mission", navCampaigns: "Campaigns", navTransparency: "Transparency", navDonate: "Support SOATY",
+    eyebrow: "Every action opens a future", title: "A child’s future should never have to wait.",
+    intro: "SOATY brings together people who want to make a practical difference for children. Explore our work, choose a campaign and follow validated contributions.",
+    explore: "Explore campaigns", how: "How can I help?", trust: "Thoughtful solidarity. Responsible stewardship.",
+    missionEyebrow: "Why SOATY", missionTitle: "Growing possibilities, together.",
+    missionText: "We bring contributions together around projects that matter to children. Every recorded donation is tracked, and every campaign shares its goal.",
+    pillar1: "Meaningful projects", pillar1Text: "Campaigns with clear goals and collection periods.",
+    pillar2: "Responsible stewardship", pillar2Text: "Donations are recorded and validated by authorized team members.",
+    pillar3: "Transparency", pillar3Text: "Published totals include validated donations only, in their original currency.",
+    campaignsEyebrow: "Make a difference", campaignsTitle: "Campaigns to support", campaignsText: "Choose a cause and help move the project forward.",
+    empty: "There are no public campaigns open right now. Please check back soon to see our next initiatives.",
+    collected: "raised", target: "Goal", progress: "of goal", view: "View campaign",
+    impactTitle: "A commitment built with you", impactText: "Every contribution matters. Supporting a campaign means taking part in a collective effort that is carefully tracked.",
+    waysTitle: "How to contribute", way1: "Choose a campaign", way1Text: "Explore active projects and their goals.", way2: "Contact our team", way2Text: "Online payments are not enabled yet. Our team can share the available ways to contribute.", way3: "Stay informed", way3Text: "Donations are recorded and validated in the SOATY register.",
+    contact: "Contact our team", noPayment: "Online giving coming soon",
+    footer: "Sove Avni Timoun Yo · Together for children’s futures.", privacy: "Children’s safety and dignity come before publicity."
+  }
+} as const;
+
+function money(minor: bigint, currency: "HTG" | "USD", lang: string) {
+  const locale = lang === "ht" ? "fr-HT" : lang === "en" ? "en-US" : "fr-HT";
+  return new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(minor) / 100);
 }
-export default async function Home(){
-  const now=new Date();
-  const campaigns=await prisma.campaign.findMany({
-    where:{active:true,AND:[{OR:[{startsAt:null},{startsAt:{lte:now}}]},{OR:[{endsAt:null},{endsAt:{gte:now}}]}]},
-    orderBy:{createdAt:"desc"},take:12,
-    select:{id:true,title:true,description:true,targetMinor:true,targetCurrency:true}
+
+export default async function Home({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
+  const params = await searchParams;
+  const lang = params.lang === "ht" || params.lang === "en" ? params.lang : "fr";
+  const t = copy[lang];
+  const now = new Date();
+  const campaigns = await prisma.campaign.findMany({
+    where: { active: true, AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: now } }] }, { OR: [{ endsAt: null }, { endsAt: { gte: now } }] }] },
+    orderBy: { createdAt: "desc" }, take: 6,
+    select: { id: true, title: true, description: true, targetMinor: true, targetCurrency: true, endsAt: true }
   });
-  const totals=await prisma.donation.groupBy({
-    by:["campaignId","currency"],where:{campaignId:{in:campaigns.map(c=>c.id)},status:"VALIDATED"},_sum:{amountMinor:true}
-  });
-  return <main style={{maxWidth:1080,margin:"0 auto",padding:"32px 24px 80px"}}>
-    <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:16}}>
-      <a href="/" style={{fontWeight:800,fontSize:24,textDecoration:"none",letterSpacing:".04em"}}>SOATY</a>
-      <nav style={{display:"flex",gap:20,fontSize:14}}><a href="#mission">Notre mission</a><a href="#campagnes">Campagnes</a><a href="#campagnes">Faire un don</a></nav>
+  const totals = campaigns.length ? await prisma.donation.groupBy({
+    by: ["campaignId", "currency"], where: { campaignId: { in: campaigns.map(c => c.id) }, status: "VALIDATED" }, _sum: { amountMinor: true }
+  }) : [];
+  return <main>
+    <div className="announcement"><span className="announcement-dot" />{t.trust}<div className="language-switch" aria-label="Choose language"><Link href="/?lang=fr" aria-current={lang === "fr" ? "page" : undefined}>FR</Link><Link href="/?lang=ht" aria-current={lang === "ht" ? "page" : undefined}>HT</Link><Link href="/?lang=en" aria-current={lang === "en" ? "page" : undefined}>EN</Link></div></div>
+    <header className="site-header wrap">
+      <Link href="/" className="brand" aria-label="SOATY accueil"><span className="brand-mark">S</span><span>SOATY<small>SOVE AVNI TIMOUN YO</small></span></Link>
+      <nav className="main-nav"><a href="#mission">{t.navMission}</a><a href="#campagnes">{t.navCampaigns}</a><a href="#transparence">{t.navTransparency}</a></nav>
+      <a className="button button-dark header-cta" href="#comment-aider">{t.navDonate}<span aria-hidden="true">↗</span></a>
     </header>
-    <section style={{padding:"88px 0 60px",maxWidth:760}}>
-      <p style={{color:"var(--brand)",fontWeight:700,letterSpacing:".12em",textTransform:"uppercase"}}>Sove Avni Timoun Yo</p>
-      <h1 style={{fontSize:"clamp(42px,7vw,76px)",lineHeight:1.04,margin:"18px 0"}}>Ensemble, ouvrons l’avenir des enfants.</h1>
-      <p style={{fontSize:19,lineHeight:1.7,color:"var(--muted)"}}>Une plateforme pour mobiliser les dons, soutenir des projets utiles et rendre compte de chaque contribution avec transparence.</p>
-      <a href="#campagnes" style={{display:"inline-block",marginTop:22,padding:"14px 22px",borderRadius:8,background:"var(--brand)",color:"white",fontWeight:700,textDecoration:"none"}}>Découvrir les campagnes</a>
+
+    <section className="hero wrap">
+      <div className="hero-copy">
+        <p className="eyebrow"><span />{t.eyebrow}</p>
+        <h1>{t.title}</h1>
+        <p className="hero-lede">{t.intro}</p>
+        <div className="hero-actions"><a className="button button-primary" href="#campagnes">{t.explore}<span aria-hidden="true">→</span></a><a className="text-link" href="#comment-aider">{t.how} <span aria-hidden="true">↗</span></a></div>
+        <div className="hero-note"><span className="note-icon">✳</span><span>{t.privacy}</span></div>
+      </div>
+      <div className="hero-art" aria-label="Illustration abstraite de croissance et d’entraide" role="img">
+        <div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" />
+        <div className="art-sun" /><div className="art-leaf leaf-one" /><div className="art-leaf leaf-two" /><div className="art-leaf leaf-three" />
+        <div className="art-card"><span className="art-card-icon">✳</span><span>Un avenir<br/><strong>à construire</strong></span></div>
+        <span className="art-caption">GRANDIR · APPRENDRE · ESPÉRER</span>
+      </div>
+      <div className="hero-bottom"><span>01 / 03</span><span className="hero-line" /><span>HAÏTI · SOLIDARITÉ · AVENIR</span></div>
     </section>
-    <section id="mission" style={{borderTop:"1px solid #dce5de",padding:"32px 0"}}><h2 style={{fontSize:30}}>Une aide suivie et responsable</h2><p style={{maxWidth:700,lineHeight:1.7,color:"var(--muted)"}}>SOATY place la protection des enfants, la bonne gestion des ressources et la transparence au cœur de son action.</p></section>
-    <section id="campagnes" style={{padding:"24px 0"}}><h2 style={{fontSize:30}}>Campagnes en cours</h2>
-      {campaigns.length===0?<p style={{color:"var(--muted)"}}>Les prochaines campagnes seront publiées ici.</p>:<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",gap:16}}>
-        {campaigns.map(c=>{const collected=totals.filter(t=>t.campaignId===c.id&&t.currency===c.targetCurrency).reduce((sum,t)=>sum+(t._sum.amountMinor??0n),0n);const pct=c.targetMinor>0n?Math.min(100,Number(collected*100n/c.targetMinor)):0;return <article key={c.id} style={{background:"white",padding:22,borderRadius:12,border:"1px solid #e2eae4"}}>
-          <h3 style={{marginTop:0}}>{c.title}</h3><p style={{lineHeight:1.6,color:"var(--muted)"}}>{c.description}</p><strong>{formatMoney(collected,c.targetCurrency)} collectés</strong><p style={{fontSize:13,color:"var(--muted)"}}>Objectif : {formatMoney(c.targetMinor,c.targetCurrency)}</p>
-          <div aria-label={pct+" % de l’objectif atteint"} style={{height:9,background:"#e7eee9",borderRadius:99,overflow:"hidden"}}><div style={{height:"100%",width:pct+"%",background:"var(--brand)"}}/></div><p style={{fontSize:12,color:"var(--muted)"}}>{pct}% de l’objectif · {c.targetCurrency}</p>
-        </article>})}
+
+    <section id="mission" className="mission-section">
+      <div className="wrap mission-grid"><div><p className="eyebrow">{t.missionEyebrow}</p><h2>{t.missionTitle}</h2></div><div className="mission-copy"><p>{t.missionText}</p><div className="pillars">
+        <article><span>01</span><h3>{t.pillar1}</h3><p>{t.pillar1Text}</p></article>
+        <article><span>02</span><h3>{t.pillar2}</h3><p>{t.pillar2Text}</p></article>
+        <article><span>03</span><h3>{t.pillar3}</h3><p>{t.pillar3Text}</p></article>
+      </div></div></div>
+    </section>
+
+    <section id="campagnes" className="campaign-section wrap">
+      <div className="section-heading"><div><p className="eyebrow">{t.campaignsEyebrow}</p><h2>{t.campaignsTitle}</h2><p>{t.campaignsText}</p></div><span className="section-index">02 — 03</span></div>
+      {campaigns.length === 0 ? <div className="empty-state"><span>✳</span><p>{t.empty}</p></div> : <div className="campaign-grid">
+        {campaigns.map((c, i) => {
+          const collected = totals.filter(x => x.campaignId === c.id && x.currency === c.targetCurrency).reduce((sum, x) => sum + (x._sum.amountMinor ?? 0n), 0n);
+          const pct = c.targetMinor > 0n ? Math.min(100, Number(collected * 100n / c.targetMinor)) : 0;
+          return <article className="campaign-card" key={c.id}>
+            <div className={"campaign-art campaign-art-" + (i % 3)}><span>SOATY <b>✳</b></span><span className="campaign-number">0{i + 1}</span><div className="campaign-art-shape" /></div>
+            <div className="campaign-content"><p className="campaign-kicker">{c.targetCurrency} <span>·</span> {t.target}</p><h3>{c.title}</h3><p className="campaign-description">{c.description}</p>
+              <div className="campaign-stats"><strong>{money(collected, c.targetCurrency, lang)}</strong><span>{t.collected}</span></div>
+              <div className="progress-track" role="progressbar" aria-label={t.progress} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><span style={{ width: pct + "%" }} /></div>
+              <div className="progress-meta"><span>{pct}% {t.progress}</span><span>{t.target}: {money(c.targetMinor, c.targetCurrency, lang)}</span></div>
+              <Link className="campaign-link" href={"/campagnes/" + c.id + "?lang=" + lang}>{t.view}<span aria-hidden="true">↗</span></Link>
+            </div>
+          </article>;
+        })}
       </div>}
     </section>
-    <footer style={{marginTop:56,paddingTop:22,borderTop:"1px solid #dce5de",fontSize:13,color:"var(--muted)"}}>SOATY · Sove Avni Timoun Yo · Les paiements en ligne seront activés après validation des moyens de paiement.</footer>
+
+    <section id="transparence" className="transparency-section"><div className="wrap transparency-grid"><div className="transparency-symbol">S<span>✳</span></div><div><p className="eyebrow">SOATY · {t.navTransparency}</p><h2>{t.impactTitle}</h2><p>{t.impactText}</p></div><div className="transparency-stamp"><span>100%</span><small>DONNÉES<br/>SUIVIES</small></div></div></section>
+
+    <section id="comment-aider" className="ways-section wrap"><div className="section-heading"><div><p className="eyebrow">PARTICIPER</p><h2>{t.waysTitle}</h2></div></div><div className="ways-grid">
+      <article><span>01</span><h3>{t.way1}</h3><p>{t.way1Text}</p><a href="#campagnes">{t.navCampaigns} ↗</a></article>
+      <article className="way-highlight"><span>02</span><h3>{t.way2}</h3><p>{t.way2Text}</p><span className="coming-soon">{t.noPayment}</span></article>
+      <article><span>03</span><h3>{t.way3}</h3><p>{t.way3Text}</p></article>
+    </div></section>
+
+    <footer className="site-footer"><div className="wrap footer-main"><Link href="/" className="brand brand-footer"><span className="brand-mark">S</span><span>SOATY<small>SOVE AVNI TIMOUN YO</small></span></Link><p>{t.footer}</p><a href="#top" onClick={undefined}>↑</a></div><div className="wrap footer-bottom"><span>© {new Date().getFullYear()} SOATY</span><span>{t.privacy}</span><span>HAÏTI</span></div></footer>
   </main>;
 }
