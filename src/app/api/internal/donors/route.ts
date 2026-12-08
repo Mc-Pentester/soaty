@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
+import { hasPermission } from "@/lib/permissions";
 import { InvalidJsonBodyError, parseJsonBody } from "@/lib/request-json";
 import { prisma } from "@/lib/prisma";
 
@@ -25,7 +26,7 @@ function errorResponse(error: unknown) {
 
 export async function GET(request: Request) {
   try {
-    await requirePermission("donors:read");
+    const actor = await requirePermission("donors:read");
     const params = new URL(request.url).searchParams;
     const requestedPage = Number(params.get("page") ?? "1");
     const query = (params.get("q") ?? "").trim().slice(0, 100);
@@ -45,7 +46,13 @@ export async function GET(request: Request) {
       skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE,
       select: { id: true, name: true, email: true, phone: true, createdAt: true, _count: { select: { donations: true } } },
     });
-    return NextResponse.json({ donors, page, pageSize: PAGE_SIZE, total, totalPages });
+    return NextResponse.json({
+      donors, page, pageSize: PAGE_SIZE, total, totalPages,
+      permissions: {
+        canCreate: hasPermission(actor.role, "donors:create"),
+        canManage: hasPermission(actor.role, "donors:manage"),
+      },
+    });
   } catch (error) { return errorResponse(error); }
 }
 
