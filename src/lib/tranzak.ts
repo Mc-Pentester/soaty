@@ -83,3 +83,8 @@ export function verifyTranzakReturnQuery(rawQuery: string, secret = webhookSecre
   const supplied = Buffer.from(signature, "hex");
   return supplied.length === expected.length && timingSafeEqual(expected, supplied);
 }
+
+export function assertTranzakLiveConfig() {
+  liveApiKey();
+  webhookSecret();
+}
