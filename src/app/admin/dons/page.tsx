@@ -41,7 +41,7 @@ export default function DonationsPage() {
   async function validate(id: string) {
     setBusy(true); setError(""); setMessage("");
     try { const response = await fetch("/api/internal/donations", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action: "VALIDATE" }) }); const data = await response.json() as { error?: string };
-      if (!response.ok) throw new Error(data.error ?? "Validation impossible."); setMessage("Don validé. Le reçu définitif est disponible avec son numéro unique."); await load(page);
+      if (!response.ok) throw new Error(data.error ?? "Validation impossible."); setMessage("Don validé. Le statut a été mis à jour dans le registre."); await load(page);
     } catch (e) { setError(e instanceof Error ? e.message : "Erreur réseau."); } finally { setBusy(false); }
   }
   return <main style={{ maxWidth: 1120, margin: "0 auto", padding: "32px 24px 72px" }}>
