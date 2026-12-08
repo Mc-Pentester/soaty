@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { decimalToMinor, retrieveTranzakPayment, TranzakError, verifyTranzakSignature, webhookSecret } from "@/lib/tranzak";
+import { decimalToMinor, verifyTranzakSignature, webhookSecret } from "@/lib/tranzak";
 import { settleTranzakAttempt } from "@/lib/payment-settlement";
 
 export const runtime = "nodejs";
@@ -36,19 +36,16 @@ export async function POST(request: Request) {
   try {
     const attempt = await prisma.paymentAttempt.findUnique({ where: { reference: input.data.reference } });
     if (!attempt || attempt.provider !== "TRANZAK") return NextResponse.json({ received: true }, { status: 200 });
-    const verified = await retrieveTranzakPayment(input.data.transaction_id);
-    if (verified.transactionId !== input.data.transaction_id || verified.reference !== attempt.reference
-      || verified.amountMinor !== attempt.amountMinor || decimalToMinor(input.data.amount) !== attempt.amountMinor
-      || verified.currency !== attempt.currency || input.data.currency !== attempt.currency) {
+    if (decimalToMinor(input.data.amount) !== attempt.amountMinor || input.data.currency !== attempt.currency) {
       return NextResponse.json({ error: "PAYMENT_DETAILS_MISMATCH" }, { status: 409 });
     }
 
     const success = input.event === "payment.success";
-    if (success && (verified.status !== "completed" || input.data.status !== "completed")) {
-      return NextResponse.json({ error: "PAYMENT_NOT_COMPLETED" }, { status: 409 });
-    }
-    if (!success && verified.status !== "failed") return NextResponse.json({ error: "PAYMENT_NOT_FAILED" }, { status: 409 });
+    if (success && input.data.status !== "completed") return NextResponse.json({ error: "PAYMENT_NOT_COMPLETED" }, { status: 409 });
+    if (!success && input.data.status !== "failed") return NextResponse.json({ error: "PAYMENT_NOT_FAILED" }, { status: 409 });
 
+    // The HMAC-authenticated event is the primary signal. No extra provider round-trip here:
+    // the return handler and scheduled reconciliation independently read the provider state.
     await settleTranzakAttempt({
       reference: attempt.reference,
       transactionId: input.data.transaction_id,
@@ -61,7 +58,6 @@ export async function POST(request: Request) {
     if (error instanceof Error && "code" in error && error.code === "P2002") {
       return NextResponse.json({ received: true, duplicate: true }, { status: 200 });
     }
-    if (error instanceof TranzakError) return NextResponse.json({ error: "PROVIDER_VERIFICATION_UNAVAILABLE" }, { status: 503 });
     return NextResponse.json({ error: "WEBHOOK_PROCESSING_FAILED" }, { status: 500 });
   }
 }
