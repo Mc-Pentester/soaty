@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { Prisma, Currency } from "@prisma/client";
+import { Prisma, Currency, type Campaign } from "@prisma/client";
 import { z } from "zod";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
 import { InvalidJsonBodyError, parseJsonBody } from "@/lib/request-json";
@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 const amount = z.string().regex(/^\d{1,12}(?:\.\d{1,2})?$/).transform((v) => {
   const [whole, fraction = ""] = v.split(".");
   return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
-});
+}).refine((v) => v > 0n);
 const createSchema = z.object({
   title:z.string().trim().min(3).max(140),
   description:z.string().trim().min(10).max(4000),
@@ -20,7 +20,7 @@ const createSchema = z.object({
 }).refine(v=>!v.startsAt||!v.endsAt||new Date(v.endsAt)>new Date(v.startsAt));
 const updateSchema = createSchema.partial().extend({id:z.string().min(1).max(64),active:z.boolean().optional()})
   .refine(v=>Object.keys(v).some(k=>k!=="id"));
-const serialize = (c:any) => ({...c,targetMinor:c.targetMinor.toString()});
+const serialize = (c:Campaign) => ({...c,targetMinor:c.targetMinor.toString()});
 function fail(e:unknown) {
   if(e instanceof AuthorizationError) return NextResponse.json({error:e.message},{status:e.message==="UNAUTHENTICATED"?401:403});
   if(e instanceof InvalidJsonBodyError) return NextResponse.json({error:"INVALID_JSON"},{status:400});
