@@ -69,7 +69,7 @@ export async function POST(request: Request) {
     } catch (error) {
       // A timeout or 5xx may happen after the provider created the charge. Keep it pending
       // so reconciliation can query Tranzak by our reference instead of allowing a duplicate.
-      const definitelyRejected = error instanceof TranzakError && /^TRANZAK_REQUEST_FAILED_4\\d{2}$/.test(error.message);
+      const definitelyRejected = error instanceof TranzakError && /^TRANZAK_REQUEST_FAILED_4\d{2}$/.test(error.message);
       await prisma.paymentAttempt.update({
         where: { id: attempt.id },
         data: {
