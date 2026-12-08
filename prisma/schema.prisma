@@ -111,6 +111,7 @@ model Donation {
 
 model DonationIntent {
   id String @id @default(cuid())
+  reference String @unique
   name String
   email String?
   phone String?
