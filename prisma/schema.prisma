@@ -65,9 +65,12 @@ model Campaign {
   title       String
   description String
   active      Boolean  @default(true)
+  targetMinor BigInt   @default(0)
+  targetCurrency Currency @default(HTG)
   startsAt    DateTime?
   endsAt      DateTime?
   donations   Donation[]
+  auditEntries AuditLog[]
   createdAt   DateTime @default(now())
 }
 
@@ -117,6 +120,8 @@ model AuditLog {
   actor      User?       @relation(fields: [actorId], references: [id])
   donationId String?
   donation   Donation?   @relation(fields: [donationId], references: [id])
+  campaignId String?
+  campaign   Campaign?   @relation(fields: [campaignId], references: [id])
   expenseId  String?
   expense    Expense?    @relation(fields: [expenseId], references: [id])
   createdAt  DateTime    @default(now())
