@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { createTranzakPayment, TranzakError } from "@/lib/tranzak";
+import { createTranzakPayment, TranzakError, webhookSecret } from "@/lib/tranzak";
 
 export const runtime = "nodejs";
 
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     });
     if (existing?.paymentUrl) return NextResponse.json({ paymentUrl: existing.paymentUrl, reference: existing.reference });
 
-    const reference = "SOATY-PAY-" + randomUUID().replaceAll("-", "").toUpperCase();
+    // Refuse to start a charge unless both live API and webhook credentials are present.\n    webhookSecret();\n    const reference = "SOATY-PAY-" + randomUUID().replaceAll("-", "").toUpperCase();
     const attempt = await prisma.paymentAttempt.create({
       data: {
         reference, provider: "TRANZAK", paymentMethod: input.method,
