@@ -2,6 +2,7 @@ CREATE TYPE "DonationIntentStatus" AS ENUM ('OPEN', 'CONTACTED', 'CLOSED');
 
 CREATE TABLE "DonationIntent" (
   "id" TEXT NOT NULL,
+  "reference" TEXT NOT NULL,
   "name" TEXT NOT NULL,
   "email" TEXT,
   "phone" TEXT,
@@ -16,5 +17,6 @@ CREATE TABLE "DonationIntent" (
   CONSTRAINT "DonationIntent_campaignId_fkey" FOREIGN KEY ("campaignId") REFERENCES "Campaign"("id") ON DELETE SET NULL ON UPDATE CASCADE
 );
 
+CREATE UNIQUE INDEX "DonationIntent_reference_key" ON "DonationIntent"("reference");
 CREATE INDEX "DonationIntent_status_createdAt_idx" ON "DonationIntent"("status", "createdAt");
 CREATE INDEX "DonationIntent_campaignId_idx" ON "DonationIntent"("campaignId");
