@@ -5,8 +5,12 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
-  const rate = await enforceRateLimit(request, "public-payment-status", 12, 5 * 60 * 1000);
-  if (!rate.allowed) return NextResponse.json({ error: "RATE_LIMITED" }, { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } });
+  try {
+    const rate = await enforceRateLimit(request, "public-payment-status", 12, 5 * 60 * 1000);
+    if (!rate.allowed) return NextResponse.json({ error: "RATE_LIMITED" }, { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } });
+  } catch {
+    return NextResponse.json({ error: "RATE_LIMIT_UNAVAILABLE" }, { status: 503 });
+  }
   const reference = new URL(request.url).searchParams.get("reference");
   if (!reference || reference.length > 80) return NextResponse.json({ error: "INVALID_REFERENCE" }, { status: 400 });
   const attempt = await prisma.paymentAttempt.findUnique({
