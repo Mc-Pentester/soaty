@@ -44,3 +44,27 @@ describe("role permissions", () => {
     expect(hasPermission("TREASURER", "campaigns:manage")).toBe(false);
   });
 });
+
+
+describe("donation permission boundaries", () => {
+  it("allows collectors to record and read but never validate donations", () => {
+    expect(hasPermission("COLLECTOR", "donations:create")).toBe(true);
+    expect(hasPermission("COLLECTOR", "donations:read")).toBe(true);
+    expect(hasPermission("COLLECTOR", "donations:validate")).toBe(false);
+  });
+  it("allows treasurers to read and validate but not create field donations", () => {
+    expect(hasPermission("TREASURER", "donations:read")).toBe(true);
+    expect(hasPermission("TREASURER", "donations:validate")).toBe(true);
+    expect(hasPermission("TREASURER", "donations:create")).toBe(false);
+  });
+  it("allows administrators to perform all donation operations", () => {
+    for (const permission of ["donations:create", "donations:read", "donations:validate"] as const) {
+      expect(hasPermission("ADMIN", permission)).toBe(true);
+    }
+  });
+  it("keeps project managers read-only for donations", () => {
+    expect(hasPermission("PROJECT_MANAGER", "donations:read")).toBe(true);
+    expect(hasPermission("PROJECT_MANAGER", "donations:create")).toBe(false);
+    expect(hasPermission("PROJECT_MANAGER", "donations:validate")).toBe(false);
+  });
+});

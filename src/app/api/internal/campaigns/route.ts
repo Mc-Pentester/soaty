@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma, Currency, type Campaign } from "@prisma/client";
 import { z } from "zod";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
+import { hasPermission } from "@/lib/permissions";
 import { InvalidJsonBodyError, parseJsonBody } from "@/lib/request-json";
 import { prisma } from "@/lib/prisma";
 
@@ -30,8 +31,9 @@ function fail(e:unknown) {
 }
 export async function GET() {
   try {
-    await requirePermission("campaigns:manage");
-    const rows=await prisma.campaign.findMany({orderBy:[{createdAt:"desc"},{id:"asc"}]});
+    const actor = await requirePermission("campaigns:read");
+    const canManage = hasPermission(actor.role, "campaigns:manage");
+    const rows=await prisma.campaign.findMany({where: canManage ? {} : { active: true }, orderBy:[{createdAt:"desc"},{id:"asc"}]});
     return NextResponse.json({campaigns:rows.map(serialize)});
   } catch(e) { return fail(e); }
 }
