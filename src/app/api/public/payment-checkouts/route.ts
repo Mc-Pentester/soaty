@@ -61,8 +61,9 @@ export async function POST(request: Request) {
         customerName: intent.name, customerEmail: intent.email, customerPhone: intent.phone,
         reference: attempt.reference, intentId: intent.id,
       });
-      await prisma.paymentAttempt.update({
-        where: { id: attempt.id },
+      // A fast webhook may already have completed this attempt. Never downgrade it.
+      await prisma.paymentAttempt.updateMany({
+        where: { id: attempt.id, status: { in: [PaymentAttemptStatus.PENDING, PaymentAttemptStatus.PROCESSING] } },
         data: { providerTransactionId: payment.transactionId, providerAmountMinor: payment.amountMinor, providerCurrency: payment.currency, paymentUrl: payment.paymentUrl, status: PaymentAttemptStatus.PROCESSING },
       });
       return NextResponse.json({ paymentUrl: payment.paymentUrl, reference: attempt.reference }, { status: 201 });
@@ -70,8 +71,8 @@ export async function POST(request: Request) {
       // A timeout or 5xx may happen after the provider created the charge. Keep it pending
       // so reconciliation can query Tranzak by our reference instead of allowing a duplicate.
       const definitelyRejected = error instanceof TranzakError && /^TRANZAK_REQUEST_FAILED_4\d{2}$/.test(error.message);
-      await prisma.paymentAttempt.update({
-        where: { id: attempt.id },
+      await prisma.paymentAttempt.updateMany({
+        where: { id: attempt.id, status: { in: [PaymentAttemptStatus.PENDING, PaymentAttemptStatus.PROCESSING] } },
         data: {
           status: definitelyRejected ? PaymentAttemptStatus.FAILED : PaymentAttemptStatus.PENDING,
           failureReason: definitelyRejected ? error.message : "PROVIDER_RESPONSE_UNCERTAIN",
