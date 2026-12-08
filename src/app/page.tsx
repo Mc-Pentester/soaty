@@ -78,7 +78,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
   const totals = campaigns.length ? await prisma.donation.groupBy({
     by: ["campaignId", "currency"], where: { campaignId: { in: campaigns.map(c => c.id) }, status: "VALIDATED" }, _sum: { amountMinor: true }
   }) : [];
-  return <main>
+  return <main id="top">
     <div className="announcement"><span className="announcement-dot" />{t.trust}<div className="language-switch" aria-label="Choose language"><Link href="/?lang=fr" aria-current={lang === "fr" ? "page" : undefined}>FR</Link><Link href="/?lang=ht" aria-current={lang === "ht" ? "page" : undefined}>HT</Link><Link href="/?lang=en" aria-current={lang === "en" ? "page" : undefined}>EN</Link></div></div>
     <header className="site-header wrap">
       <Link href="/" className="brand" aria-label="SOATY accueil"><span className="brand-mark">S</span><span>SOATY<small>SOVE AVNI TIMOUN YO</small></span></Link>
@@ -138,6 +138,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
       <article><span>03</span><h3>{t.way3}</h3><p>{t.way3Text}</p></article>
     </div></section>
 
-    <footer className="site-footer"><div className="wrap footer-main"><Link href="/" className="brand brand-footer"><span className="brand-mark">S</span><span>SOATY<small>SOVE AVNI TIMOUN YO</small></span></Link><p>{t.footer}</p><a href="#top" onClick={undefined}>↑</a></div><div className="wrap footer-bottom"><span>© {new Date().getFullYear()} SOATY</span><span>{t.privacy}</span><span>HAÏTI</span></div></footer>
+    <footer className="site-footer"><div className="wrap footer-main"><Link href="/" className="brand brand-footer"><span className="brand-mark">S</span><span>SOATY<small>SOVE AVNI TIMOUN YO</small></span></Link><p>{t.footer}</p><a href="#top" aria-label="Retour en haut">↑</a></div><div className="wrap footer-bottom"><span>© {new Date().getFullYear()} SOATY</span><span>{t.privacy}</span><span>HAÏTI</span></div></footer>
   </main>;
 }
