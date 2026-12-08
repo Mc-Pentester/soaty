@@ -41,6 +41,12 @@ export async function settleTranzakAttempt(input: {
         const donor = existingDonor ?? await tx.donor.create({
           data: { name: attempt.donationIntent.name, email: attempt.donationIntent.email, phone: attempt.donationIntent.phone },
         });
+        if (!existingDonor) {
+          await tx.auditLog.create({
+            data: { action: "CREATE", entityType: "Donor", entityId: donor.id, donorId: donor.id,
+              after: { source: "TRANZAK_PAYMENT" } },
+          });
+        }
         const validatedAt = new Date();
         const finalReceiptNumber = receiptNumber();
         const donation = await tx.donation.create({
