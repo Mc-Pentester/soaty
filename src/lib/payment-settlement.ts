@@ -33,7 +33,12 @@ export async function settleTranzakAttempt(input: {
     if (input.status === "completed" && current.status !== PaymentAttemptStatus.COMPLETED) {
       const existingDonation = await tx.donation.findUnique({ where: { paymentAttemptId: attempt.id } });
       if (!existingDonation) {
-        const donor = await tx.donor.create({
+        const existingDonor = attempt.donationIntent.email
+          ? await tx.donor.findFirst({ where: { email: attempt.donationIntent.email } })
+          : attempt.donationIntent.phone
+            ? await tx.donor.findFirst({ where: { phone: attempt.donationIntent.phone } })
+            : null;
+        const donor = existingDonor ?? await tx.donor.create({
           data: { name: attempt.donationIntent.name, email: attempt.donationIntent.email, phone: attempt.donationIntent.phone },
         });
         const validatedAt = new Date();
