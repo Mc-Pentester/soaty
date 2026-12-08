@@ -15,7 +15,7 @@ export default function DonationsPage() {
   const [canCreate, setCanCreate] = useState(false); const [canValidate, setCanValidate] = useState(false);
   const [donorId, setDonorId] = useState(""); const [campaignId, setCampaignId] = useState(""); const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState<"HTG" | "USD">("HTG"); const [channel, setChannel] = useState("FIELD");
-  const [status, setStatus] = useState(""); const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [message, setMessage] = useState("");
   const load = useCallback(async (target: number) => {
     const response = await fetch("/api/internal/donations?page=" + target, { cache: "no-store" }); const data = await response.json() as Payload & { error?: string };
     if (!response.ok) throw new Error(data.error ?? "Chargement des dons impossible.");
