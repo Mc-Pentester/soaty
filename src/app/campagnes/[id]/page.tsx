@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import DonationIntentForm from "@/app/components/donation-intent-form";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       <div><p className="eyebrow">{content.raised}</p><strong className="detail-raised">{money(collected, campaign.targetCurrency, lang)}</strong><p className="detail-note">{content.note}</p></div>
       <div className="detail-target"><span>{content.goal}</span><strong>{money(campaign.targetMinor, campaign.targetCurrency, lang)}</strong><div className="progress-track" role="progressbar" aria-label={content.progress} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><span style={{ width: pct + "%" }} /></div><div className="progress-meta"><span>{pct}% {content.progress}</span><span>{total._count._all} {content.donors}</span></div></div>
     </section>
-    <section className="detail-bottom"><div><p className="eyebrow">SOATY · {content.about}</p><h2>{campaign.title}</h2><p>{campaign.description}</p></div><aside id="contribuer"><p className="eyebrow">{content.contribute}</p><p>{content.unavailable}</p><span className="coming-soon">SOATY · HAÏTI</span></aside></section>
+    <section className="detail-bottom"><div><p className="eyebrow">SOATY · {content.about}</p><h2>{campaign.title}</h2><p>{campaign.description}</p></div><div id="contribuer"><DonationIntentForm campaignId={campaign.id} currency={campaign.targetCurrency} language={lang} /></div></section>
     <footer className="detail-footer">SOATY · Sove Avni Timoun Yo <Link href={"/?lang=" + lang}>← {content.back}</Link></footer>
   </main>;
 }

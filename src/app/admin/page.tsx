@@ -10,6 +10,7 @@ export default async function AdminPage() {
     const canCreateDonors = hasPermission(user.role, "donors:create");
     const canManageCampaigns = hasPermission(user.role, "campaigns:manage");
     const canReadDonations = hasPermission(user.role, "donations:read");
+    const canReadDonationIntents = hasPermission(user.role, "donation-intents:read");
 
     return (
       <main style={{ maxWidth: 960, margin: "0 auto", padding: "48px 24px" }}>
@@ -25,6 +26,11 @@ export default async function AdminPage() {
           <h2 style={{ marginTop: 0 }}>Donateurs</h2>
           <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>{canManageDonors ? "Consultez, recherchez et modifiez les fiches des donateurs. Chaque modification est auditée." : canCreateDonors ? "Consultez les fiches et ajoutez les donateurs rencontrés lors des collectes." : "Consultez et recherchez les fiches des donateurs."}</p>
           <a href="/admin/donateurs" style={{ display: "inline-block", padding: "12px 18px", background: "var(--brand)", color: "white", borderRadius: 8, textDecoration: "none", fontWeight: 700 }}>{canManageDonors ? "Gérer les donateurs" : canCreateDonors ? "Consulter et ajouter des donateurs" : "Consulter les donateurs"}</a>
+        </section>}
+        {canReadDonationIntents && <section style={{ marginTop: 18, padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
+          <h2 style={{ marginTop: 0 }}>Demandes de contribution</h2>
+          <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Suivez les intentions envoyées depuis le portail public. Une demande n’est pas un paiement encaissé.</p>
+          <a href="/admin/intentions" style={{ display: "inline-block", padding: "12px 18px", background: "var(--brand)", color: "white", borderRadius: 8, textDecoration: "none", fontWeight: 700 }}>Suivre les demandes</a>
         </section>}
         {canReadDonations && <section style={{ marginTop: 18, padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
           <h2 style={{ marginTop: 0 }}>Registre des dons</h2>

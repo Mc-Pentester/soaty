@@ -1,0 +1,68 @@
+import { randomUUID } from "node:crypto";
+import { Currency, Prisma } from "@prisma/client";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+
+export const runtime = "nodejs";
+
+const amount = z.string().regex(/^\d{1,10}(?:\.\d{1,2})?$/).transform((value) => {
+  const [whole, fraction = ""] = value.split(".");
+  return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
+}).refine((value) => value >= 100n && value <= 99999999999999n, "INVALID_AMOUNT");
+
+const schema = z.object({
+  name: z.string().trim().min(2).max(100),
+  email: z.string().trim().email().max(254).optional().or(z.literal("")),
+  phone: z.string().trim().min(7).max(30).optional().or(z.literal("")),
+  amount,
+  currency: z.nativeEnum(Currency),
+  campaignId: z.string().min(1).max(64).optional().or(z.literal("")),
+  message: z.string().trim().max(500).optional(),
+  website: z.string().max(200).optional(),
+}).refine((value) => Boolean(value.email || value.phone), {
+  message: "CONTACT_REQUIRED",
+  path: ["email"],
+});
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.text();
+    if (new TextEncoder().encode(body).byteLength > 8192) return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
+    const raw = JSON.parse(body);
+    const input = schema.parse(raw);
+    // A filled honeypot is silently accepted without storing or processing the submission.
+    if (input.website) return NextResponse.json({ accepted: true }, { status: 202 });
+
+    const campaignId = input.campaignId || null;
+    const reference = `SOATY-INT-${randomUUID().slice(0, 8).toUpperCase()}`;
+    const intent = await prisma.$transaction(async (tx) => {
+      if (campaignId) {
+        const now = new Date();
+        const campaign = await tx.campaign.findFirst({
+          where: { id: campaignId, active: true, targetCurrency: input.currency,
+            AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: now } }] }, { OR: [{ endsAt: null }, { endsAt: { gte: now } }] }] },
+          select: { id: true },
+        });
+        if (!campaign) throw new Error("CAMPAIGN_UNAVAILABLE");
+      }
+      const created = await tx.donationIntent.create({
+        data: { reference, name: input.name, email: input.email || null, phone: input.phone || null,
+          amountMinor: input.amount, currency: input.currency, campaignId, message: input.message || null },
+        select: { id: true, reference: true, createdAt: true },
+      });
+      await tx.auditLog.create({
+        data: { action: "CREATE", entityType: "DonationIntent", entityId: created.id,
+          after: { amountMinor: input.amount.toString(), currency: input.currency, campaignId, status: "OPEN" } },
+      });
+      return created;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    return NextResponse.json({ accepted: true, reference: intent.reference, receivedAt: intent.createdAt }, { status: 201 });
+  } catch (error) {
+    if (error instanceof z.ZodError) return NextResponse.json({ error: "VALIDATION_ERROR", details: error.flatten() }, { status: 400 });
+    if (error instanceof Error && error.message === "CAMPAIGN_UNAVAILABLE") return NextResponse.json({ error: "CAMPAIGN_UNAVAILABLE" }, { status: 409 });
+    if (error instanceof SyntaxError) return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
+    if (error instanceof Prisma.PrismaClientKnownRequestError) return NextResponse.json({ error: "REQUEST_NOT_ACCEPTED" }, { status: 400 });
+    return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
+  }
+}
