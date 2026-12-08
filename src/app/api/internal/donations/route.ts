@@ -1,0 +1,113 @@
+import { randomUUID } from "node:crypto";
+import { Currency, DonationChannel, DonationStatus, Prisma } from "@prisma/client";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { AuthorizationError, requirePermission } from "@/lib/authorization";
+import { InvalidJsonBodyError, parseJsonBody } from "@/lib/request-json";
+import { prisma } from "@/lib/prisma";
+
+export const runtime = "nodejs";
+const PAGE_SIZE = 20;
+const amount = z.string().regex(/^\\d{1,12}(?:\\.\\d{1,2})?$/).transform((value) => {
+  const [whole, fraction = ""] = value.split(".");
+  return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
+}).refine((value) => value > 0n, "AMOUNT_MUST_BE_POSITIVE");
+const createSchema = z.object({
+  donorId: z.string().min(1).max(64).nullable().optional(),
+  campaignId: z.string().min(1).max(64).nullable().optional(),
+  amount: amount,
+  currency: z.nativeEnum(Currency),
+  channel: z.nativeEnum(DonationChannel),
+});
+function fail(error: unknown) {
+  if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message === "UNAUTHENTICATED" ? 401 : 403 });
+  if (error instanceof InvalidJsonBodyError) return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
+  if (error instanceof z.ZodError) return NextResponse.json({ error: "VALIDATION_ERROR", details: error.flatten() }, { status: 400 });
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") return NextResponse.json({ error: "RELATED_RECORD_NOT_FOUND" }, { status: 400 });
+  return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
+}
+const serialize = (donation: {
+  id: string; receiptNumber: string; amountMinor: bigint; currency: Currency; channel: DonationChannel;
+  status: DonationStatus; createdAt: Date; validatedAt: Date | null;
+  donor: { id: string; name: string } | null; campaign: { id: string; title: string } | null;
+}) => ({ ...donation, amountMinor: donation.amountMinor.toString() });
+
+export async function GET(request: Request) {
+  try {
+    const actor = await requirePermission("donations:read");
+    const params = new URL(request.url).searchParams;
+    const requestedPage = Number(params.get("page") ?? "1");
+    const status = params.get("status");
+    if (!Number.isSafeInteger(requestedPage) || requestedPage < 1) return NextResponse.json({ error: "INVALID_PAGE" }, { status: 400 });
+    if (status && !Object.values(DonationStatus).includes(status as DonationStatus)) return NextResponse.json({ error: "INVALID_STATUS" }, { status: 400 });
+    const where: Prisma.DonationWhereInput = status ? { status: status as DonationStatus } : {};
+    const total = await prisma.donation.count({ where });
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const page = Math.min(requestedPage, totalPages);
+    const rows = await prisma.donation.findMany({
+      where, orderBy: [{ createdAt: "desc" }, { id: "asc" }], skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE,
+      include: { donor: { select: { id: true, name: true } }, campaign: { select: { id: true, title: true } } },
+    });
+    return NextResponse.json({
+      donations: rows.map(serialize), page, pageSize: PAGE_SIZE, total, totalPages,
+      permissions: { canCreate: actor.role === "ADMIN" || actor.role === "COLLECTOR", canValidate: actor.role === "ADMIN" || actor.role === "TREASURER" },
+    });
+  } catch (error) { return fail(error); }
+}
+
+export async function POST(request: Request) {
+  try {
+    const actor = await requirePermission("donations:create");
+    const input = createSchema.parse(await parseJsonBody(request));
+    const receiptNumber = `SOATY-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${randomUUID().replaceAll("-", "").slice(0, 10).toUpperCase()}`;
+    const donation = await prisma.$transaction(async (tx) => {
+      if (input.campaignId) {
+        const campaign = await tx.campaign.findUnique({ where: { id: input.campaignId }, select: { active: true, targetCurrency: true } });
+        if (!campaign || !campaign.active) throw new Error("CAMPAIGN_UNAVAILABLE");
+        if (campaign.targetCurrency !== input.currency) throw new Error("CURRENCY_MISMATCH");
+      }
+      const created = await tx.donation.create({
+        data: { receiptNumber, donorId: input.donorId ?? null, campaignId: input.campaignId ?? null,
+          amountMinor: input.amount, currency: input.currency, channel: input.channel, status: DonationStatus.PENDING, recordedById: actor.id },
+        include: { donor: { select: { id: true, name: true } }, campaign: { select: { id: true, title: true } } },
+      });
+      await tx.auditLog.create({
+        data: { action: "CREATE", entityType: "Donation", entityId: created.id, donationId: created.id, actorId: actor.id,
+          after: { receiptNumber, amountMinor: created.amountMinor.toString(), currency: created.currency, channel: created.channel, status: created.status } },
+      });
+      return created;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    return NextResponse.json({ donation: serialize(donation) }, { status: 201 });
+  } catch (error) {
+    if (error instanceof Error && error.message === "CAMPAIGN_UNAVAILABLE") return NextResponse.json({ error: "CAMPAIGN_UNAVAILABLE" }, { status: 409 });
+    if (error instanceof Error && error.message === "CURRENCY_MISMATCH") return NextResponse.json({ error: "CURRENCY_MISMATCH" }, { status: 400 });
+    return fail(error);
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const actor = await requirePermission("donations:validate");
+    const input = z.object({ id: z.string().min(1).max(64), action: z.literal("VALIDATE") }).parse(await parseJsonBody(request));
+    const donation = await prisma.$transaction(async (tx) => {
+      const before = await tx.donation.findUnique({ where: { id: input.id } });
+      if (!before) return null;
+      if (before.status !== DonationStatus.PENDING) throw new Error("DONATION_NOT_PENDING");
+      const updated = await tx.donation.update({
+        where: { id: input.id }, data: { status: DonationStatus.VALIDATED, validatedAt: new Date() },
+        include: { donor: { select: { id: true, name: true } }, campaign: { select: { id: true, title: true } } },
+      });
+      await tx.auditLog.create({
+        data: { action: "VALIDATE", entityType: "Donation", entityId: updated.id, donationId: updated.id, actorId: actor.id,
+          before: { status: before.status, validatedAt: before.validatedAt },
+          after: { status: updated.status, validatedAt: updated.validatedAt, receiptNumber: updated.receiptNumber } },
+      });
+      return updated;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    if (!donation) return NextResponse.json({ error: "DONATION_NOT_FOUND" }, { status: 404 });
+    return NextResponse.json({ donation: serialize(donation) });
+  } catch (error) {
+    if (error instanceof Error && error.message === "DONATION_NOT_PENDING") return NextResponse.json({ error: "DONATION_NOT_PENDING" }, { status: 409 });
+    return fail(error);
+  }
+}
