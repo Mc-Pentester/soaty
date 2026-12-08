@@ -27,12 +27,16 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
-  const rate = await enforceRateLimit(request, "public-donation-intent", 5, 15 * 60 * 1000);
-  if (!rate.allowed) {
-    return NextResponse.json({ error: "RATE_LIMITED" }, { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } });
+  try {
+    const rate = await enforceRateLimit(request, "public-donation-intent", 5, 15 * 60 * 1000);
+    if (!rate.allowed) return NextResponse.json({ error: "RATE_LIMITED" }, { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } });
+  } catch {
+    return NextResponse.json({ error: "RATE_LIMIT_UNAVAILABLE" }, { status: 503 });
   }
 
   try {
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > 8192) return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
     const body = await request.text();
     if (new TextEncoder().encode(body).byteLength > 8192) return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
     const raw = JSON.parse(body);
