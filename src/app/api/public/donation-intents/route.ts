@@ -19,7 +19,7 @@ const schema = z.object({
   currency: z.nativeEnum(Currency),
   campaignId: z.string().min(1).max(64).optional().or(z.literal("")),
   message: z.string().trim().max(500).optional(),
-  website: z.string().max(0).optional(),
+  website: z.string().max(200).optional(),
 }).refine((value) => Boolean(value.email || value.phone), {
   message: "CONTACT_REQUIRED",
   path: ["email"],
@@ -35,6 +35,7 @@ export async function POST(request: Request) {
     if (input.website) return NextResponse.json({ accepted: true }, { status: 202 });
 
     const campaignId = input.campaignId || null;
+    const reference = `SOATY-INT-${randomUUID().slice(0, 8).toUpperCase()}`;
     const intent = await prisma.$transaction(async (tx) => {
       if (campaignId) {
         const now = new Date();
@@ -46,9 +47,9 @@ export async function POST(request: Request) {
         if (!campaign) throw new Error("CAMPAIGN_UNAVAILABLE");
       }
       const created = await tx.donationIntent.create({
-        data: { name: input.name, email: input.email || null, phone: input.phone || null,
+        data: { reference, name: input.name, email: input.email || null, phone: input.phone || null,
           amountMinor: input.amount, currency: input.currency, campaignId, message: input.message || null },
-        select: { id: true, createdAt: true },
+        select: { id: true, reference: true, createdAt: true },
       });
       await tx.auditLog.create({
         data: { action: "CREATE", entityType: "DonationIntent", entityId: created.id,
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
       });
       return created;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-    return NextResponse.json({ accepted: true, reference: `SOATY-INT-${randomUUID().slice(0, 8).toUpperCase()}`, receivedAt: intent.createdAt }, { status: 201 });
+    return NextResponse.json({ accepted: true, reference: intent.reference, receivedAt: intent.createdAt }, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) return NextResponse.json({ error: "VALIDATION_ERROR", details: error.flatten() }, { status: 400 });
     if (error instanceof Error && error.message === "CAMPAIGN_UNAVAILABLE") return NextResponse.json({ error: "CAMPAIGN_UNAVAILABLE" }, { status: 409 });
