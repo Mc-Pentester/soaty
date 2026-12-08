@@ -40,6 +40,7 @@ export async function POST(request: Request) {
         orderBy: { createdAt: "desc" },
       });
       if (active) {
+        if (active.paymentMethod !== input.method) throw new Error("CHECKOUT_METHOD_ALREADY_SELECTED");
         if (active.paymentUrl) return { existing: true as const, attempt: active };
         throw new Error("CHECKOUT_IN_PROGRESS");
       }
@@ -75,7 +76,7 @@ export async function POST(request: Request) {
     }
   } catch (error) {
     if (error instanceof SyntaxError || error instanceof z.ZodError) return NextResponse.json({ error: "INVALID_REQUEST" }, { status: 400 });
-    if (error instanceof Error && error.message === "CHECKOUT_IN_PROGRESS") return NextResponse.json({ error: "CHECKOUT_IN_PROGRESS" }, { status: 409 });
+    if (error instanceof Error && (error.message === "CHECKOUT_IN_PROGRESS" || error.message === "CHECKOUT_METHOD_ALREADY_SELECTED")) return NextResponse.json({ error: error.message }, { status: 409 });
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return NextResponse.json({ error: "CHECKOUT_IN_PROGRESS" }, { status: 409 });
     if (error instanceof TranzakError && error.message.includes("NOT_CONFIGURED")) return NextResponse.json({ error: "PAYMENT_PROVIDER_NOT_READY" }, { status: 503 });
     return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
