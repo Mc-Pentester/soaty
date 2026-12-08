@@ -10,9 +10,9 @@ export default async function Home(){
     orderBy:{createdAt:"desc"},take:12,
     select:{id:true,title:true,description:true,targetMinor:true,targetCurrency:true}
   });
-  const totals=campaigns.length?await prisma.donation.groupBy({
+  const totals=await prisma.donation.groupBy({
     by:["campaignId","currency"],where:{campaignId:{in:campaigns.map(c=>c.id)},status:"VALIDATED"},_sum:{amountMinor:true}
-  }):[];
+  });
   return <main style={{maxWidth:1080,margin:"0 auto",padding:"32px 24px 80px"}}>
     <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:16}}>
       <a href="/" style={{fontWeight:800,fontSize:24,textDecoration:"none",letterSpacing:".04em"}}>SOATY</a>
