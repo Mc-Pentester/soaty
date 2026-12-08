@@ -3,7 +3,7 @@ import { PaymentAttemptStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { retrieveTranzakPayment, retrieveTranzakPaymentByReference, TranzakError } from "@/lib/tranzak";
-import { settleTranzakAttempt } from "@/lib/payment-settlement";
+import { failUnmatchedTranzakAttempt, settleTranzakAttempt } from "@/lib/payment-settlement";
 
 export const runtime = "nodejs";
 
@@ -46,8 +46,11 @@ export async function GET(request: Request) {
         else failed++;
       } else deferred++;
     } catch (error) {
-      if (error instanceof TranzakError) deferred++;
-      else deferred++;
+      if (error instanceof TranzakError && error.message === "TRANZAK_REQUEST_FAILED_404" && !attempt.providerTransactionId) {
+        const closed = await failUnmatchedTranzakAttempt(attempt.reference);
+        if (closed) failed++;
+        else deferred++;
+      } else deferred++;
     }
   }
   await prisma.$executeRaw`DELETE FROM "RateLimitBucket" WHERE "resetAt" < ${new Date(Date.now() - 24 * 60 * 60 * 1000)}`;
