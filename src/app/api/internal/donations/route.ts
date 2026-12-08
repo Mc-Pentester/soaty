@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { Currency, DonationChannel, DonationStatus, Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
 import { InvalidJsonBodyError, parseJsonBody } from "@/lib/request-json";
 import { prisma } from "@/lib/prisma";
