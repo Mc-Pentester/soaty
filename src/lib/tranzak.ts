@@ -65,6 +65,15 @@ export async function retrieveTranzakPayment(transactionId: string) {
   return { transactionId: parsed.data.data.transaction_id, amountMinor: decimalToMinor(parsed.data.data.amount), currency: parsed.data.data.currency, status: parsed.data.data.status, reference: parsed.data.data.reference };
 }
 
+
+export async function retrieveTranzakPaymentByReference(reference: string) {
+  if (!/^SOATY-PAY-[A-F0-9]{32}$/.test(reference)) throw new TranzakError("INVALID_PAYMENT_REFERENCE");
+  const body = await providerRequest("/payments/reference/" + encodeURIComponent(reference));
+  const parsed = z.object({ success: z.literal(true), data: paymentSchema }).safeParse(body);
+  if (!parsed.success) throw new TranzakError("INVALID_TRANZAK_PAYMENT_RESPONSE");
+  return { transactionId: parsed.data.data.transaction_id, amountMinor: decimalToMinor(parsed.data.data.amount), currency: parsed.data.data.currency, status: parsed.data.data.status, reference: parsed.data.data.reference };
+}
+
 export function verifyTranzakSignature(rawBody: string, signature: string, secret = webhookSecret()) {
   if (!/^[a-f0-9]{64}$/i.test(signature)) return false;
   const expected = createHmac("sha256", secret).update(rawBody, "utf8").digest();
