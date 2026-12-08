@@ -31,7 +31,7 @@ export default function DonationIntentsPage() {
   }
   return <main style={{ maxWidth: 1120, margin: "0 auto", padding: "32px 24px 72px" }}>
     <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-      <div><a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>← Espace administration</a><h1 style={{ fontSize: 32, margin: "12px 0 4px" }}>Intentions de contribution</h1><p style={{ color: "var(--muted)" }}>Ces demandes ne sont pas des dons encaissés. Confirmez le versement avant de créer un don dans le registre.</p></div>
+      <div><a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>← Espace administration</a><h1 style={{ fontSize: 32, margin: "12px 0 4px" }}>Intentions de contribution</h1><p style={{ color: "var(--muted)" }}>Les demandes ouvertes ne sont pas des dons encaissés. Seules les confirmations du prestataire créent automatiquement un don validé.</p></div>
       <button onClick={() => void signOut({ callbackUrl: "/connexion" })} style={style}>Déconnexion</button>
     </header>
     {message && <p role="status" style={{ padding: 12, background: "#edf7ef", borderRadius: 8 }}>{message}</p>}
@@ -50,7 +50,8 @@ export default function DonationIntentsPage() {
           {row.status === "OPEN" && <button disabled={busy === row.id} onClick={() => void update(row.id, "CONTACTED")} style={{ ...style, background: "#edf1e8" }}>Marquer contactée</button>}
           {row.status !== "CLOSED" && row.status !== "PAID" && <button disabled={busy === row.id} onClick={() => void update(row.id, "CLOSED")} style={style}>Clôturer</button>}
           {row.status === "CONTACTED" && <span style={{ fontSize: 11, color: "var(--muted)" }}>Contact effectué</span>}
-          {row.status === "CLOSED" && <span style={{ fontSize: 11, color: "var(--muted)" }}>Clôturée</span>}\n          {row.status === "PAID" && <span style={{ fontSize: 11, color: "var(--muted)" }}>Paiement confirmé</span>}
+          {row.status === "CLOSED" && <span style={{ fontSize: 11, color: "var(--muted)" }}>Clôturée</span>}
+          {row.status === "PAID" && <span style={{ fontSize: 11, color: "var(--muted)" }}>Paiement confirmé</span>}
         </div>
       </article>)}
       {rows.length === 0 && <p style={{ padding: 30, background: "white", borderRadius: 8, color: "var(--muted)" }}>Aucune demande dans cette catégorie.</p>}
