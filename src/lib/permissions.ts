@@ -3,6 +3,7 @@ import type { UserRole } from "@prisma/client";
 export type Permission =
   | "users:manage"
   | "campaigns:manage"
+  | "campaigns:read"
   | "donations:create"
   | "donations:read"
   | "donations:validate"
@@ -19,7 +20,6 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     "campaigns:manage",
     "campaigns:read",
     "donations:create",
-    "campaigns:read",
     "donations:read",
     "donations:validate",
     "expenses:create",
@@ -30,6 +30,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     "audit:read",
   ],
   TREASURER: [
+    "campaigns:read",
     "donations:read",
     "donations:validate",
     "expenses:create",
