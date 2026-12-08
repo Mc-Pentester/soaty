@@ -49,5 +49,5 @@ export async function GET(request: Request) {
       else deferred++;
     }
   }
-  return NextResponse.json({ checked: attempts.length, completed, failed, deferred });
+  await prisma.$executeRaw`DELETE FROM "RateLimitBucket" WHERE "resetAt" < ${new Date(Date.now() - 24 * 60 * 60 * 1000)}`;\n  return NextResponse.json({ checked: attempts.length, completed, failed, deferred });
 }
