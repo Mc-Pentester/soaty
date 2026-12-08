@@ -71,7 +71,7 @@ export async function settleTranzakAttempt(input: {
       }
       await tx.paymentAttempt.update({
         where: { id: attempt.id },
-        data: { status: PaymentAttemptStatus.COMPLETED, providerTransactionId: input.transactionId, completedAt: new Date(), failureReason: null },
+        data: { status: PaymentAttemptStatus.COMPLETED, providerTransactionId: input.transactionId, providerAmountMinor: attempt.amountMinor, providerCurrency: attempt.currency, completedAt: new Date(), failureReason: null },
       });
       await tx.donationIntent.update({ where: { id: attempt.donationIntentId }, data: { status: DonationIntentStatus.PAID } });
       await tx.auditLog.create({
@@ -85,7 +85,7 @@ export async function settleTranzakAttempt(input: {
     } else if (input.status === "failed" && current.status !== PaymentAttemptStatus.COMPLETED) {
       await tx.paymentAttempt.update({
         where: { id: attempt.id },
-        data: { status: PaymentAttemptStatus.FAILED, providerTransactionId: input.transactionId, failureReason: "PROVIDER_PAYMENT_FAILED" },
+        data: { status: PaymentAttemptStatus.FAILED, providerTransactionId: input.transactionId, providerAmountMinor: attempt.amountMinor, providerCurrency: attempt.currency, failureReason: "PROVIDER_PAYMENT_FAILED" },
       });
       await tx.auditLog.create({
         data: { action: "UPDATE", entityType: "PaymentAttempt", entityId: attempt.id,
