@@ -27,9 +27,9 @@ const schema = z.object({
 
 export async function POST(request: Request) {
   try {
-    const length = Number(request.headers.get("content-length") ?? "0");
-    if (length > 8192) return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
-    const raw = await request.json();
+    const body = await request.text();
+    if (new TextEncoder().encode(body).byteLength > 8192) return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
+    const raw = JSON.parse(body);
     const input = schema.parse(raw);
     // A filled honeypot is silently accepted without storing or processing the submission.
     if (input.website) return NextResponse.json({ accepted: true }, { status: 202 });
