@@ -15,7 +15,7 @@ const amount = z.string().regex(/^\d{1,12}(?:\.\d{1,2})?$/).transform((value) =>
 const createSchema = z.object({
   donorId: z.string().min(1).max(64).nullable().optional(),
   campaignId: z.string().min(1).max(64).nullable().optional(),
-  amount: amount,
+  amount,
   currency: z.nativeEnum(Currency),
   channel: z.nativeEnum(DonationChannel),
 });
@@ -27,9 +27,10 @@ function fail(error: unknown) {
   return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
 }
 const serialize = (donation: {
-  id: string; receiptNumber: string; amountMinor: bigint; currency: Currency; channel: DonationChannel;
-  status: DonationStatus; createdAt: Date; validatedAt: Date | null;
-  donor: { id: string; name: string } | null; campaign: { id: string; title: string } | null;
+  id: string; receiptNumber: string; finalReceiptNumber: string | null; receiptIssuedAt: Date | null;
+  amountMinor: bigint; currency: Currency; channel: DonationChannel; status: DonationStatus;
+  createdAt: Date; validatedAt: Date | null; donor: { id: string; name: string } | null;
+  campaign: { id: string; title: string } | null;
 }) => ({ ...donation, amountMinor: donation.amountMinor.toString() });
 
 export async function GET(request: Request) {
@@ -59,7 +60,7 @@ export async function POST(request: Request) {
   try {
     const actor = await requirePermission("donations:create");
     const input = createSchema.parse(await parseJsonBody(request));
-    const receiptNumber = `SOATY-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${randomUUID().replaceAll("-", "").slice(0, 10).toUpperCase()}`;
+    const receiptNumber = `SOATY-TMP-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${randomUUID().replaceAll("-", "").slice(0, 10).toUpperCase()}`;
     const donation = await prisma.$transaction(async (tx) => {
       if (input.campaignId) {
         const campaign = await tx.campaign.findUnique({ where: { id: input.campaignId }, select: { active: true, targetCurrency: true } });
@@ -93,14 +94,17 @@ export async function PATCH(request: Request) {
       const before = await tx.donation.findUnique({ where: { id: input.id } });
       if (!before) return null;
       if (before.status !== DonationStatus.PENDING) throw new Error("DONATION_NOT_PENDING");
+      const validatedAt = new Date();
+      const finalReceiptNumber = `SOATY-${validatedAt.toISOString().slice(0, 10).replaceAll("-", "")}-${randomUUID().replaceAll("-", "").slice(0, 10).toUpperCase()}`;
       const updated = await tx.donation.update({
-        where: { id: input.id }, data: { status: DonationStatus.VALIDATED, validatedAt: new Date() },
+        where: { id: input.id },
+        data: { status: DonationStatus.VALIDATED, validatedAt, finalReceiptNumber, receiptIssuedAt: validatedAt },
         include: { donor: { select: { id: true, name: true } }, campaign: { select: { id: true, title: true } } },
       });
       await tx.auditLog.create({
         data: { action: "VALIDATE", entityType: "Donation", entityId: updated.id, donationId: updated.id, actorId: actor.id,
           before: { status: before.status, validatedAt: before.validatedAt },
-          after: { status: updated.status, validatedAt: updated.validatedAt, receiptNumber: updated.receiptNumber } },
+          after: { status: updated.status, validatedAt: updated.validatedAt, finalReceiptNumber, receiptIssuedAt: updated.receiptIssuedAt } },
       });
       return updated;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { signOut } from "next-auth/react";
 
-type Donation = { id: string; receiptNumber: string; amountMinor: string; currency: "HTG" | "USD"; channel: string; status: "PENDING" | "VALIDATED" | "CANCELLED"; createdAt: string; validatedAt: string | null; donor: { id: string; name: string } | null; campaign: { id: string; title: string } | null };
+type Donation = { id: string; receiptNumber: string; finalReceiptNumber: string | null; receiptIssuedAt: string | null; amountMinor: string; currency: "HTG" | "USD"; channel: string; status: "PENDING" | "VALIDATED" | "CANCELLED"; createdAt: string; validatedAt: string | null; donor: { id: string; name: string } | null; campaign: { id: string; title: string } | null };
 type Donor = { id: string; name: string };
 type Campaign = { id: string; title: string; targetCurrency: "HTG" | "USD" };
 type Payload = { donations: Donation[]; page: number; total: number; totalPages: number; permissions: { canCreate: boolean; canValidate: boolean } };
@@ -41,7 +41,17 @@ export default function DonationsPage() {
   async function validate(id: string) {
     setBusy(true); setError(""); setMessage("");
     try { const response = await fetch("/api/internal/donations", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action: "VALIDATE" }) }); const data = await response.json() as { error?: string };
-      if (!response.ok) throw new Error(data.error ?? "Validation impossible."); setMessage("Don validé. Le statut a été mis à jour dans le registre."); await load(page);
+      if (!response.ok) throw new Error(data.error ?? "Validation impossible."); setMessage("Don validé. Le reçu définitif est maintenant disponible au téléchargement."); await load(page);
+    } catch (e) { setError(e instanceof Error ? e.message : "Erreur réseau."); } finally { setBusy(false); }
+  }
+  async function downloadReceipt(donation: Donation) {
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const response = await fetch(`/api/internal/donations/${encodeURIComponent(donation.id)}/receipt`, { cache: "no-store" });
+      if (!response.ok) { const data = await response.json() as { error?: string }; throw new Error(data.error ?? "Téléchargement du reçu impossible."); }
+      const blob = await response.blob(); const url = URL.createObjectURL(blob); const anchor = document.createElement("a");
+      anchor.href = url; anchor.download = `SOATY-${donation.finalReceiptNumber ?? "recu"}.pdf`; document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
+      setMessage("Téléchargement du reçu lancé.");
     } catch (e) { setError(e instanceof Error ? e.message : "Erreur réseau."); } finally { setBusy(false); }
   }
   return <main style={{ maxWidth: 1120, margin: "0 auto", padding: "32px 24px 72px" }}>
@@ -54,10 +64,10 @@ export default function DonationsPage() {
       <label style={{ display: "grid", gap: 6 }}>Campagne (facultatif)<select value={campaignId} onChange={e => setCampaignId(e.target.value)} style={inputStyle}><option value="">Fonds général / non affecté</option>{campaigns.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select></label>
       <label style={{ display: "grid", gap: 6 }}>Canal<select value={channel} onChange={e => setChannel(e.target.value)} style={inputStyle}><option value="FIELD">Collecte sur le terrain</option><option value="ONLINE">En ligne</option><option value="BANK_TRANSFER">Virement bancaire</option><option value="MOBILE_MONEY">Monnaie mobile</option></select></label>
       <div style={{ display: "flex", alignItems: "end" }}><button disabled={busy} type="submit" style={{ ...inputStyle, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "En cours…" : "Enregistrer le don"}</button></div>
-    </form><p style={{ color: "var(--muted)", fontSize: 12 }}>Chaque saisie crée un reçu provisoire et reste en attente. Seuls l’administrateur ou le trésorier peuvent valider un don.</p></section>}
-    <section style={{ marginTop: 28 }}><h2>Registre des dons ({total})</h2><div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}><table style={{ width: "100%", minWidth: 780, borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{["Reçu", "Date", "Donateur", "Campagne", "Montant", "Canal", "Statut", ...(canValidate ? ["Action"] : [])].map(x => <th key={x} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}</tr></thead><tbody>
-      {rows.map(d => <tr key={d.id}><td style={{ padding: 12 }}>{d.receiptNumber}</td><td style={{ padding: 12 }}>{new Date(d.createdAt).toLocaleDateString("fr-HT")}</td><td style={{ padding: 12 }}>{d.donor?.name ?? "Anonyme"}</td><td style={{ padding: 12 }}>{d.campaign?.title ?? "Fonds général"}</td><td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(d.amountMinor, d.currency)}</td><td style={{ padding: 12 }}>{d.channel}</td><td style={{ padding: 12 }}>{d.status === "PENDING" ? "En attente" : d.status === "VALIDATED" ? "Validé" : "Annulé"}</td>{canValidate && <td style={{ padding: 12 }}>{d.status === "PENDING" ? <button disabled={busy} onClick={() => void validate(d.id)} style={inputStyle}>Valider</button> : "—"}</td>}</tr>)}
-      {rows.length === 0 && <tr><td colSpan={canValidate ? 8 : 7} style={{ padding: 18, color: "var(--muted)" }}>Aucun don enregistré.</td></tr>}
+    </form><p style={{ color: "var(--muted)", fontSize: 12 }}>Chaque saisie crée un reçu provisoire. Le reçu PDF définitif est émis uniquement après validation par l'administrateur ou le trésorier.</p></section>}
+    <section style={{ marginTop: 28 }}><h2>Registre des dons ({total})</h2><div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}><table style={{ width: "100%", minWidth: 860, borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{["Reçu", "Date", "Donateur", "Campagne", "Montant", "Canal", "Statut", "Actions"].map(x => <th key={x} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}</tr></thead><tbody>
+      {rows.map(d => <tr key={d.id}><td style={{ padding: 12 }}>{d.finalReceiptNumber ?? d.receiptNumber}</td><td style={{ padding: 12 }}>{new Date(d.createdAt).toLocaleDateString("fr-HT")}</td><td style={{ padding: 12 }}>{d.donor?.name ?? "Anonyme"}</td><td style={{ padding: 12 }}>{d.campaign?.title ?? "Fonds général"}</td><td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(d.amountMinor, d.currency)}</td><td style={{ padding: 12 }}>{d.channel}</td><td style={{ padding: 12 }}>{d.status === "PENDING" ? "En attente" : d.status === "VALIDATED" ? "Validé" : "Annulé"}</td><td style={{ padding: 12, whiteSpace: "nowrap" }}>{d.status === "PENDING" && canValidate ? <button disabled={busy} onClick={() => void validate(d.id)} style={inputStyle}>Valider</button> : d.status === "VALIDATED" ? <button disabled={busy} onClick={() => void downloadReceipt(d)} style={inputStyle}>Télécharger PDF</button> : "—"}</td></tr>)}
+      {rows.length === 0 && <tr><td colSpan={8} style={{ padding: 18, color: "var(--muted)" }}>Aucun don enregistré.</td></tr>}
     </tbody></table></div><nav aria-label="Pagination des dons" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 14 }}><button disabled={page <= 1 || busy} onClick={() => setPage(p => p - 1)} style={inputStyle}>Précédent</button><span>Page {page} sur {totalPages}</span><button disabled={page >= totalPages || busy} onClick={() => setPage(p => p + 1)} style={inputStyle}>Suivant</button></nav></section>
   </main>;
 }
