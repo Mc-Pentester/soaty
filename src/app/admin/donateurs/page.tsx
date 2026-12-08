@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { signOut } from "next-auth/react";
 
 type Donor = { id: string; name: string; email: string | null; phone: string | null; createdAt: string; _count: { donations: number } };
-type Result = { donors: Donor[]; page: number; total: number; totalPages: number };
+type Result = { donors: Donor[]; page: number; total: number; totalPages: number; permissions: { canCreate: boolean; canManage: boolean } };
 const field = { width: "100%", padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", boxSizing: "border-box" as const };
 
 export default function DonorsPage() {
@@ -11,6 +11,8 @@ export default function DonorsPage() {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
+  const [canCreate, setCanCreate] = useState(false);
+  const [canManage, setCanManage] = useState(false);
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [name, setName] = useState("");
@@ -27,6 +29,7 @@ export default function DonorsPage() {
     const data = await response.json() as Result & { error?: string };
     if (!response.ok) throw new Error(data.error === "FORBIDDEN" ? "Accès non autorisé." : "Impossible de charger les donateurs.");
     setDonors(data.donors); setPage(data.page); setTotal(data.total); setTotalPages(data.totalPages);
+    setCanCreate(data.permissions.canCreate); setCanManage(data.permissions.canManage);
   }, []);
 
   useEffect(() => {
@@ -37,12 +40,15 @@ export default function DonorsPage() {
   }, [load, page, search]);
 
   function startEdit(donor: Donor) {
+    if (!canManage) return;
     setEditing(donor.id); setName(donor.name); setEmail(donor.email ?? ""); setPhone(donor.phone ?? ""); setMessage(""); setError("");
   }
   function resetForm() { setEditing(null); setName(""); setEmail(""); setPhone(""); }
 
   async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError(""); setMessage("");
+    event.preventDefault();
+    if (editing ? !canManage : !canCreate) { setError("Vous ne disposez pas des droits nécessaires."); return; }
+    setBusy(true); setError(""); setMessage("");
     try {
       const response = await fetch("/api/internal/donors", {
         method: editing ? "PATCH" : "POST", headers: { "Content-Type": "application/json" },
@@ -62,7 +68,7 @@ export default function DonorsPage() {
     </header>
     {message && <p role="status" style={{ padding: 12, background: "#edf7ef", borderRadius: 8 }}>{message}</p>}
     {error && <p role="alert" style={{ padding: 12, background: "#fff0ef", color: "#9f251d", borderRadius: 8 }}>{error}</p>}
-    <section style={{ marginTop: 24, padding: 22, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
+    {(canCreate || canManage) && <section style={{ marginTop: 24, padding: 22, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
       <h2 style={{ marginTop: 0 }}>{editing ? "Modifier une fiche" : "Ajouter un donateur"}</h2>
       <form onSubmit={save} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 14, alignItems: "end" }}>
         <label style={{ display: "grid", gap: 6 }}>Nom complet<input required minLength={2} maxLength={120} value={name} onChange={e => setName(e.target.value)} style={field} /></label>
@@ -71,11 +77,11 @@ export default function DonorsPage() {
         <div style={{ display: "flex", gap: 8 }}><button disabled={busy} type="submit" style={{ padding: 12, border: 0, borderRadius: 8, background: "var(--brand)", color: "white", fontWeight: 700 }}>{busy ? "Enregistrement…" : editing ? "Enregistrer" : "Ajouter"}</button>{editing && <button type="button" onClick={resetForm} style={{ padding: 12, border: "1px solid #cbd5ce", borderRadius: 8, background: "white" }}>Annuler</button>}</div>
       </form>
       <p style={{ color: "var(--muted)", fontSize: 12, marginBottom: 0 }}>Ne collectez que les coordonnées nécessaires. Les fiches ne peuvent pas être supprimées depuis cette interface afin de préserver les liens avec les dons et les justificatifs.</p>
-    </section>
+    </section>}
     <section style={{ marginTop: 28 }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}><h2>Donateurs ({total})</h2><form onSubmit={e => { e.preventDefault(); setPage(1); setSearch(query.trim()); }} style={{ display: "flex", gap: 8 }}><input aria-label="Rechercher un donateur" placeholder="Nom, courriel ou téléphone" value={query} onChange={e => setQuery(e.target.value)} style={{ ...field, width: 260 }} /><button type="submit" style={{ padding: "9px 14px", border: "1px solid #cbd5ce", borderRadius: 8, background: "white" }}>Rechercher</button></form></div>
-      <div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 650, textAlign: "left" }}><thead><tr>{["Donateur", "Téléphone", "Dons associés", "Action"].map(x => <th key={x} style={{ padding: 14, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}</tr></thead><tbody>
-        {donors.map(d => <tr key={d.id}><td style={{ padding: 14, borderBottom: "1px solid #edf1ee" }}><strong>{d.name}</strong><br /><span style={{ color: "var(--muted)", fontSize: 13 }}>{d.email ?? "Aucun courriel"}</span></td><td style={{ padding: 14, borderBottom: "1px solid #edf1ee" }}>{d.phone ?? "—"}</td><td style={{ padding: 14, borderBottom: "1px solid #edf1ee" }}>{d._count.donations}</td><td style={{ padding: 14, borderBottom: "1px solid #edf1ee" }}><button type="button" onClick={() => startEdit(d)} style={{ padding: "8px 10px", border: "1px solid #cbd5ce", borderRadius: 7, background: "white" }}>Modifier</button></td></tr>)}
-        {loading && <tr><td colSpan={4} style={{ padding: 18 }}>Chargement…</td></tr>}{!loading && donors.length === 0 && <tr><td colSpan={4} style={{ padding: 18, color: "var(--muted)" }}>Aucun donateur trouvé.</td></tr>}
+      <div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: canManage ? 650 : 540, textAlign: "left" }}><thead><tr>{["Donateur", "Téléphone", "Dons associés"].map(x => <th key={x} style={{ padding: 14, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}{canManage && <th style={{ padding: 14, borderBottom: "1px solid #e2eae4" }}>Action</th>}</tr></thead><tbody>
+        {donors.map(d => <tr key={d.id}><td style={{ padding: 14, borderBottom: "1px solid #edf1ee" }}><strong>{d.name}</strong><br /><span style={{ color: "var(--muted)", fontSize: 13 }}>{d.email ?? "Aucun courriel"}</span></td><td style={{ padding: 14, borderBottom: "1px solid #edf1ee" }}>{d.phone ?? "—"}</td><td style={{ padding: 14, borderBottom: "1px solid #edf1ee" }}>{d._count.donations}</td>{canManage && <td style={{ padding: 14, borderBottom: "1px solid #edf1ee" }}><button type="button" onClick={() => startEdit(d)} style={{ padding: "8px 10px", border: "1px solid #cbd5ce", borderRadius: 7, background: "white" }}>Modifier</button></td>}</tr>)}
+        {loading && <tr><td colSpan={canManage ? 4 : 3} style={{ padding: 18 }}>Chargement…</td></tr>}{!loading && donors.length === 0 && <tr><td colSpan={canManage ? 4 : 3} style={{ padding: 18, color: "var(--muted)" }}>Aucun donateur trouvé.</td></tr>}
       </tbody></table></div>
       <nav aria-label="Pagination des donateurs" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: 14 }}><button type="button" disabled={loading || page <= 1} onClick={() => setPage(p => Math.max(1, p - 1))} style={{ padding: "8px 12px", border: "1px solid #cbd5ce", borderRadius: 7, background: "white" }}>Précédent</button><span aria-live="polite" style={{ color: "var(--muted)", fontSize: 14 }}>Page {page} sur {totalPages} · {total} donateur(s)</span><button type="button" disabled={loading || page >= totalPages} onClick={() => setPage(p => Math.min(totalPages, p + 1))} style={{ padding: "8px 12px", border: "1px solid #cbd5ce", borderRadius: 7, background: "white" }}>Suivant</button></nav>
     </section>
