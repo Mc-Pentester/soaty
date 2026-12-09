@@ -4,6 +4,12 @@ export type Permission =
   | "users:manage"
   | "campaigns:manage"
   | "campaigns:read"
+  | "campaigns:submit"
+  | "campaigns:approve"
+  | "campaigns:publish"
+  | "campaigns:suspend"
+  | "campaigns:archive"
+  | "campaigns:feature"
   | "donors:create"
   | "donors:read"
   | "donors:manage"
@@ -21,19 +27,20 @@ export type Permission =
 
 const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   ADMIN: [
-    "users:manage", "campaigns:manage", "campaigns:read",
+    "users:manage", "campaigns:manage", "campaigns:read", "campaigns:submit",
+    "campaigns:approve", "campaigns:publish", "campaigns:suspend", "campaigns:archive", "campaigns:feature",
     "donors:create", "donors:read", "donors:manage",
     "donations:create", "donations:read", "donations:validate", "donation-intents:read", "donation-intents:manage",
     "expenses:create", "expenses:read", "expenses:manage",
     "treasury:read", "reports:read", "audit:read",
   ],
   TREASURER: [
-    "campaigns:read", "donors:read", "donations:read", "donations:validate", "donation-intents:read", "donation-intents:manage",
+    "campaigns:read", "campaigns:approve", "campaigns:suspend", "campaigns:archive", "donors:read", "donations:read", "donations:validate", "donation-intents:read", "donation-intents:manage",
     "expenses:create", "expenses:read", "expenses:manage",
     "treasury:read", "reports:read", "audit:read",
   ],
   COLLECTOR: ["campaigns:read", "donors:create", "donors:read", "donations:create", "donations:read"],
-  PROJECT_MANAGER: ["campaigns:manage", "campaigns:read", "donors:read", "donations:read", "expenses:create", "expenses:read", "reports:read"],
+  PROJECT_MANAGER: ["campaigns:manage", "campaigns:read", "campaigns:submit", "donors:read", "donations:read", "expenses:create", "expenses:read", "reports:read"],
 };
 
 export function hasPermission(role: UserRole, permission: Permission): boolean {
