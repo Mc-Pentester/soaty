@@ -14,6 +14,8 @@ vi.mock("@/lib/tranzak", () => ({
   createTranzakPayment: mocks.providerCreate,
   TranzakError: class TranzakError extends Error {},
 }));
+vi.mock("@/lib/read-limited-body", () => ({ readLimitedBody: async (request: Request) => request.text() }));
+
 import { POST } from "./route";
 
 const intent = {
