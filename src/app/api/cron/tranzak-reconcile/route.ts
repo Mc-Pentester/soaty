@@ -3,7 +3,7 @@ import { PaymentAttemptStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { retrieveTranzakPayment, retrieveTranzakPaymentByReference, TranzakError } from "@/lib/tranzak";
-import { failUnmatchedTranzakAttempt, settleTranzakAttempt } from "@/lib/payment-settlement";
+import { settleTranzakAttempt } from "@/lib/payment-settlement";
 
 export const runtime = "nodejs";
 
@@ -46,10 +46,12 @@ export async function GET(request: Request) {
         else failed++;
       } else deferred++;
     } catch (error) {
+      // A 404 lookup is not sufficient proof that a timed-out create request
+      // never produced a payment. Keep the attempt pending and retry later:
+      // Tranzak references are not unique/idempotent and a premature retry
+      // could create a second charge if the first payment becomes visible late.
       if (error instanceof TranzakError && error.message === "TRANZAK_REQUEST_FAILED_404" && !attempt.providerTransactionId) {
-        const closed = await failUnmatchedTranzakAttempt(attempt.reference);
-        if (closed) failed++;
-        else deferred++;
+        deferred++;
       } else deferred++;
     }
   }
