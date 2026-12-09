@@ -3,6 +3,8 @@ import { Currency, Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { readLimitedBody } from "@/lib/read-limited-body";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -27,15 +29,21 @@ const schema = z.object({
 
 export async function POST(request: Request) {
   try {
-    const body = await request.text();
-    if (new TextEncoder().encode(body).byteLength > 8192) return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
+    const rate = await enforceRateLimit(request, "public-donation-intent", 5, 15 * 60 * 1000);
+    if (!rate.allowed) return NextResponse.json({ error: "RATE_LIMITED" }, { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } });
+  } catch {
+    return NextResponse.json({ error: "RATE_LIMIT_UNAVAILABLE" }, { status: 503 });
+  }
+
+  try {
+    const body = await readLimitedBody(request, 8192);
+    if (body === null) return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
     const raw = JSON.parse(body);
     const input = schema.parse(raw);
-    // A filled honeypot is silently accepted without storing or processing the submission.
     if (input.website) return NextResponse.json({ accepted: true }, { status: 202 });
 
     const campaignId = input.campaignId || null;
-    const reference = `SOATY-INT-${randomUUID().slice(0, 8).toUpperCase()}`;
+    const reference = `SOATY-INT-${randomUUID().replaceAll("-", "").toUpperCase()}`;
     const intent = await prisma.$transaction(async (tx) => {
       if (campaignId) {
         const now = new Date();

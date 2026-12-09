@@ -11,6 +11,7 @@ function fail(error: unknown) {
   if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message === "UNAUTHENTICATED" ? 401 : 403 });
   if (error instanceof InvalidJsonBodyError) return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
   if (error instanceof z.ZodError) return NextResponse.json({ error: "VALIDATION_ERROR", details: error.flatten() }, { status: 400 });
+  if (error instanceof Error && error.message === "INTENT_ALREADY_PAID") return NextResponse.json({ error: "INTENT_ALREADY_PAID" }, { status: 409 });
   return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
 }
 
@@ -34,11 +35,14 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const actor = await requirePermission("donation-intents:manage");
-    const input = z.object({ id: z.string().min(1).max(64), status: z.nativeEnum(DonationIntentStatus) }).parse(await parseJsonBody(request));
+    const input = z.object({ id: z.string().min(1).max(64), status: z.enum(["OPEN", "CONTACTED", "CLOSED"]) }).parse(await parseJsonBody(request));
     const result = await prisma.$transaction(async tx => {
       const before = await tx.donationIntent.findUnique({ where: { id: input.id } });
       if (!before) return null;
-      const updated = await tx.donationIntent.update({ where: { id: input.id }, data: { status: input.status } });
+      if (before.status === DonationIntentStatus.PAID) throw new Error("INTENT_ALREADY_PAID");
+      const changed = await tx.donationIntent.updateMany({ where: { id: input.id, status: { not: DonationIntentStatus.PAID } }, data: { status: input.status } });
+      if (changed.count !== 1) throw new Error("INTENT_ALREADY_PAID");
+      const updated = await tx.donationIntent.findUniqueOrThrow({ where: { id: input.id } });
       await tx.auditLog.create({
         data: { action: "UPDATE", entityType: "DonationIntent", entityId: updated.id, actorId: actor.id,
           before: { status: before.status }, after: { status: updated.status } },
