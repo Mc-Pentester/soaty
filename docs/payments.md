@@ -6,12 +6,12 @@
 2. Pour une intention HTG, il choisit MonCash ou NatCash. Le serveur crée une tentative persistée avec une référence SOATY unique.
 3. Le serveur appelle Tranzak avec la clé privée et redirige le navigateur vers l'URL HTTPS renvoyée par le prestataire.
 4. Le webhook Tranzak est vérifié sur le corps brut avec HMAC-SHA256 et comparaison à temps constant.
-5. Le webhook signé compare référence, montant et devise à la tentative locale. Le retour navigateur et le scheduler relisent aussi l'état réel auprès de Tranzak.
+5. Conformément à la documentation Tranzak, le webhook HMAC signé est le signal primaire de confirmation. SOATY vérifie l'événement, la référence, le montant, la devise et le statut final avant règlement. Le retour navigateur et le scheduler relisent en plus l'état réel auprès de Tranzak; le webhook n'attend pas un second appel API afin de répondre rapidement aux notifications et éviter les retries inutiles.
 6. Une transaction DB idempotente crée le don validé, le reçu final, le journal d'audit et marque l'intention comme payée. Les webhooks répétés ne créent pas de doublon.
 7. Le retour navigateur est également signé et vérifié, puis le serveur relit la transaction. Le navigateur ne peut jamais déclarer lui-même un paiement réussi.
 8. Un endpoint de réconciliation permet de retrouver les paiements terminés si le webhook ou le retour n'arrive pas.
 
-Le retour du navigateur n'est jamais une preuve de paiement. Seule une confirmation vérifiée côté serveur modifie le registre.
+Le retour du navigateur n'est jamais une preuve de paiement. Seule une confirmation vérifiée côté serveur modifie le registre. Un événement webhook signé ne suffit pas à lui seul : sa signature, son type, son statut, sa référence, son montant et sa devise doivent tous correspondre à la tentative SOATY. Les événements répétés sont dédupliqués et le règlement est idempotent.
 
 ## Activation production
 
