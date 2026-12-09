@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./approved-homepage.css";
 
 export const metadata: Metadata = {
   title: "SOATY — Sove Avni Timoun Yo",
