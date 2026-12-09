@@ -7,6 +7,11 @@ describe("role permissions", () => {
     expect(hasPermission("ADMIN", "audit:read")).toBe(true);
     expect(hasPermission("ADMIN", "donations:validate")).toBe(true);
     expect(hasPermission("ADMIN", "campaigns:read")).toBe(true);
+    expect(hasPermission("ADMIN", "campaigns:submit")).toBe(true);
+    expect(hasPermission("ADMIN", "campaigns:approve")).toBe(true);
+    expect(hasPermission("ADMIN", "campaigns:publish")).toBe(true);
+    expect(hasPermission("ADMIN", "campaigns:suspend")).toBe(true);
+    expect(hasPermission("ADMIN", "campaigns:archive")).toBe(true);
     expect(hasPermission("ADMIN", "donors:create")).toBe(true);
     expect(hasPermission("ADMIN", "donors:read")).toBe(true);
     expect(hasPermission("ADMIN", "donors:manage")).toBe(true);
@@ -27,6 +32,9 @@ describe("role permissions", () => {
   it("limits project managers to project operations and donor read access", () => {
     expect(hasPermission("PROJECT_MANAGER", "campaigns:manage")).toBe(true);
     expect(hasPermission("PROJECT_MANAGER", "campaigns:read")).toBe(true);
+    expect(hasPermission("PROJECT_MANAGER", "campaigns:submit")).toBe(true);
+    expect(hasPermission("PROJECT_MANAGER", "campaigns:approve")).toBe(false);
+    expect(hasPermission("PROJECT_MANAGER", "campaigns:publish")).toBe(false);
     expect(hasPermission("PROJECT_MANAGER", "expenses:create")).toBe(true);
     expect(hasPermission("PROJECT_MANAGER", "donors:read")).toBe(true);
     expect(hasPermission("PROJECT_MANAGER", "donors:manage")).toBe(false);
@@ -37,6 +45,9 @@ describe("role permissions", () => {
   it("allows treasurers to validate and reconcile with donor read access", () => {
     expect(hasPermission("TREASURER", "donations:validate")).toBe(true);
     expect(hasPermission("TREASURER", "campaigns:read")).toBe(true);
+    expect(hasPermission("TREASURER", "campaigns:approve")).toBe(true);
+    expect(hasPermission("TREASURER", "campaigns:publish")).toBe(false);
+    expect(hasPermission("TREASURER", "campaigns:submit")).toBe(false);
     expect(hasPermission("TREASURER", "treasury:read")).toBe(true);
     expect(hasPermission("TREASURER", "donors:read")).toBe(true);
     expect(hasPermission("TREASURER", "donors:manage")).toBe(false);

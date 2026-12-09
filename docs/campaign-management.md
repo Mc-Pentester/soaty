@@ -1,10 +1,24 @@
 # Gestion des campagnes
 
-- Chaque objectif de campagne est défini dans une seule devise : HTG ou USD.
-- Les objectifs sont stockés en unités mineures entières.
-- Les dons validés sont agrégés par campagne et par devise.
-- Seuls les dons dans la devise de l'objectif contribuent à sa progression publique.
-- Aucune conversion implicite entre HTG et USD n'est effectuée.
-- Les campagnes inactives, pas encore commencées ou terminées ne sont pas publiées.
-- Les créations et modifications sont inscrites dans le journal d'audit.
-- Aucune donnée personnelle de donateur ou donnée identifiante d'enfant n'est publiée.
+## Données et publication
+- Chaque objectif est défini dans une seule devise : HTG ou USD, stockée en unités mineures entières.
+- Les dons validés sont agrégés par campagne et par devise; aucune conversion implicite n'est effectuée.
+- Une campagne créée est un brouillon et reste invisible au public.
+- Seules les campagnes au statut `PUBLISHED`, actives et dans leur période de collecte sont visibles.
+- Les campagnes existantes actives sont migrées vers `PUBLISHED` pour préserver leur visibilité lors du déploiement.
+
+## Cycle de vie
+`DRAFT → PENDING_APPROVAL → APPROVED → PUBLISHED → SUSPENDED → PUBLISHED`
+
+Une campagne publiée peut aussi passer à `COMPLETED`; les campagnes terminées, suspendues ou approuvées peuvent ensuite être archivées. Les transitions sont contrôlées côté serveur et enregistrées dans `AuditLog`.
+
+## Permissions
+- `ADMIN`: gestion, soumission, approbation, publication, suspension, archivage et mise en avant.
+- `PROJECT_MANAGER`: création, modification des brouillons et soumission pour approbation.
+- `TREASURER`: approbation, suspension et archivage; ne peut pas publier.
+- `COLLECTOR`: lecture des campagnes publiées uniquement.
+
+## Confidentialité
+- Les champs bénéficiaires sont des résumés non nominatifs; aucun nom, contact, dossier ou identifiant d'enfant ne doit être saisi.
+- Les URLs publiques utilisent un slug non sensible, jamais les données personnelles.
+- Les créations, modifications et transitions sont inscrites dans le journal d'audit.

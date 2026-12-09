@@ -11,68 +11,99 @@ const amount = z.string().regex(/^\d{1,12}(?:\.\d{1,2})?$/).transform((v) => {
   const [whole, fraction = ""] = v.split(".");
   return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
 }).refine((v) => v > 0n);
+const optionalUrl = z.string().url().max(2048).nullable().optional();
 const campaignFields = z.object({
-  title:z.string().trim().min(3).max(140),
-  description:z.string().trim().min(10).max(4000),
-  targetAmount:amount,
-  targetCurrency:z.nativeEnum(Currency),
-  startsAt:z.string().datetime().nullable().optional(),
-  endsAt:z.string().datetime().nullable().optional(),
+  title: z.string().trim().min(3).max(140),
+  summary: z.string().trim().max(280).nullable().optional(),
+  description: z.string().trim().min(10).max(8000),
+  category: z.string().trim().max(80).nullable().optional(),
+  location: z.string().trim().max(120).nullable().optional(),
+  beneficiarySummary: z.string().trim().max(500).nullable().optional(),
+  coverImageUrl: optionalUrl,
+  galleryUrls: z.array(z.string().url().max(2048)).max(12).optional(),
+  targetAmount: amount,
+  targetCurrency: z.nativeEnum(Currency),
+  startsAt: z.string().datetime().nullable().optional(),
+  endsAt: z.string().datetime().nullable().optional(),
 });
-const createSchema = campaignFields.refine(v=>!v.startsAt||!v.endsAt||new Date(v.endsAt)>new Date(v.startsAt));
-const updateSchema = campaignFields.partial().extend({id:z.string().min(1).max(64),active:z.boolean().optional()})
-  .refine(v=>Object.keys(v).some(k=>k!=="id"));
-const serialize = (c:Campaign) => ({...c,targetMinor:c.targetMinor.toString()});
-function fail(e:unknown) {
-  if(e instanceof AuthorizationError) return NextResponse.json({error:e.message},{status:e.message==="UNAUTHENTICATED"?401:403});
-  if(e instanceof InvalidJsonBodyError) return NextResponse.json({error:"INVALID_JSON"},{status:400});
-  if(e instanceof z.ZodError) return NextResponse.json({error:"VALIDATION_ERROR",details:e.flatten()},{status:400});
-  return NextResponse.json({error:"INTERNAL_ERROR"},{status:500});
+const createSchema = campaignFields.refine(v => !v.startsAt || !v.endsAt || new Date(v.endsAt) > new Date(v.startsAt));
+const updateSchema = campaignFields.partial().extend({ id: z.string().min(1).max(64) })
+  .refine(v => Object.keys(v).some(k => k !== "id"));
+const serialize = (c: Campaign) => ({ ...c, targetMinor: c.targetMinor.toString() });
+const slugify = (value: string) => value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70) || "campagne";
+
+function fail(e: unknown) {
+  if (e instanceof AuthorizationError) return NextResponse.json({ error: e.message }, { status: e.message === "UNAUTHENTICATED" ? 401 : 403 });
+  if (e instanceof InvalidJsonBodyError) return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
+  if (e instanceof z.ZodError) return NextResponse.json({ error: "VALIDATION_ERROR", details: e.flatten() }, { status: 400 });
+  return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
 }
 export async function GET() {
   try {
     const actor = await requirePermission("campaigns:read");
-    const canManage = hasPermission(actor.role, "campaigns:manage");
-    const rows=await prisma.campaign.findMany({where: canManage ? {} : { active: true }, orderBy:[{createdAt:"desc"},{id:"asc"}]});
-    return NextResponse.json({campaigns:rows.map(serialize)});
-  } catch(e) { return fail(e); }
+    const canReview = hasPermission(actor.role, "campaigns:manage") || hasPermission(actor.role, "campaigns:approve");
+    const rows = await prisma.campaign.findMany({
+      where: canReview ? {} : { status: "PUBLISHED", active: true },
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+    });
+    return NextResponse.json({ campaigns: rows.map(serialize) });
+  } catch (e) { return fail(e); }
 }
-export async function POST(request:Request) {
+export async function POST(request: Request) {
   try {
-    const actor=await requirePermission("campaigns:manage");
-    const v=createSchema.parse(await parseJsonBody(request));
-    const row=await prisma.$transaction(async tx=>{
-      const c=await tx.campaign.create({data:{title:v.title,description:v.description,targetMinor:v.targetAmount,targetCurrency:v.targetCurrency,startsAt:v.startsAt?new Date(v.startsAt):null,endsAt:v.endsAt?new Date(v.endsAt):null}});
-      await tx.auditLog.create({data:{action:"CREATE",entityType:"Campaign",entityId:c.id,campaignId:c.id,actorId:actor.id,after:{title:c.title,targetMinor:c.targetMinor.toString(),targetCurrency:c.targetCurrency,active:c.active}}});
-      return c;
-    },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
-    return NextResponse.json({campaign:serialize(row)},{status:201});
-  } catch(e) { return fail(e); }
+    const actor = await requirePermission("campaigns:manage");
+    const v = createSchema.parse(await parseJsonBody(request));
+    const row = await prisma.$transaction(async tx => {
+      const created = await tx.campaign.create({ data: {
+        title: v.title, summary: v.summary ?? null, description: v.description, category: v.category ?? null,
+        location: v.location ?? null, beneficiarySummary: v.beneficiarySummary ?? null, coverImageUrl: v.coverImageUrl ?? null,
+        galleryUrls: v.galleryUrls ?? [], targetMinor: v.targetAmount, targetCurrency: v.targetCurrency,
+        startsAt: v.startsAt ? new Date(v.startsAt) : null, endsAt: v.endsAt ? new Date(v.endsAt) : null,
+        status: "DRAFT", active: false,
+      } });
+      const campaign = await tx.campaign.update({ where: { id: created.id }, data: { slug: slugify(v.title) + "-" + created.id.slice(-6) } });
+      await tx.auditLog.create({ data: { action: "CREATE", entityType: "Campaign", entityId: campaign.id, campaignId: campaign.id, actorId: actor.id,
+        after: { title: campaign.title, status: campaign.status, targetMinor: campaign.targetMinor.toString(), targetCurrency: campaign.targetCurrency } } });
+      return campaign;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    return NextResponse.json({ campaign: serialize(row) }, { status: 201 });
+  } catch (e) { return fail(e); }
 }
-export async function PATCH(request:Request) {
+export async function PATCH(request: Request) {
   try {
-    const actor=await requirePermission("campaigns:manage");
-    const v=updateSchema.parse(await parseJsonBody(request));
-    const row=await prisma.$transaction(async tx=>{
-      const before=await tx.campaign.findUnique({where:{id:v.id}});
-      if(!before) return null;
-      const starts=v.startsAt===undefined?before.startsAt:v.startsAt?new Date(v.startsAt):null;
-      const ends=v.endsAt===undefined?before.endsAt:v.endsAt?new Date(v.endsAt):null;
-      if(starts&&ends&&ends<=starts) throw new Error("INVALID_DATE_RANGE");
-      const after=await tx.campaign.update({where:{id:v.id},data:{
-        ...(v.title!==undefined?{title:v.title}:{}),...(v.description!==undefined?{description:v.description}:{}),
-        ...(v.targetAmount!==undefined?{targetMinor:v.targetAmount}:{}),...(v.targetCurrency!==undefined?{targetCurrency:v.targetCurrency}:{}),
-        ...(v.startsAt!==undefined?{startsAt:starts}:{}),...(v.endsAt!==undefined?{endsAt:ends}:{}),...(v.active!==undefined?{active:v.active}:{})
-      }});
-      await tx.auditLog.create({data:{action:"UPDATE",entityType:"Campaign",entityId:after.id,campaignId:after.id,actorId:actor.id,
-        before:{title:before.title,description:before.description,targetMinor:before.targetMinor.toString(),targetCurrency:before.targetCurrency,active:before.active},
-        after:{title:after.title,description:after.description,targetMinor:after.targetMinor.toString(),targetCurrency:after.targetCurrency,active:after.active}}});
+    const actor = await requirePermission("campaigns:manage");
+    const v = updateSchema.parse(await parseJsonBody(request));
+    const row = await prisma.$transaction(async tx => {
+      const before = await tx.campaign.findUnique({ where: { id: v.id } });
+      if (!before) return null;
+      if (before.status !== "DRAFT") throw new Error("CAMPAIGN_NOT_EDITABLE");
+      const starts = v.startsAt === undefined ? before.startsAt : v.startsAt ? new Date(v.startsAt) : null;
+      const ends = v.endsAt === undefined ? before.endsAt : v.endsAt ? new Date(v.endsAt) : null;
+      if (starts && ends && ends <= starts) throw new Error("INVALID_DATE_RANGE");
+      const after = await tx.campaign.update({ where: { id: v.id }, data: {
+        ...(v.title !== undefined ? { title: v.title, slug: slugify(v.title) + "-" + before.id.slice(-6) } : {}),
+        ...(v.summary !== undefined ? { summary: v.summary } : {}),
+        ...(v.description !== undefined ? { description: v.description } : {}),
+        ...(v.category !== undefined ? { category: v.category } : {}),
+        ...(v.location !== undefined ? { location: v.location } : {}),
+        ...(v.beneficiarySummary !== undefined ? { beneficiarySummary: v.beneficiarySummary } : {}),
+        ...(v.coverImageUrl !== undefined ? { coverImageUrl: v.coverImageUrl } : {}),
+        ...(v.galleryUrls !== undefined ? { galleryUrls: v.galleryUrls } : {}),
+        ...(v.targetAmount !== undefined ? { targetMinor: v.targetAmount } : {}),
+        ...(v.targetCurrency !== undefined ? { targetCurrency: v.targetCurrency } : {}),
+        ...(v.startsAt !== undefined ? { startsAt: starts } : {}),
+        ...(v.endsAt !== undefined ? { endsAt: ends } : {}),
+      } });
+      await tx.auditLog.create({ data: { action: "UPDATE", entityType: "Campaign", entityId: after.id, campaignId: after.id, actorId: actor.id,
+        before: { title: before.title, status: before.status, targetMinor: before.targetMinor.toString(), targetCurrency: before.targetCurrency },
+        after: { title: after.title, status: after.status, targetMinor: after.targetMinor.toString(), targetCurrency: after.targetCurrency } } });
       return after;
-    },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
-    if(!row) return NextResponse.json({error:"CAMPAIGN_NOT_FOUND"},{status:404});
-    return NextResponse.json({campaign:serialize(row)});
-  } catch(e) {
-    if(e instanceof Error&&e.message==="INVALID_DATE_RANGE") return NextResponse.json({error:"INVALID_DATE_RANGE"},{status:400});
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    if (!row) return NextResponse.json({ error: "CAMPAIGN_NOT_FOUND" }, { status: 404 });
+    return NextResponse.json({ campaign: serialize(row) });
+  } catch (e) {
+    if (e instanceof Error && e.message === "CAMPAIGN_NOT_EDITABLE") return NextResponse.json({ error: "CAMPAIGN_NOT_EDITABLE" }, { status: 409 });
+    if (e instanceof Error && e.message === "INVALID_DATE_RANGE") return NextResponse.json({ error: "INVALID_DATE_RANGE" }, { status: 400 });
     return fail(e);
   }
 }

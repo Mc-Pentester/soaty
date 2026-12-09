@@ -19,6 +19,16 @@ enum UserRole {
   PROJECT_MANAGER
 }
 
+enum CampaignStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  PUBLISHED
+  SUSPENDED
+  COMPLETED
+  ARCHIVED
+}
+
 enum DonationChannel {
   ONLINE
   FIELD
@@ -85,8 +95,23 @@ model Donor {
 
 model Campaign {
   id String @id @default(cuid())
+  slug String? @unique
   title String
+  summary String?
   description String
+  category String?
+  location String?
+  beneficiarySummary String?
+  coverImageUrl String?
+  galleryUrls String[] @default([])
+  featured Boolean @default(false)
+  status CampaignStatus @default(DRAFT)
+  submittedAt DateTime?
+  approvedAt DateTime?
+  publishedAt DateTime?
+  suspendedAt DateTime?
+  completedAt DateTime?
+  archivedAt DateTime?
   active Boolean @default(true)
   targetMinor BigInt @default(0)
   targetCurrency Currency @default(HTG)
@@ -96,6 +121,8 @@ model Campaign {
   donationIntents DonationIntent[]
   auditEntries AuditLog[]
   createdAt DateTime @default(now())
+  @@index([status, publishedAt])
+  @@index([featured, status])
 }
 
 model Donation {
@@ -122,6 +149,7 @@ model Donation {
   auditEntries AuditLog[]
   @@index([currency, createdAt])
   @@index([status, createdAt])
+  @@index([campaignId, status, currency])
 }
 
 model DonationIntent {
