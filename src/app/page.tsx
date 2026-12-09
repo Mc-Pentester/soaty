@@ -3,6 +3,12 @@ import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
+const campaignPhotos = [
+  "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=82",
+  "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=900&q=82",
+  "https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=900&q=82"
+];
+
 const copy = {
   fr: {
     navMission: "Notre mission", navCampaigns: "Nos campagnes", navTransparency: "Transparence", navDonate: "Soutenir SOATY",
@@ -75,15 +81,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
     orderBy: { createdAt: "desc" }, take: 6,
     select: { id: true, title: true, description: true, targetMinor: true, targetCurrency: true, endsAt: true }
   });
+  const validatedDonationCount = await prisma.donation.count({ where: { status: "VALIDATED" } });
   const totals = campaigns.length ? await prisma.donation.groupBy({
     by: ["campaignId", "currency"], where: { campaignId: { in: campaigns.map(c => c.id) }, status: "VALIDATED" }, _sum: { amountMinor: true }
   }) : [];
   return <main id="top">
-    <div className="announcement"><span className="announcement-dot" />{t.trust}<div className="language-switch" aria-label="Choose language"><Link href="/?lang=fr" aria-current={lang === "fr" ? "page" : undefined}>FR</Link><Link href="/?lang=ht" aria-current={lang === "ht" ? "page" : undefined}>HT</Link><Link href="/?lang=en" aria-current={lang === "en" ? "page" : undefined}>EN</Link></div></div>
+    <div className="announcement"><span className="announcement-dot" />{t.trust}</div>
     <header className="site-header wrap">
       <Link href="/" className="brand brand-image" aria-label="SOATY accueil"><span className="brand-logo" aria-hidden="true" /></Link>
-      <nav className="main-nav"><a href="#mission">{t.navMission}</a><a href="#campagnes">{t.navCampaigns}</a><a href="#transparence">{t.navTransparency}</a></nav>
-      <a className="button button-dark header-cta" href="#comment-aider">{t.navDonate}<span aria-hidden="true">↗</span></a>
+      <nav className="main-nav" aria-label="Navigation principale"><a href="#top">{lang === "fr" ? "Accueil" : lang === "ht" ? "Akèy" : "Home"}</a><a href="#mission">{t.navMission}</a><a href="#campagnes">{lang === "fr" ? "Nos actions" : lang === "ht" ? "Aksyon nou yo" : "Our work"}</a><a href="#campagnes">{t.navCampaigns}</a><a href="#realisations">{t.navTransparency}</a><a href="#comment-aider">FAQ</a><a href="#contact">{t.contact}</a></nav>
+      <div className="header-actions"><div className="language-switch" aria-label="Choose language"><Link href="/?lang=fr" aria-current={lang === "fr" ? "page" : undefined}>FR</Link><Link href="/?lang=ht" aria-current={lang === "ht" ? "page" : undefined}>HT</Link><Link href="/?lang=en" aria-current={lang === "en" ? "page" : undefined}>EN</Link></div><a className="button button-donate header-cta" href="#comment-aider">{t.navDonate}<span aria-hidden="true">♥</span></a></div>
     </header>
 
     <section className="hero wrap">
@@ -94,14 +101,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
         <div className="hero-actions"><a className="button button-primary" href="#campagnes">{t.explore}<span aria-hidden="true">→</span></a><a className="text-link" href="#comment-aider">{t.how} <span aria-hidden="true">↗</span></a></div>
         <div className="hero-note"><span className="note-icon">✳</span><span>{t.privacy}</span></div>
       </div>
-      <div className="hero-art" aria-label="Illustration abstraite de croissance et d’entraide" role="img">
-        <div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" />
-        <div className="art-sun" /><div className="art-leaf leaf-one" /><div className="art-leaf leaf-two" /><div className="art-leaf leaf-three" />
-        <div className="art-card"><span className="art-card-icon">✳</span><span>{t.artTitle.split(" ").slice(0, -2).join(" ")}<br/><strong>{t.artTitle.split(" ").slice(-2).join(" ")}</strong></span></div>
-        <span className="art-caption">{t.artCaption}</span>
-      </div>
+      <div className="hero-photo"><img src="https://images.unsplash.com/photo-1548102249-acdce64fffbd?auto=format&fit=crop&fm=jpg&q=85&w=1400" alt="Deux écoliers haïtiens souriants en uniforme" /><div className="hero-photo-caption"><span>✳</span><strong>{t.artTitle}</strong><small>{t.artCaption}</small></div></div>
       <div className="hero-bottom"><span>01 / 03</span><span className="hero-line" /><span>HAÏTI · SOLIDARITÉ · AVENIR</span></div>
     </section>
+    <section className="impact-strip wrap" aria-label="Repères SOATY"><article><strong>{campaigns.length}</strong><span>{lang === "fr" ? "Campagnes ouvertes" : lang === "ht" ? "Kanpay ouvè" : "Open campaigns"}</span></article><article><strong>{validatedDonationCount}</strong><span>{lang === "fr" ? "Dons validés" : lang === "ht" ? "Don valide" : "Validated donations"}</span></article><article><strong>HTG · USD</strong><span>{lang === "fr" ? "Deux devises suivies séparément" : lang === "ht" ? "De lajan suiv separeman" : "Two currencies tracked separately"}</span></article><article><strong>FR · HT · EN</strong><span>{lang === "fr" ? "Trois langues" : lang === "ht" ? "Twa lang" : "Three languages"}</span></article></section>
 
     <section id="mission" className="mission-section">
       <div className="wrap mission-grid"><div><p className="eyebrow">{t.missionEyebrow}</p><h2>{t.missionTitle}</h2></div><div className="mission-copy"><p>{t.missionText}</p><div className="pillars">
@@ -118,7 +121,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
           const collected = totals.filter(x => x.campaignId === c.id && x.currency === c.targetCurrency).reduce((sum, x) => sum + (x._sum.amountMinor ?? 0n), 0n);
           const pct = c.targetMinor > 0n ? Math.min(100, Number(collected * 100n / c.targetMinor)) : 0;
           return <article className="campaign-card" key={c.id}>
-            <div className={"campaign-art campaign-art-" + (i % 3)}><span>SOATY <b>✳</b></span><span className="campaign-number">0{i + 1}</span><div className="campaign-art-shape" /></div>
+            <div className={"campaign-art campaign-art-" + (i % 3)}><img src={campaignPhotos[i % campaignPhotos.length]} alt="" loading="lazy" /><span className="campaign-number">0{i + 1}</span></div>
             <div className="campaign-content"><p className="campaign-kicker">{c.targetCurrency} <span>·</span> {t.target}</p><h3>{c.title}</h3><p className="campaign-description">{c.description}</p>
               <div className="campaign-stats"><strong>{money(collected, c.targetCurrency, lang)}</strong><span>{t.collected}</span></div>
               <div className="progress-track" role="progressbar" aria-label={t.progress} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><span style={{ width: pct + "%" }} /></div>
@@ -130,7 +133,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
       </div>}
     </section>
 
-    <section id="transparence" className="transparency-section"><div className="wrap transparency-grid"><div className="transparency-symbol">S<span>✳</span></div><div><p className="eyebrow">SOATY · {t.navTransparency}</p><h2>{t.impactTitle}</h2><p>{t.impactText}</p></div><div className="transparency-stamp"><span>✳</span><small>{t.badge}</small></div></div></section>
+    <section id="realisations" className="transparency-section"><div className="wrap transparency-grid"><div className="transparency-symbol">S<span>✳</span></div><div><p className="eyebrow">SOATY · {t.navTransparency}</p><h2>{t.impactTitle}</h2><p>{t.impactText}</p></div><div className="transparency-stamp"><span>✳</span><small>{t.badge}</small></div></div></section>
 
     <section id="comment-aider" className="ways-section wrap"><div className="section-heading"><div><p className="eyebrow">{t.participate}</p><h2>{t.waysTitle}</h2></div></div><div className="ways-grid">
       <article><span>01</span><h3>{t.way1}</h3><p>{t.way1Text}</p><a href="#campagnes">{t.navCampaigns} ↗</a></article>
@@ -138,6 +141,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
       <article><span>03</span><h3>{t.way3}</h3><p>{t.way3Text}</p></article>
     </div></section>
 
-    <footer className="site-footer"><div className="wrap footer-main"><Link href="/" className="brand brand-footer" aria-label="SOATY accueil"><span className="brand-symbol" aria-hidden="true" /><span>SOATY<small>SOVE AVNI TIMOUN YO</small></span></Link><p>{t.footer}</p><a href="#top" aria-label="Retour en haut">↑</a></div><div className="wrap footer-bottom"><span>© {new Date().getFullYear()} SOATY</span><span>{t.privacy}</span><span>HAÏTI</span></div></footer>
+    <footer id="contact" className="site-footer"><div className="wrap footer-main"><Link href="/" className="brand brand-footer" aria-label="SOATY accueil"><span className="brand-symbol" aria-hidden="true" /><span>SOATY<small>SOVE AVNI TIMOUN YO</small></span></Link><p>{t.footer}</p><a href="#top" aria-label="Retour en haut">↑</a></div><div className="wrap footer-bottom"><span>© {new Date().getFullYear()} SOATY</span><span>{t.privacy}</span><span>HAÏTI</span></div></footer>
   </main>;
 }
