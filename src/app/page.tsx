@@ -71,7 +71,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
     <header className="soaty-header"><div className="soaty-header-inner">
       <Link href="/" className="soaty-brand" aria-label="SOATY accueil"><img src="/brand/soaty-logo.svg" alt="SOATY — Sove Avni Timoun Yo" /></Link>
       <nav className="soaty-nav" aria-label="Navigation principale">
-        <a className="active" href="#top">⌂ {t.home}</a><a href="#mission">{t.about}</a><a href="#mission">{t.actions}</a><a href="#campagnes">{t.campaigns}</a><a href="#faq">{t.faq}</a><a href="#contact">{t.contact}</a>
+        <a className="active" href="#top">⌂ {t.home}</a><a href="#mission">{t.about}</a><a href="#mission">{t.actions}</a><Link href="/admin/campagnes">{t.campaigns}</Link><a href="#faq">{t.faq}</a><a href="#contact">{t.contact}</a>
       </nav>
       <div className="soaty-header-tools"><div className="soaty-languages"><Link href="/?lang=fr" aria-current={lang === "fr" ? "page" : undefined}>FR</Link><Link href="/?lang=ht" aria-current={lang === "ht" ? "page" : undefined}>HT</Link><Link href="/?lang=en" aria-current={lang === "en" ? "page" : undefined}>EN</Link></div><a className="soaty-donate" href="#campagnes">♥ <span>{t.donate}</span></a></div>
     </div></header>

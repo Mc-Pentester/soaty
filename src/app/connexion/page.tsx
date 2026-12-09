@@ -15,18 +15,22 @@ export default function ConnexionPage() {
     setError("");
 
     try {
+      const requestedCallback = new URLSearchParams(window.location.search).get("callbackUrl");
+      const callbackUrl = requestedCallback && requestedCallback.startsWith("/") && !requestedCallback.startsWith("//") && !requestedCallback.includes("\\")
+        ? requestedCallback
+        : "/admin";
       const result = await signIn("credentials", {
         email,
         password,
         redirect: false,
-        callbackUrl: "/admin",
+        callbackUrl,
       });
 
       if (!result || result.error) {
         setError("Identifiants invalides ou compte désactivé.");
         return;
       }
-      window.location.assign(result.url || "/admin");
+      window.location.assign(result.url || callbackUrl);
     } catch {
       setError("Connexion indisponible. Réessayez plus tard.");
     } finally {
