@@ -39,9 +39,24 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     const requestedPage = Number(params.get("page") ?? "1");
     const status = params.get("status");
+    const currency = params.get("currency");
+    const channel = params.get("channel");
+    const query = (params.get("q") ?? "").trim().slice(0, 100);
     if (!Number.isSafeInteger(requestedPage) || requestedPage < 1) return NextResponse.json({ error: "INVALID_PAGE" }, { status: 400 });
     if (status && !Object.values(DonationStatus).includes(status as DonationStatus)) return NextResponse.json({ error: "INVALID_STATUS" }, { status: 400 });
-    const where: Prisma.DonationWhereInput = status ? { status: status as DonationStatus } : {};
+    if (currency && !Object.values(Currency).includes(currency as Currency)) return NextResponse.json({ error: "INVALID_CURRENCY" }, { status: 400 });
+    if (channel && !Object.values(DonationChannel).includes(channel as DonationChannel)) return NextResponse.json({ error: "INVALID_CHANNEL" }, { status: 400 });
+    const where: Prisma.DonationWhereInput = {
+      ...(status ? { status: status as DonationStatus } : {}),
+      ...(currency ? { currency: currency as Currency } : {}),
+      ...(channel ? { channel: channel as DonationChannel } : {}),
+      ...(query ? { OR: [
+        { receiptNumber: { contains: query, mode: "insensitive" } },
+        { finalReceiptNumber: { contains: query, mode: "insensitive" } },
+        { donor: { is: { name: { contains: query, mode: "insensitive" } } } },
+        { campaign: { is: { title: { contains: query, mode: "insensitive" } } } },
+      ] } : {}),
+    };
     const total = await prisma.donation.count({ where });
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     const page = Math.min(requestedPage, totalPages);
@@ -63,8 +78,8 @@ export async function POST(request: Request) {
     const receiptNumber = `SOATY-TMP-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${randomUUID().replaceAll("-", "").slice(0, 10).toUpperCase()}`;
     const donation = await prisma.$transaction(async (tx) => {
       if (input.campaignId) {
-        const campaign = await tx.campaign.findUnique({ where: { id: input.campaignId }, select: { active: true, targetCurrency: true } });
-        if (!campaign || !campaign.active) throw new Error("CAMPAIGN_UNAVAILABLE");
+        const campaign = await tx.campaign.findUnique({ where: { id: input.campaignId }, select: { active: true, status: true, targetCurrency: true } });
+        if (!campaign || !campaign.active || campaign.status !== "PUBLISHED") throw new Error("CAMPAIGN_UNAVAILABLE");
         if (campaign.targetCurrency !== input.currency) throw new Error("CURRENCY_MISMATCH");
       }
       const created = await tx.donation.create({
