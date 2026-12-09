@@ -5,6 +5,40 @@ import { decimalToMinor, verifyTranzakSignature, webhookSecret } from "@/lib/tra
 import { settleTranzakAttempt } from "@/lib/payment-settlement";
 
 export const runtime = "nodejs";
+const MAX_WEBHOOK_BYTES = 16384;
+
+async function readLimitedRawBody(request: Request): Promise<string | null> {
+  const contentLength = request.headers.get("content-length");
+  if (contentLength && Number.isFinite(Number(contentLength)) && Number(contentLength) > MAX_WEBHOOK_BYTES) return null;
+
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_WEBHOOK_BYTES) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(body);
+}
+
 const eventSchema = z.object({
   event: z.enum(["payment.success", "payment.failed"]),
   data: z.object({
@@ -17,8 +51,10 @@ const eventSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const rawBody = await request.text();
-  if (new TextEncoder().encode(rawBody).byteLength > 16384) return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
+  let rawBody: string | null;
+  try { rawBody = await readLimitedRawBody(request); }
+  catch { return NextResponse.json({ error: "INVALID_BODY" }, { status: 400 }); }
+  if (rawBody === null) return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
   try {
     if (!verifyTranzakSignature(rawBody, request.headers.get("x-tranzak-signature") || "", webhookSecret())) {
       return NextResponse.json({ error: "INVALID_SIGNATURE" }, { status: 403 });
