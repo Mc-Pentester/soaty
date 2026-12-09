@@ -12,33 +12,33 @@ const campaignPhotos = [
 const copy = {
   fr: {
     home: "Accueil", about: "À propos", actions: "Nos actions", campaigns: "Campagnes", news: "Actualités", faq: "FAQ", contact: "Contact", donate: "Faire un don",
-    title: "Ensemble, offrons un meilleur avenir à nos enfants", intro: "SOATY s’engage pour l’éducation, la santé et le bien-être des enfants en Haïti.",
+    titleLead: "Ensemble, offrons un meilleur avenir", titleHighlight: "à nos enfants", intro: "SOATY s’engage pour l’éducation, la santé et le bien-être des enfants en Haïti.",
     donateNow: "Faire un don maintenant", discover: "Découvrir SOATY", openCampaigns: "Campagnes ouvertes", validated: "Dons validés", currencies: "Devises suivies séparément", languages: "Langues disponibles",
     campaignsTitle: "Nos Campagnes en Cours", campaignsIntro: "Ensemble, faisons la différence dès aujourd’hui.", raised: "collectés", donations: "dons enregistrés", goal: "Objectif", remaining: "Jours restants", view: "Voir la campagne",
     missionTitle: "Notre mission", missionText: "SOATY œuvre pour une enfance épanouie en Haïti, à travers l’éducation, la santé et la solidarité. Chaque don compte pour bâtir un avenir meilleur.",
     learn: "En savoir plus", education: "Éducation de qualité", health: "Santé et bien-être", solidarity: "Solidarité et inclusion", hope: "Un avenir plein d’espoir",
     how: "Comment contribuer ?", howText: "Choisissez une campagne et contactez notre équipe pour connaître les modalités de contribution. Les paiements en ligne ne sont pas encore activés.",
-    contactUs: "Nous contacter", legal: "Mentions légales", privacy: "Politique de confidentialité", terms: "Conditions d’utilisation", empty: "Aucune campagne publique n’est ouverte pour le moment.", allRights: "Tous droits réservés.", footer: "Ensemble pour une jeunesse forte et responsable"
+    contactUs: "Nous contacter", legal: "Mentions légales", privacy: "Politique de confidentialité", terms: "Conditions d’utilisation", empty: "Aucune campagne publique n’est ouverte pour le moment.", emptyFollow: "Revenez bientôt pour découvrir nos prochaines actions.", allRights: "Tous droits réservés.", footer: "Ensemble pour une jeunesse forte et responsable"
   },
   ht: {
     home: "Akèy", about: "Sou nou", actions: "Aksyon nou yo", campaigns: "Kanpay yo", news: "Nouvèl", faq: "FAQ", contact: "Kontak", donate: "Fè yon don",
-    title: "Ansanm, ann ofri timoun nou yo yon pi bon avni", intro: "SOATY angaje l pou edikasyon, sante ak byennèt timoun ann Ayiti.",
+    titleLead: "Ansanm, ann ofri timoun nou yo", titleHighlight: "yon pi bon avni", intro: "SOATY angaje l pou edikasyon, sante ak byennèt timoun ann Ayiti.",
     donateNow: "Fè yon don kounye a", discover: "Dekouvri SOATY", openCampaigns: "Kanpay ouvè", validated: "Don valide", currencies: "Lajan suiv separeman", languages: "Lang ki disponib",
     campaignsTitle: "Kanpay nou yo an kou", campaignsIntro: "Ansanm, ann fè diferans lan depi jodi a.", raised: "ranmase", donations: "don anrejistre", goal: "Objektif", remaining: "Jou ki rete", view: "Gade kanpay la",
     missionTitle: "Misyon nou", missionText: "SOATY travay pou timoun ann Ayiti grandi byen, atravè edikasyon, sante ak solidarite. Chak don konte pou konstwi yon pi bon avni.",
     learn: "Aprann plis", education: "Bon kalite edikasyon", health: "Sante ak byennèt", solidarity: "Solidarite ak enklizyon", hope: "Yon avni plen espwa",
     how: "Kijan pou kontribye?", howText: "Chwazi yon kanpay epi kontakte ekip nou an pou konnen kijan pou kontribye. Peman sou entènèt poko aktive.",
-    contactUs: "Kontakte nou", legal: "Enfòmasyon legal", privacy: "Règleman konfidansyalite", terms: "Kondisyon itilizasyon", empty: "Pa gen kanpay piblik ki ouvè pou kounye a.", allRights: "Tout dwa rezève.", footer: "Ansanm pou yon jènès solidè ak responsab"
+    contactUs: "Kontakte nou", legal: "Enfòmasyon legal", privacy: "Règleman konfidansyalite", terms: "Kondisyon itilizasyon", empty: "Pa gen kanpay piblik ki ouvè pou kounye a.", emptyFollow: "Retounen byento pou dekouvri pwochen aksyon nou yo.", allRights: "Tout dwa rezève.", footer: "Ansanm pou yon jènès solidè ak responsab"
   },
   en: {
     home: "Home", about: "About", actions: "Our work", campaigns: "Campaigns", news: "News", faq: "FAQ", contact: "Contact", donate: "Donate",
-    title: "Together, let’s offer our children a brighter future", intro: "SOATY is committed to education, health and the well-being of children in Haiti.",
+    titleLead: "Together, let’s offer our children", titleHighlight: "a brighter future", intro: "SOATY is committed to education, health and the well-being of children in Haiti.",
     donateNow: "Donate now", discover: "Discover SOATY", openCampaigns: "Open campaigns", validated: "Validated donations", currencies: "Currencies tracked separately", languages: "Available languages",
     campaignsTitle: "Our Current Campaigns", campaignsIntro: "Together, let’s make a difference starting today.", raised: "raised", donations: "recorded donations", goal: "Goal", remaining: "Days remaining", view: "View campaign",
     missionTitle: "Our mission", missionText: "SOATY works for children to thrive in Haiti through education, health and solidarity. Every donation counts toward building a better future.",
     learn: "Learn more", education: "Quality education", health: "Health and well-being", solidarity: "Solidarity and inclusion", hope: "A future full of hope",
     how: "How can you contribute?", howText: "Choose a campaign and contact our team to learn how to contribute. Online payments are not enabled yet.",
-    contactUs: "Contact us", legal: "Legal notice", privacy: "Privacy policy", terms: "Terms of use", empty: "There are no public campaigns open right now.", allRights: "All rights reserved.", footer: "Together for a strong and responsible youth"
+    contactUs: "Contact us", legal: "Legal notice", privacy: "Privacy policy", terms: "Terms of use", empty: "There are no public campaigns open right now.", emptyFollow: "Come back soon to discover our next initiatives.", allRights: "All rights reserved.", footer: "Together for a strong and responsible youth"
   }
 } as const;
 
@@ -73,10 +73,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
       <div className="soaty-header-tools"><div className="soaty-languages"><Link href="/?lang=fr" aria-current={lang === "fr" ? "page" : undefined}>FR</Link><Link href="/?lang=ht" aria-current={lang === "ht" ? "page" : undefined}>HT</Link><Link href="/?lang=en" aria-current={lang === "en" ? "page" : undefined}>EN</Link></div><a className="soaty-donate" href="#campagnes">♥ <span>{t.donate}</span></a></div>
     </div></header>
 
-    <section className="soaty-hero"><div className="soaty-hero-copy"><div className="soaty-swoosh" aria-hidden="true"><span></span><span></span></div>
-      <h1>{t.title}</h1><p>{t.intro}</p>
-      <div className="soaty-hero-actions"><a className="soaty-primary" href="#campagnes">♥ {t.donateNow} <span>→</span></a><a className="soaty-secondary" href="#mission"><span className="play">▶</span>{t.discover}</a></div>
-    </div><div className="soaty-hero-image"><img src="https://images.unsplash.com/photo-1548102249-acdce64fffbd?auto=format&fit=crop&fm=jpg&q=90&w=1500" alt="Enfants souriants dans un environnement scolaire" /></div><div className="soaty-wave" aria-hidden="true"></div></section>
+    <section className="soaty-hero soaty-hero--overlay">
+      <div className="soaty-hero-backdrop" aria-hidden="true"><img src="/images/soaty-hero.jpg" alt="" /></div>
+      <div className="soaty-hero-shade" aria-hidden="true"></div>
+      <div className="soaty-hero-copy">
+        <h1><span>{t.titleLead}</span><strong>{t.titleHighlight}</strong></h1>
+        <p>{t.intro}</p>
+        <div className="soaty-hero-actions"><a className="soaty-primary" href="#campagnes">♥ {t.donateNow} <span>→</span></a><a className="soaty-secondary" href="#mission"><span className="play">▶</span>{t.discover}</a></div>
+      </div>
+      <div className="soaty-wave" aria-hidden="true"></div>
+    </section>
 
     <section className="soaty-impact" aria-label="Indicateurs SOATY">
       <article><span className="impact-icon blue">♟♟</span><div><strong>{campaigns.length}</strong><small>{t.openCampaigns}</small></div></article>
@@ -86,7 +92,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
     </section>
 
     <section id="campagnes" className="soaty-campaigns"><div className="soaty-section-title"><span></span><div><h2>{t.campaignsTitle}</h2><p>{t.campaignsIntro}</p></div><span></span></div>
-      {campaigns.length === 0 ? <p className="soaty-empty">{t.empty}</p> : <div className="soaty-campaign-grid">{campaigns.map((c, i) => {
+      {campaigns.length === 0 ? <div className="soaty-empty"><div className="soaty-empty-illustration" aria-hidden="true"><span>♥</span><i></i><i></i></div><div><strong>{t.empty}</strong><p>{t.emptyFollow}</p></div></div> : <div className="soaty-campaign-grid">{campaigns.map((c, i) => {
         const stat = totals.find(x => x.campaignId === c.id && x.currency === c.targetCurrency);
         const collected = stat?._sum.amountMinor ?? 0n;
         const count = stat?._count._all ?? 0;
