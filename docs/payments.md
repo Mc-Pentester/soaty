@@ -42,6 +42,7 @@ Cette première intégration active MonCash et NatCash en HTG. Les cartes et les
 - Création de checkout : 3 requêtes par adresse IP hachée / 15 minutes.
 - Consultation du statut : 12 requêtes par adresse IP hachée / 5 minutes.
 - Les compteurs sont atomiques et partagés entre instances via PostgreSQL.
-- Les adresses IP brutes ne sont pas stockées. Le reverse proxy de production doit remplacer les en-têtes IP par l'adresse client fiable.
+- Les adresses IP brutes ne sont pas stockées. Le rate limiter ne fait confiance qu'à `CF-Connecting-IP` fourni par l'edge Cloudflare de Render et ignore `X-Forwarded-For` / `X-Real-IP`, qui peuvent contenir des valeurs fournies par le client. Si ce header est absent ou invalide, les endpoints protégés échouent en mode fermé (503).
+- Avant production, vérifier sur le domaine public SOATY que `CF-Connecting-IP` est présent et correspond à l'adresse client, y compris avec un `X-Forwarded-For` volontairement falsifié. Ne pas exposer le service par un chemin direct qui contournerait l'edge de confiance. Les tests automatisés vérifient que les en-têtes non fiables ne changent pas la clé du rate limiter.
 
 Les webhooks ne sont pas soumis à ce rate limit : leur authentification repose sur la signature cryptographique et leur déduplication transactionnelle.
