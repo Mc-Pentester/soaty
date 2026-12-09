@@ -320,3 +320,21 @@
   .soaty-giveback{padding:22px 18px;align-items:flex-start;flex-direction:column;gap:18px}
   .soaty-giveback h2{font-size:22px}
 }
+
+
+/* SOATY mission portrait: original approved classroom photo in an artistic heart */
+.soaty-mission{min-height:260px;grid-template-columns:27% 1fr 29%;gap:24px}
+.soaty-mission-picture{height:230px;overflow:visible;border:0;border-radius:0;clip-path:none;background:transparent}
+.soaty-mission-picture img{width:100%;height:100%;object-fit:contain;display:block}
+@media(max-width:1100px){
+  .soaty-mission{grid-template-columns:25% 1fr 29%;gap:16px;min-height:235px}
+  .soaty-mission-picture{height:205px}
+}
+@media(max-width:820px){
+  .soaty-mission{grid-template-columns:24% 1fr 30%;gap:12px}
+  .soaty-mission-picture{height:170px}
+}
+@media(max-width:600px){
+  .soaty-mission{grid-template-columns:1fr;min-height:0}
+  .soaty-mission-picture{width:230px;height:210px;margin:0 auto}
+}

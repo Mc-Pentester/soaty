@@ -112,7 +112,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
       })}</div>}
     </section>
 
-    <section id="mission" className="soaty-mission"><div className="soaty-mission-picture"><img src="https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=700&q=85" alt="Enfants souriants" /></div>
+    <section id="mission" className="soaty-mission"><div className="soaty-mission-picture"><img src="/images/soaty-mission-heart.webp" alt="Écolière souriante dans un cœur artistique aux couleurs de SOATY" loading="lazy" /></div>
       <div className="soaty-mission-copy"><h2>{t.missionTitle}</h2><p>{t.missionText}</p><a href="#faq">{t.learn} <span>→</span></a></div>
       <div className="soaty-mission-pillars"><div><b className="blue">◆</b>{t.education}</div><div><b className="orange">♥</b>{t.health}</div><div><b className="green">♟</b>{t.solidarity}</div><div><b className="green">❧</b>{t.hope}</div></div>
     </section>
