@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
 
 type Row = {
@@ -14,13 +14,14 @@ type Payload = {
 const field = { padding: "9px 12px", border: "1px solid #cbd5ce", borderRadius: 8, background: "white" };
 const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
 
-export default function DonorHistoryPage({ params }: { params: { id: string } }) {
+export default function DonorHistoryPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
   const [data, setData] = useState<Payload | null>(null);
   const [page, setPage] = useState(1);
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
-    fetch(`/api/internal/donors/${encodeURIComponent(params.id)}/history?page=${page}`, { cache: "no-store" })
+    fetch(`/api/internal/donors/${encodeURIComponent(id)}/history?page=${page}`, { cache: "no-store" })
       .then(async response => {
         const payload = await response.json() as Payload & { error?: string };
         if (!response.ok) throw new Error(payload.error === "UNAUTHENTICATED" ? "Connexion requise." : payload.error === "FORBIDDEN" ? "Accès non autorisé." : "Historique indisponible.");
@@ -28,7 +29,7 @@ export default function DonorHistoryPage({ params }: { params: { id: string } })
       })
       .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Erreur réseau."); });
     return () => { active = false; };
-  }, [params.id, page]);
+  }, [id, page]);
   return <main style={{ maxWidth: 1050, margin: "0 auto", padding: "32px 24px 72px" }}>
     <a href="/admin/donateurs" style={{ color: "var(--muted)", textDecoration: "none" }}>← Retour aux donateurs</a>
     <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
