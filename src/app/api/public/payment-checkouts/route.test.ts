@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   rateLimit: vi.fn(), assertLive: vi.fn(),
 }));
 vi.mock("@/lib/prisma", () => ({
-  prisma: { donationIntent: { findUnique: mocks.intentFindUnique }, $transaction: mocks.transaction },
+  prisma: { donationIntent: { findUnique: mocks.intentFindUnique }, paymentAttempt: { updateMany: mocks.attemptUpdateMany }, $transaction: mocks.transaction },
 }));
 vi.mock("@/lib/rate-limit", () => ({ enforceRateLimit: mocks.rateLimit }));
 vi.mock("@/lib/tranzak", () => ({
