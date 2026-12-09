@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   try {
-    await requirePermission("campaigns:read");
+    await requirePermission("reports:read");
     const { id } = await context.params;
     const campaign = await prisma.campaign.findUnique({
       where: { id },
