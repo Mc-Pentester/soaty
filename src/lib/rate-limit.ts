@@ -17,15 +17,15 @@ export async function enforceRateLimit(request: Request, scope: string, limit: n
   const now = new Date();
   const resetAt = new Date(now.getTime() + windowMs);
   const key = clientKey(request, scope);
-  const rows = await prisma.$queryRaw<Bucket[]>\`
+  const rows = await prisma.$queryRaw<Bucket[]>`
     INSERT INTO "RateLimitBucket" ("key", "count", "resetAt", "updatedAt")
-    VALUES (\${key}, 1, \${resetAt}, \${now})
+    VALUES (${key}, 1, ${resetAt}, ${now})
     ON CONFLICT ("key") DO UPDATE SET
-      "count" = CASE WHEN "RateLimitBucket"."resetAt" <= \${now} THEN 1 ELSE "RateLimitBucket"."count" + 1 END,
-      "resetAt" = CASE WHEN "RateLimitBucket"."resetAt" <= \${now} THEN \${resetAt} ELSE "RateLimitBucket"."resetAt" END,
-      "updatedAt" = \${now}
+      "count" = CASE WHEN "RateLimitBucket"."resetAt" <= ${now} THEN 1 ELSE "RateLimitBucket"."count" + 1 END,
+      "resetAt" = CASE WHEN "RateLimitBucket"."resetAt" <= ${now} THEN ${resetAt} ELSE "RateLimitBucket"."resetAt" END,
+      "updatedAt" = ${now}
     RETURNING "count", "resetAt"
-  \`;
+  `;
   const bucket = rows[0];
   if (!bucket) throw new Error("RATE_LIMIT_STORAGE_UNAVAILABLE");
   return { allowed: bucket.count <= limit, retryAfterSeconds: Math.max(1, Math.ceil((bucket.resetAt.getTime() - now.getTime()) / 1000)) };
