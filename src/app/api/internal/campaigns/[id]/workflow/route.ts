@@ -39,7 +39,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       let status = before.status;
       let active = before.active;
       let featured = before.featured;
-      const timestamps: Record<string, Date | null> = {};
+      const timestamps: Prisma.CampaignUpdateInput = {};
       switch (body.action) {
         case "submit":
           if (before.status !== "DRAFT") throw new Error("INVALID_CAMPAIGN_TRANSITION");
