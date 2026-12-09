@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useState, type FormEvent } from "react";
 
 type CampaignOption = { id: string; title: string; targetCurrency: "HTG" | "USD" };
 type Props = { campaigns: CampaignOption[]; initialCampaignId?: string; lang: "fr" | "ht" | "en" };
@@ -59,7 +59,7 @@ export default function DonationForm({ campaigns, initialCampaignId, lang }: Pro
     </label>
     <div className="donation-form-row">
       <label>{t.amount}<input required inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" min="1" max="999999999999" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="100.00" /></label>
-      <label>{t.currency}<select value={currency} onChange={(event) => setCurrency(event.target.value as "HTG" | "USD")}><option value="HTG">HTG</option><option value="USD">USD</option></select></label>
+      <label>{t.currency}<select value={currency} disabled={Boolean(campaignId)} onChange={(event) => setCurrency(event.target.value as "HTG" | "USD")}><option value="HTG">HTG</option><option value="USD">USD</option></select></label>
     </div>
     <label>{t.name}<input required minLength={2} maxLength={100} value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" /></label>
     <div className="donation-form-row">
