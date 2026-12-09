@@ -16,7 +16,7 @@ Exemple de requête (adapter le domaine et le corps valide) :
 curl.exe -i -X POST "https://<domaine-soaty>/api/public/donation-intents" `
   -H "Content-Type: application/json" `
   -H "X-Forwarded-For: 198.51.100.10" `
-  --data-binary "{\"name\":\"Test\",\"email\":\"test@example.org\",\"amount\":\"10.00\",\"currency\":\"HTG\"}"
+  --data-binary '{"name":"Test","email":"test@example.org","amount":"10.00","currency":"HTG"}'
 ```
 
 Changer volontairement la valeur de `X-Forwarded-For` entre les requêtes ne doit pas modifier l'identité client utilisée par le rate limiter.
