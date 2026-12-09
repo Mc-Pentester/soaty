@@ -58,7 +58,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
   const campaigns = await prisma.campaign.findMany({
     where: { status: "PUBLISHED", active: true, AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: now } }] }, { OR: [{ endsAt: null }, { endsAt: { gte: now } }] }] },
     orderBy: [{ featured: "desc" }, { publishedAt: "desc" }, { createdAt: "desc" }], take: 3,
-    select: { id: true, title: true, description: true, targetMinor: true, targetCurrency: true, endsAt: true }
+    select: { id: true, slug: true, title: true, description: true, targetMinor: true, targetCurrency: true, endsAt: true }
   });
   const validatedDonationCount = await prisma.donation.count({ where: { status: "VALIDATED" } });
   const totals = campaigns.length ? await prisma.donation.groupBy({
@@ -102,11 +102,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
         const pct = c.targetMinor > 0n ? Math.min(100, Number(collected * 100n / c.targetMinor)) : 0;
         const days = c.endsAt ? Math.max(0, Math.ceil((c.endsAt.getTime() - now.getTime()) / 86400000)) : null;
         return <article className="soaty-campaign-card" key={c.id}>
-          <Link className="soaty-campaign-image" href={"/campagnes/" + c.id + "?lang=" + lang}><img src={campaignPhotos[i]} alt="" loading="lazy" /></Link>
+          <Link className="soaty-campaign-image" href={"/campagnes/" + (c.slug ?? c.id) + "?lang=" + lang}><img src={campaignPhotos[i]} alt="" loading="lazy" /></Link>
           <div className="soaty-campaign-content"><h3>{c.title}</h3><p>{c.description}</p><div className="soaty-progress"><span style={{ width: pct + "%" }}></span></div>
             <div className="soaty-progress-line"><strong>{pct}%</strong><span>{money(collected, c.targetCurrency, lang)} / {money(c.targetMinor, c.targetCurrency, lang)}</span></div>
             <div className="soaty-campaign-meta"><span>♟ {count} {t.donations}</span>{days !== null && <span>▣ {days} {t.remaining}</span>}</div>
-            <Link className="soaty-card-donate" href={"/campagnes/" + c.id + "?lang=" + lang}>{t.view} <span>→</span></Link>
+            <Link className="soaty-card-donate" href={"/campagnes/" + (c.slug ?? c.id) + "?lang=" + lang}>{t.view} <span>→</span></Link>
           </div>
         </article>;
       })}</div>}
