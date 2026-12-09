@@ -321,3 +321,5 @@ body{background:var(--paper);color:var(--soaty-blue)}
   .impact-strip span{font-size:9px}
   .campaign-section{padding-top:10px}
 }
+
+@media(max-width:900px){.site-header .main-nav{display:none}.site-header{justify-content:space-between}}
