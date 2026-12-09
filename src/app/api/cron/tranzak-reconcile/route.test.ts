@@ -70,4 +70,13 @@ describe("Tranzak timeout reconciliation", () => {
     expect(await response.json()).toMatchObject({ completed: 0, deferred: 1 });
     expect(mocks.settle).not.toHaveBeenCalled();
   });
+
+  it("keeps an unresolved create attempt pending when lookup by reference returns 404", async () => {
+    const { TranzakError } = await import("@/lib/tranzak");
+    mocks.retrieveByReference.mockRejectedValue(new TranzakError("TRANZAK_REQUEST_FAILED_404"));
+    const response = await GET(request());
+    expect(await response.json()).toMatchObject({ checked: 1, completed: 0, failed: 0, deferred: 1 });
+    expect(mocks.settle).not.toHaveBeenCalled();
+    expect(mocks.failUnmatched).not.toHaveBeenCalled();
+  });
 });
