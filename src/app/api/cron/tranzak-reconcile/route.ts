@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { PaymentAttemptStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { retrieveTranzakPayment, retrieveTranzakPaymentByReference, TranzakError } from "@/lib/tranzak";
+import { retrieveTranzakPayment, retrieveTranzakPaymentByReference, verifyTranzakPayment, TranzakError } from "@/lib/tranzak";
 import { settleTranzakAttempt } from "@/lib/payment-settlement";
 
 export const runtime = "nodejs";
@@ -36,13 +36,16 @@ export async function GET(request: Request) {
       if (payment.reference !== attempt.reference || payment.amountMinor !== attempt.amountMinor || payment.currency !== attempt.currency) {
         deferred++; continue;
       }
-      if (payment.status === "completed" || payment.status === "failed") {
+      // GET reads Tranzak's stored snapshot. POST /verify asks the mobile-money
+      // provider for the latest result, which is essential when a webhook was missed.
+      const status = await verifyTranzakPayment(transactionId);
+      if (status === "completed" || status === "failed") {
         await settleTranzakAttempt({
           reference: attempt.reference, transactionId,
-          eventId: "reconcile:" + transactionId + ":" + payment.status,
-          eventType: "payment.reconciled", status: payment.status,
+          eventId: "reconcile:" + transactionId + ":" + status,
+          eventType: "payment.reconciled", status,
         });
-        if (payment.status === "completed") completed++;
+        if (status === "completed") completed++;
         else failed++;
       } else deferred++;
     } catch (error) {
