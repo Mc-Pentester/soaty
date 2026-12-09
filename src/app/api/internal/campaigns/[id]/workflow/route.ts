@@ -60,7 +60,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
           if (before.status !== "PUBLISHED") throw new Error("INVALID_CAMPAIGN_TRANSITION");
           status = "COMPLETED"; active = false; timestamps.completedAt = now; break;
         case "archive":
-          if (!["COMPLETED", "SUSPENDED", "APPROVED"].includes(before.status)) throw new Error("INVALID_CAMPAIGN_TRANSITION");
+          if (!new Set<string>(["COMPLETED", "SUSPENDED", "APPROVED"]).has(before.status)) throw new Error("INVALID_CAMPAIGN_TRANSITION");
           status = "ARCHIVED"; active = false; featured = false; timestamps.archivedAt = now; break;
         case "feature":
           if (before.status !== "PUBLISHED") throw new Error("CAMPAIGN_MUST_BE_PUBLISHED");
