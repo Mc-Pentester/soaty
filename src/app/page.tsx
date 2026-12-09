@@ -11,10 +11,10 @@ const campaignPhotos = [
 
 const copy = {
   fr: {
-    navMission: "Notre mission", navCampaigns: "Nos campagnes", navTransparency: "Transparence", navDonate: "Soutenir SOATY",
-    eyebrow: "Chaque geste ouvre un avenir", title: "L’avenir d’un enfant ne devrait jamais attendre.",
+    navMission: "À propos", navCampaigns: "Campagnes", navTransparency: "Nos réalisations", navDonate: "Faire un don",
+    eyebrow: "Chaque geste ouvre un avenir", title: "Chaque enfant mérite un avenir meilleur.",
     intro: "SOATY rassemble celles et ceux qui veulent agir concrètement pour les enfants. Découvrez nos actions, choisissez une campagne et suivez les contributions validées.",
-    explore: "Découvrir les campagnes", how: "Comment aider ?", trust: "Une solidarité suivie, une gestion responsable.",
+    explore: "Faire un don maintenant", how: "Découvrir SOATY", trust: "Une solidarité suivie, une gestion responsable.",
     missionEyebrow: "Pourquoi SOATY", missionTitle: "Faire grandir les possibilités, ensemble.",
     missionText: "Nous mobilisons les contributions autour de projets utiles aux enfants. Chaque don enregistré est suivi et chaque campagne rend compte de son objectif.",
     pillar1: "Des projets concrets", pillar1Text: "Des campagnes présentées avec un objectif et une période de collecte.",
@@ -29,10 +29,10 @@ const copy = {
     footer: "Sove Avni Timoun Yo · Ensemble pour l’avenir des enfants.", artTitle: "Un avenir à construire", artCaption: "GRANDIR · APPRENDRE · ESPÉRER", participate: "PARTICIPER", badge: "DONS SUIVIS", privacy: "La protection et la dignité des enfants passent avant toute communication."
   },
   ht: {
-    navMission: "Misyon nou", navCampaigns: "Kanpay nou yo", navTransparency: "Transparans", navDonate: "Sipòte SOATY",
-    eyebrow: "Chak jès ouvè yon avni", title: "Avni yon timoun pa dwe tann.",
+    navMission: "Sou nou", navCampaigns: "Kanpay yo", navTransparency: "Reyalizasyon", navDonate: "Fè yon don",
+    eyebrow: "Chak jès ouvè yon avni", title: "Chak timoun merite yon pi bon avni.",
     intro: "SOATY rasanble tout moun ki vle aji toutbon pou timoun yo. Dekouvri aksyon nou yo, chwazi yon kanpay epi swiv kontribisyon ki valide yo.",
-    explore: "Dekouvri kanpay yo", how: "Kijan pou ede?", trust: "Solidarite ki byen suiv, jesyon ki responsab.",
+    explore: "Fè yon don kounye a", how: "Dekouvri SOATY", trust: "Solidarite ki byen suiv, jesyon ki responsab.",
     missionEyebrow: "Poukisa SOATY", missionTitle: "Ann grandi posiblite yo ansanm.",
     missionText: "Nou rasanble kontribisyon pou pwojè ki itil timoun yo. Nou suiv chak don ki anrejistre epi chak kanpay montre objektif li.",
     pillar1: "Pwojè konkrè", pillar1Text: "Kanpay ki prezante ak objektif ak peryòd koleksyon.",
@@ -47,10 +47,10 @@ const copy = {
     footer: "Sove Avni Timoun Yo · Ansanm pou avni timoun yo.", artTitle: "Yon avni pou konstwi", artCaption: "GRANDI · APRANN · ESPERE", participate: "PATISIPE", badge: "SWIVI DON YO", privacy: "Pwoteksyon ak diyite timoun yo toujou an premye."
   },
   en: {
-    navMission: "Our mission", navCampaigns: "Campaigns", navTransparency: "Transparency", navDonate: "Support SOATY",
-    eyebrow: "Every action opens a future", title: "A child’s future should never have to wait.",
+    navMission: "About us", navCampaigns: "Campaigns", navTransparency: "Our impact", navDonate: "Donate",
+    eyebrow: "Every action opens a future", title: "Every child deserves a brighter future.",
     intro: "SOATY brings together people who want to make a practical difference for children. Explore our work, choose a campaign and follow validated contributions.",
-    explore: "Explore campaigns", how: "How can I help?", trust: "Thoughtful solidarity. Responsible stewardship.",
+    explore: "Donate now", how: "Discover SOATY", trust: "Thoughtful solidarity. Responsible stewardship",
     missionEyebrow: "Why SOATY", missionTitle: "Growing possibilities, together.",
     missionText: "We bring contributions together around projects that matter to children. Every recorded donation is tracked, and every campaign shares its goal.",
     pillar1: "Meaningful projects", pillar1Text: "Campaigns with clear goals and collection periods.",
