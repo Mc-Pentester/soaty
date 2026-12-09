@@ -48,7 +48,7 @@ export async function POST(request: Request) {
       if (campaignId) {
         const now = new Date();
         const campaign = await tx.campaign.findFirst({
-          where: { id: campaignId, active: true, targetCurrency: input.currency,
+          where: { id: campaignId, status: "PUBLISHED", active: true, targetCurrency: input.currency,
             AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: now } }] }, { OR: [{ endsAt: null }, { endsAt: { gte: now } }] }] },
           select: { id: true },
         });
