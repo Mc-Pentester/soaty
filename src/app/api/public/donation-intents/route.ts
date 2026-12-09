@@ -3,6 +3,7 @@ import { Currency, Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { readLimitedBody } from "@/lib/read-limited-body";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -35,10 +36,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const contentLength = Number(request.headers.get("content-length") || 0);
-    if (contentLength > 8192) return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
-    const body = await request.text();
-    if (new TextEncoder().encode(body).byteLength > 8192) return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
+    const body = await readLimitedBody(request, 8192);
+    if (body === null) return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
     const raw = JSON.parse(body);
     const input = schema.parse(raw);
     if (input.website) return NextResponse.json({ accepted: true }, { status: 202 });
