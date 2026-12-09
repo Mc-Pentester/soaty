@@ -10,6 +10,7 @@ export default async function AdminPage() {
     const canCreateDonors = hasPermission(user.role, "donors:create");
     const canManageCampaigns = hasPermission(user.role, "campaigns:manage");
     const canReadDonations = hasPermission(user.role, "donations:read");
+    const canReadReports = hasPermission(user.role, "reports:read");
     const canReadDonationIntents = hasPermission(user.role, "donation-intents:read");
 
     return (
@@ -36,6 +37,11 @@ export default async function AdminPage() {
           <h2 style={{ marginTop: 0 }}>Registre des dons</h2>
           <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Enregistrez les dons, consultez les reçus et suivez leur validation par la trésorerie.</p>
           <a href="/admin/dons" style={{ display: "inline-block", padding: "12px 18px", background: "var(--brand)", color: "white", borderRadius: 8, textDecoration: "none", fontWeight: 700 }}>Gérer les dons</a>
+        </section>}
+        {canReadReports && <section style={{ marginTop: 18, padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
+          <h2 style={{ marginTop: 0 }}>Rapports financiers</h2>
+          <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Consultez les dons validés, les dépenses enregistrées et les soldes séparés en HTG et USD. Les dons en attente sont exclus des recettes.</p>
+          <a href="/admin/rapports" style={{ display: "inline-block", padding: "12px 18px", background: "var(--brand)", color: "white", borderRadius: 8, textDecoration: "none", fontWeight: 700 }}>Consulter les rapports</a>
         </section>}
         {canManageUsers && <section style={{ marginTop: 18, padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
           <h2 style={{ marginTop: 0 }}>Équipe et autorisations</h2>
