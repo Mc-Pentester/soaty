@@ -3,6 +3,7 @@ import { PaymentAttemptStatus, PaymentMethod, Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { readLimitedBody } from "@/lib/read-limited-body";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { assertTranzakLiveConfig, createTranzakPayment, TranzakError } from "@/lib/tranzak";
 
@@ -18,8 +19,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body = await request.text();
-    if (new TextEncoder().encode(body).byteLength > 4096) return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
+    const body = await readLimitedBody(request, 4096);
+    if (body === null) return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
     const input = schema.parse(JSON.parse(body));
     const intent = await prisma.donationIntent.findUnique({
       where: { reference: input.reference },
