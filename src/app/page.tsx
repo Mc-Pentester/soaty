@@ -44,7 +44,7 @@ const copy = {
 
 function money(minor: bigint, currency: "HTG" | "USD", lang: string) {
   const locale = lang === "en" ? "en-US" : "fr-HT";
-  return new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 0 }).format(Number(minor) / 100);
+  return new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(minor) / 100);
 }
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
@@ -68,7 +68,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
     <header className="soaty-header"><div className="soaty-header-inner">
       <Link href="/" className="soaty-brand" aria-label="SOATY accueil"><img src="/brand/soaty-logo.svg" alt="SOATY — Sove Avni Timoun Yo" /></Link>
       <nav className="soaty-nav" aria-label="Navigation principale">
-        <a className="active" href="#top">⌂ {t.home}</a><a href="#mission">{t.about}⌄</a><a href="#mission">{t.actions}⌄</a><a href="#campagnes">{t.campaigns}⌄</a><a href="#mission">{t.news}</a><a href="#faq">{t.faq}</a><a href="#contact">{t.contact}</a>
+        <a className="active" href="#top">⌂ {t.home}</a><a href="#mission">{t.about}⌄</a><a href="#mission">{t.actions}⌄</a><a href="#campagnes">{t.campaigns}⌄</a><a href="#mission">{t.news}</a><a href="#contact">{t.faq}</a><a href="#contact">{t.contact}</a>
       </nav>
       <div className="soaty-header-tools"><div className="soaty-languages"><Link href="/?lang=fr" aria-current={lang === "fr" ? "page" : undefined}>FR</Link><Link href="/?lang=ht" aria-current={lang === "ht" ? "page" : undefined}>HT</Link><Link href="/?lang=en" aria-current={lang === "en" ? "page" : undefined}>EN</Link></div><a className="soaty-donate" href="#campagnes">♥ <span>{t.donate}</span></a></div>
     </div></header>
@@ -108,7 +108,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
       <div className="soaty-mission-pillars"><div><b className="blue">◆</b>{t.education}</div><div><b className="orange">♥</b>{t.health}</div><div><b className="green">♟</b>{t.solidarity}</div><div><b className="green">❧</b>{t.hope}</div></div>
     </section>
 
-    <section id="faq" className="soaty-faq"><h2>{t.how}</h2><p>{t.howText}</p><a href="mailto:contact@soaty.org">{t.contactUs}</a></section>
     <footer id="contact" className="soaty-footer"><div className="soaty-footer-main"><Link href="/" aria-label="SOATY accueil"><img src="/brand/soaty-logo.svg" alt="SOATY" /></Link><strong>{t.footer}</strong><div className="soaty-social" aria-label="Réseaux sociaux"><span>f</span><span>▶</span><span>𝕏</span><span>in</span></div><a className="soaty-contact" href="mailto:contact@soaty.org">➤ {t.contactUs}</a></div>
       <div className="soaty-footer-bottom"><span>© {new Date().getFullYear()} SOATY. {t.allRights}</span><span><a href="#contact">{t.legal}</a>　|　<a href="#contact">{t.privacy}</a>　|　<a href="#contact">{t.terms}</a></span><span>🇭🇹 Haïti</span></div>
     </footer>
