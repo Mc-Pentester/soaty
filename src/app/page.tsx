@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 const campaignPhotos = [
   "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=82",
   "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=900&q=82",
-  "https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=900&q=82"
+  "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=900&q=82"
 ];
 
 const copy = {
@@ -101,7 +101,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
         <div className="hero-actions"><a className="button button-primary" href="#campagnes">{t.explore}<span aria-hidden="true">→</span></a><a className="text-link" href="#comment-aider">{t.how} <span aria-hidden="true">↗</span></a></div>
         <div className="hero-note"><span className="note-icon">✳</span><span>{t.privacy}</span></div>
       </div>
-      <div className="hero-photo"><img src="https://images.unsplash.com/photo-1548102249-acdce64fffbd?auto=format&fit=crop&fm=jpg&q=85&w=1400" alt="Deux écoliers haïtiens souriants en uniforme" /><div className="hero-photo-caption"><span>✳</span><strong>{t.artTitle}</strong><small>{t.artCaption}</small></div></div>
+      <div className="hero-photo"><img src="https://images.unsplash.com/photo-1548102249-acdce64fffbd?auto=format&fit=crop&fm=jpg&q=85&w=1400" alt="Des enfants souriants dans un environnement scolaire" /><div className="hero-photo-caption"><span>✳</span><strong>{t.artTitle}</strong><small>{t.artCaption}</small></div></div>
       <div className="hero-bottom"><span>01 / 03</span><span className="hero-line" /><span>HAÏTI · SOLIDARITÉ · AVENIR</span></div>
     </section>
     <section className="impact-strip wrap" aria-label="Repères SOATY"><article><strong>{campaigns.length}</strong><span>{lang === "fr" ? "Campagnes ouvertes" : lang === "ht" ? "Kanpay ouvè" : "Open campaigns"}</span></article><article><strong>{validatedDonationCount}</strong><span>{lang === "fr" ? "Dons validés" : lang === "ht" ? "Don valide" : "Validated donations"}</span></article><article><strong>HTG · USD</strong><span>{lang === "fr" ? "Deux devises suivies séparément" : lang === "ht" ? "De lajan suiv separeman" : "Two currencies tracked separately"}</span></article><article><strong>FR · HT · EN</strong><span>{lang === "fr" ? "Trois langues" : lang === "ht" ? "Twa lang" : "Three languages"}</span></article></section>
