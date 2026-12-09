@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   findMany: vi.fn(), executeRaw: vi.fn(), retrieveByReference: vi.fn(),
-  retrieveById: vi.fn(), settle: vi.fn(), failUnmatched: vi.fn(),
+  retrieveById: vi.fn(), verify: vi.fn(), settle: vi.fn(), failUnmatched: vi.fn(),
 }));
 vi.mock("@/lib/prisma", () => ({
   prisma: { paymentAttempt: { findMany: mocks.findMany }, $executeRaw: mocks.executeRaw },
@@ -10,6 +10,7 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/lib/tranzak", () => ({
   retrieveTranzakPayment: mocks.retrieveById,
   retrieveTranzakPaymentByReference: mocks.retrieveByReference,
+  verifyTranzakPayment: mocks.verify,
   TranzakError: class TranzakError extends Error {},
 }));
 vi.mock("@/lib/payment-settlement", () => ({
@@ -36,6 +37,7 @@ describe("Tranzak timeout reconciliation", () => {
       transactionId: "provider-tx-1", reference: attempt.reference,
       amountMinor: 12500n, currency: "HTG", status: "completed",
     });
+    mocks.verify.mockResolvedValue("completed");
     mocks.settle.mockResolvedValue({ status: "completed" });
     mocks.failUnmatched.mockResolvedValue(false);
   });
@@ -45,6 +47,7 @@ describe("Tranzak timeout reconciliation", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ checked: 1, completed: 1, failed: 0, deferred: 0 });
     expect(mocks.retrieveByReference).toHaveBeenCalledWith(attempt.reference);
+    expect(mocks.verify).toHaveBeenCalledWith("provider-tx-1");
     expect(mocks.settle).toHaveBeenCalledWith({
       reference: attempt.reference, transactionId: "provider-tx-1",
       eventId: "reconcile:provider-tx-1:completed", eventType: "payment.reconciled", status: "completed",
@@ -56,6 +59,7 @@ describe("Tranzak timeout reconciliation", () => {
       transactionId: "provider-tx-1", reference: attempt.reference,
       amountMinor: 12500n, currency: "HTG", status: "processing",
     });
+    mocks.verify.mockResolvedValue("processing");
     const response = await GET(request());
     expect(await response.json()).toMatchObject({ checked: 1, completed: 0, failed: 0, deferred: 1 });
     expect(mocks.settle).not.toHaveBeenCalled();
@@ -68,6 +72,7 @@ describe("Tranzak timeout reconciliation", () => {
     });
     const response = await GET(request());
     expect(await response.json()).toMatchObject({ completed: 0, deferred: 1 });
+    expect(mocks.verify).not.toHaveBeenCalled();
     expect(mocks.settle).not.toHaveBeenCalled();
   });
 
@@ -76,6 +81,7 @@ describe("Tranzak timeout reconciliation", () => {
     mocks.retrieveByReference.mockRejectedValue(new TranzakError("TRANZAK_REQUEST_FAILED_404"));
     const response = await GET(request());
     expect(await response.json()).toMatchObject({ checked: 1, completed: 0, failed: 0, deferred: 1 });
+    expect(mocks.verify).not.toHaveBeenCalled();
     expect(mocks.settle).not.toHaveBeenCalled();
     expect(mocks.failUnmatched).not.toHaveBeenCalled();
   });
