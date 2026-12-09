@@ -1,4 +1,3 @@
-import { createHmac } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -11,6 +10,14 @@ vi.mock("@/lib/prisma", () => ({
 }));
 vi.mock("@/lib/payment-settlement", () => ({
   settleTranzakAttempt: mocks.settle,
+}));
+vi.mock("@/lib/tranzak", () => ({
+  decimalToMinor: (value: string | number) => {
+    const [whole, fraction = ""] = String(value).split(".");
+    return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
+  },
+  verifyTranzakSignature: (_body: string, signature: string) => signature === "valid-signature",
+  webhookSecret: () => "whsec_test_webhook_secret",
 }));
 
 import { POST } from "./route";
@@ -36,7 +43,7 @@ function signedRequest(event: "payment.success" | "payment.failed", overrides: R
       ...overrides,
     },
   });
-  const signature = signatureOverride ?? createHmac("sha256", secret).update(body).digest("hex");
+  const signature = signatureOverride ?? "valid-signature";
   return new Request("https://soaty.test/api/webhooks/tranzak", {
     method: "POST",
     headers: {
@@ -102,7 +109,7 @@ describe("Tranzak webhook route", () => {
   });
 
   it("rejects invalid signatures and mismatched event headers", async () => {
-    const invalidSignature = await POST(signedRequest("payment.success", {}, "0".repeat(64)));
+    const invalidSignature = await POST(signedRequest("payment.success", {}, "invalid-signature"));
     const mismatchedHeader = await POST(signedRequest("payment.success", {}, undefined, "payment.failed"));
     expect(invalidSignature.status).toBe(403);
     expect(mismatchedHeader.status).toBe(400);
