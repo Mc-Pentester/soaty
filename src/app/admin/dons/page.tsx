@@ -15,12 +15,20 @@ export default function DonationsPage() {
   const [canCreate, setCanCreate] = useState(false); const [canValidate, setCanValidate] = useState(false);
   const [donorId, setDonorId] = useState(""); const [campaignId, setCampaignId] = useState(""); const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState<"HTG" | "USD">("HTG"); const [channel, setChannel] = useState("FIELD");
+  const [searchInput, setSearchInput] = useState(""); const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState(""); const [currencyFilter, setCurrencyFilter] = useState(""); const [channelFilter, setChannelFilter] = useState("");
   const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [message, setMessage] = useState("");
   const load = useCallback(async (target: number) => {
-    const response = await fetch("/api/internal/donations?page=" + target, { cache: "no-store" }); const data = await response.json() as Payload & { error?: string };
+    const params = new URLSearchParams({ page: String(target) });
+    if (search) params.set("q", search);
+    if (statusFilter) params.set("status", statusFilter);
+    if (currencyFilter) params.set("currency", currencyFilter);
+    if (channelFilter) params.set("channel", channelFilter);
+    const response = await fetch("/api/internal/donations?" + params.toString(), { cache: "no-store" });
+    const data = await response.json() as Payload & { error?: string };
     if (!response.ok) throw new Error(data.error ?? "Chargement des dons impossible.");
     setRows(data.donations); setPage(data.page); setTotal(data.total); setTotalPages(data.totalPages); setCanCreate(data.permissions.canCreate); setCanValidate(data.permissions.canValidate);
-  }, []);
+  }, [search, statusFilter, currencyFilter, channelFilter]);
   useEffect(() => { let active = true; void load(page).catch(e => { if (active) setError(e instanceof Error ? e.message : "Erreur réseau."); }); return () => { active = false; }; }, [load, page]);
   useEffect(() => {
     void Promise.all([
@@ -33,7 +41,7 @@ export default function DonationsPage() {
     try {
       const response = await fetch("/api/internal/donations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ donorId: donorId || null, campaignId: campaignId || null, amount, currency, channel }) });
       const data = await response.json() as { donation?: Donation; error?: string };
-      if (!response.ok) throw new Error(data.error === "CURRENCY_MISMATCH" ? "La devise du don doit correspondre à celle de la campagne." : data.error ?? "Création impossible.");
+      if (!response.ok) throw new Error(data.error === "CURRENCY_MISMATCH" ? "La devise du don doit correspondre à celle de la campagne." : data.error === "CAMPAIGN_UNAVAILABLE" ? "Cette campagne n'est pas publiée ou n'est plus active." : data.error ?? "Création impossible.");
       setMessage("Don enregistré. Reçu provisoire : " + data.donation?.receiptNumber + ". En attente de validation par la trésorerie.");
       setAmount(""); setDonorId(""); setCampaignId(""); setPage(1); await load(1);
     } catch (e) { setError(e instanceof Error ? e.message : "Erreur réseau."); } finally { setBusy(false); }
@@ -65,9 +73,17 @@ export default function DonationsPage() {
       <label style={{ display: "grid", gap: 6 }}>Canal<select value={channel} onChange={e => setChannel(e.target.value)} style={inputStyle}><option value="FIELD">Collecte sur le terrain</option><option value="ONLINE">En ligne</option><option value="BANK_TRANSFER">Virement bancaire</option><option value="MOBILE_MONEY">Monnaie mobile</option></select></label>
       <div style={{ display: "flex", alignItems: "end" }}><button disabled={busy} type="submit" style={{ ...inputStyle, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "En cours…" : "Enregistrer le don"}</button></div>
     </form><p style={{ color: "var(--muted)", fontSize: 12 }}>Chaque saisie crée un reçu provisoire. Le reçu PDF définitif est émis uniquement après validation par l'administrateur ou le trésorier.</p></section>}
-    <section style={{ marginTop: 28 }}><h2>Registre des dons ({total})</h2><div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}><table style={{ width: "100%", minWidth: 860, borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{["Reçu", "Date", "Donateur", "Campagne", "Montant", "Canal", "Statut", "Actions"].map(x => <th key={x} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}</tr></thead><tbody>
+    <section style={{ marginTop: 28 }}><h2>Registre des dons ({total})</h2>
+      <form onSubmit={e => { e.preventDefault(); setPage(1); setSearch(searchInput.trim()); }} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 10, marginBottom: 14, padding: 14, background: "white", border: "1px solid #e2eae4", borderRadius: 10 }}>
+        <label style={{ display: "grid", gap: 5 }}>Recherche<input aria-label="Rechercher un don" placeholder="Reçu, donateur, campagne" value={searchInput} onChange={e => setSearchInput(e.target.value)} style={inputStyle} /></label>
+        <label style={{ display: "grid", gap: 5 }}>Statut<select value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPage(1); }} style={inputStyle}><option value="">Tous les statuts</option><option value="PENDING">En attente</option><option value="VALIDATED">Validés</option><option value="CANCELLED">Annulés</option></select></label>
+        <label style={{ display: "grid", gap: 5 }}>Devise<select value={currencyFilter} onChange={e => { setCurrencyFilter(e.target.value); setPage(1); }} style={inputStyle}><option value="">Toutes les devises</option><option value="HTG">HTG</option><option value="USD">USD</option></select></label>
+        <label style={{ display: "grid", gap: 5 }}>Canal<select value={channelFilter} onChange={e => { setChannelFilter(e.target.value); setPage(1); }} style={inputStyle}><option value="">Tous les canaux</option><option value="FIELD">Terrain</option><option value="ONLINE">En ligne</option><option value="BANK_TRANSFER">Virement bancaire</option><option value="MOBILE_MONEY">Monnaie mobile</option></select></label>
+        <div style={{ display: "flex", alignItems: "end", gap: 8 }}><button type="submit" style={{ ...inputStyle, background: "var(--brand)", color: "white", border: 0 }}>Rechercher</button><button type="button" onClick={() => { setSearchInput(""); setSearch(""); setStatusFilter(""); setCurrencyFilter(""); setChannelFilter(""); setPage(1); }} style={inputStyle}>Effacer</button></div>
+      </form>
+      <div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}><table style={{ width: "100%", minWidth: 860, borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{["Reçu", "Date", "Donateur", "Campagne", "Montant", "Canal", "Statut", "Actions"].map(x => <th key={x} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}</tr></thead><tbody>
       {rows.map(d => <tr key={d.id}><td style={{ padding: 12 }}>{d.finalReceiptNumber ?? d.receiptNumber}</td><td style={{ padding: 12 }}>{new Date(d.createdAt).toLocaleDateString("fr-HT")}</td><td style={{ padding: 12 }}>{d.donor?.name ?? "Anonyme"}</td><td style={{ padding: 12 }}>{d.campaign?.title ?? "Fonds général"}</td><td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(d.amountMinor, d.currency)}</td><td style={{ padding: 12 }}>{d.channel}</td><td style={{ padding: 12 }}>{d.status === "PENDING" ? "En attente" : d.status === "VALIDATED" ? "Validé" : "Annulé"}</td><td style={{ padding: 12, whiteSpace: "nowrap" }}>{d.status === "PENDING" && canValidate ? <button disabled={busy} onClick={() => void validate(d.id)} style={inputStyle}>Valider</button> : d.status === "VALIDATED" ? <button disabled={busy} onClick={() => void downloadReceipt(d)} style={inputStyle}>Télécharger PDF</button> : "—"}</td></tr>)}
-      {rows.length === 0 && <tr><td colSpan={8} style={{ padding: 18, color: "var(--muted)" }}>Aucun don enregistré.</td></tr>}
+      {rows.length === 0 && <tr><td colSpan={8} style={{ padding: 18, color: "var(--muted)" }}>Aucun don correspondant aux filtres.</td></tr>}
     </tbody></table></div><nav aria-label="Pagination des dons" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 14 }}><button disabled={page <= 1 || busy} onClick={() => setPage(p => p - 1)} style={inputStyle}>Précédent</button><span>Page {page} sur {totalPages}</span><button disabled={page >= totalPages || busy} onClick={() => setPage(p => p + 1)} style={inputStyle}>Suivant</button></nav></section>
   </main>;
 }
