@@ -56,8 +56,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
   const t = copy[lang];
   const now = new Date();
   const campaigns = await prisma.campaign.findMany({
-    where: { active: true, AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: now } }] }, { OR: [{ endsAt: null }, { endsAt: { gte: now } }] }] },
-    orderBy: { createdAt: "desc" }, take: 3,
+    where: { status: "PUBLISHED", active: true, AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: now } }] }, { OR: [{ endsAt: null }, { endsAt: { gte: now } }] }] },
+    orderBy: [{ featured: "desc" }, { publishedAt: "desc" }, { createdAt: "desc" }], take: 3,
     select: { id: true, title: true, description: true, targetMinor: true, targetCurrency: true, endsAt: true }
   });
   const validatedDonationCount = await prisma.donation.count({ where: { status: "VALIDATED" } });
