@@ -66,6 +66,22 @@ export async function retrieveTranzakPayment(transactionId: string) {
 }
 
 
+export async function verifyTranzakPayment(transactionId: string) {
+  if (!/^[a-zA-Z0-9_-]{1,100}$/.test(transactionId)) throw new TranzakError("INVALID_TRANSACTION_ID");
+  const body = await providerRequest("/payments/" + encodeURIComponent(transactionId) + "/verify", { method: "POST" });
+  const parsed = z.object({
+    success: z.literal(true),
+    data: z.object({
+      transaction_id: z.string(),
+      status: z.enum(["pending", "processing", "completed", "failed"]),
+    }),
+  }).safeParse(body);
+  if (!parsed.success || parsed.data.data.transaction_id !== transactionId) {
+    throw new TranzakError("INVALID_TRANZAK_VERIFICATION_RESPONSE");
+  }
+  return parsed.data.data.status;
+}
+
 export async function retrieveTranzakPaymentByReference(reference: string) {
   if (!/^SOATY-PAY-[A-F0-9]{32}$/.test(reference)) throw new TranzakError("INVALID_PAYMENT_REFERENCE");
   const body = await providerRequest("/payments/reference/" + encodeURIComponent(reference));
