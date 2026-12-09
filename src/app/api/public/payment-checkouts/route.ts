@@ -24,11 +24,11 @@ export async function POST(request: Request) {
     const input = schema.parse(JSON.parse(body));
     const intent = await prisma.donationIntent.findUnique({
       where: { reference: input.reference },
-      include: { campaign: { select: { active: true, targetCurrency: true, startsAt: true, endsAt: true } } },
+      include: { campaign: { select: { active: true, status: true, targetCurrency: true, startsAt: true, endsAt: true } } },
     });
     if (!intent || intent.status === "PAID" || intent.status === "CLOSED") return NextResponse.json({ error: "INTENT_NOT_PAYABLE" }, { status: 409 });
     if (intent.currency !== "HTG") return NextResponse.json({ error: "ONLINE_WALLET_CURRENCY_NOT_SUPPORTED" }, { status: 400 });
-    if (intent.campaign && (!intent.campaign.active || intent.campaign.targetCurrency !== "HTG"
+    if (intent.campaign && (intent.campaign.status !== "PUBLISHED" || !intent.campaign.active || intent.campaign.targetCurrency !== "HTG"
       || (intent.campaign.startsAt && intent.campaign.startsAt > new Date())
       || (intent.campaign.endsAt && intent.campaign.endsAt < new Date()))) {
       return NextResponse.json({ error: "CAMPAIGN_UNAVAILABLE" }, { status: 409 });
