@@ -28,7 +28,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
   }[lang];
   const date = (value: Date | null) => value ? value.toLocaleDateString(lang === "en" ? "en-US" : "fr-HT", { day: "numeric", month: "long", year: "numeric" }) : content.ongoing;
   return <main className="detail-page">
-    <div className="detail-top"><Link href={"/?lang=" + lang} className="brand"><span className="brand-mark">S</span><span>SOATY<small>SOVE AVNI TIMOUN YO</small></span></Link><Link href={"/?lang=" + lang} className="detail-back">← {content.back}</Link></div>
+    <div className="detail-top"><Link href={"/?lang=" + lang} className="brand brand-image" aria-label="SOATY accueil"><span className="brand-logo" aria-hidden="true" /></Link><Link href={"/?lang=" + lang} className="detail-back">← {content.back}</Link></div>
     <section className="detail-hero">
       <div className="detail-art"><span>SOATY <b>✳</b></span><div className="detail-art-orbit" /><div className="detail-art-core">✳</div></div>
       <div className="detail-copy"><p className="eyebrow"><span />{content.label}</p><h1>{campaign.title}</h1><p>{campaign.description}</p><div className="detail-period"><span>{content.dates}</span><strong>{date(campaign.startsAt)} — {date(campaign.endsAt)}</strong></div></div>

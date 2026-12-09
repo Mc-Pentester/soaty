@@ -36,7 +36,7 @@ export default function ConnexionPage() {
 
   return (
     <main style={{ maxWidth: 440, margin: "10vh auto", padding: 24 }}>
-      <a href="/" style={{ fontWeight: 800, fontSize: 24, textDecoration: "none" }}>SOATY</a>
+      <a href="/" aria-label="SOATY accueil" style={{ display: "inline-block", width: 190, height: 58, background: "url(/brand/soaty-logo.svg) center / contain no-repeat" }} />
       <h1 style={{ fontSize: 32, marginTop: 36 }}>Espace membre</h1>
       <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>
         Connectez-vous avec les identifiants qui vous ont été remis par un administrateur.
