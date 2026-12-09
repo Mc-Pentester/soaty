@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
   donationCreate: vi.fn(),
-  attemptUpdate: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -35,19 +34,30 @@ const attempt = {
 describe("Tranzak payment settlement state transitions", () => {
   let status: string;
   let eventIds: Set<string>;
+  let siblingCompleted: boolean;
+  let attemptFailureReason: string | null;
+  let attemptUpdate: ReturnType<typeof vi.fn>;
   beforeEach(() => {
     vi.clearAllMocks();
     status = "PENDING";
     eventIds = new Set();
+    siblingCompleted = false;
+    attemptFailureReason = null;
+    attemptUpdate = vi.fn(async ({ data }) => {
+      status = data.status;
+      attemptFailureReason = data.failureReason ?? null;
+    });
     const tx = {
+      $queryRaw: vi.fn().mockResolvedValue([]),
       paymentAttempt: {
         findUnique: vi.fn(async (args: { include?: unknown }) =>
           args.include ? attempt : { ...attempt, status }),
-        update: vi.fn(async ({ data }) => { status = data.status; }),
+        findFirst: vi.fn(async () => siblingCompleted ? { id: "attempt-prior", reference: "SOATY-PAY-PRIOR" } : null),
+        update: attemptUpdate,
       },
       providerWebhookEvent: {
         create: vi.fn(async ({ data }) => {
-          if (eventIds.has(data.id)) throw { code: "P2002" };
+          if (eventIds.has(data.id)) throw Object.assign(new Error("Duplicate event"), { code: "P2002" });
           eventIds.add(data.id);
         }),
       },
@@ -88,5 +98,17 @@ describe("Tranzak payment settlement state transitions", () => {
     await expect(settle("success:" + transactionId, "payment.success", "completed"))
       .rejects.toMatchObject({ code: "P2002" });
     expect(mocks.donationCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not create a second donation when an earlier attempt already completed", async () => {
+    siblingCompleted = true;
+    const result = await settle("second-success:" + transactionId, "payment.success", "completed");
+    expect(result).toMatchObject({ duplicatePayment: true });
+    expect(status).toBe("COMPLETED");
+    expect(attemptFailureReason).toBe("DUPLICATE_PAYMENT_REQUIRES_REFUND");
+    expect(mocks.donationCreate).not.toHaveBeenCalled();
+    expect(attemptUpdate).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ failureReason: "DUPLICATE_PAYMENT_REQUIRES_REFUND" }),
+    }));
   });
 });
