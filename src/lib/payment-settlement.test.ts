@@ -43,9 +43,8 @@ describe("Tranzak payment settlement state transitions", () => {
     eventIds = new Set();
     tx = {
       paymentAttempt: {
-        findUnique: vi.fn()
-          .mockImplementationOnce(async () => attempt)
-          .mockImplementation(async () => ({ ...attempt, status })),
+        findUnique: vi.fn(async (args: { include?: unknown }) =>
+          args.include ? attempt : { ...attempt, status }),
         update: vi.fn(async ({ data }) => { status = data.status; }),
       },
       providerWebhookEvent: {
