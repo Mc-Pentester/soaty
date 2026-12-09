@@ -35,13 +35,11 @@ const attempt = {
 describe("Tranzak payment settlement state transitions", () => {
   let status: string;
   let eventIds: Set<string>;
-  let tx: Record<string, any>;
-
   beforeEach(() => {
     vi.clearAllMocks();
     status = "PENDING";
     eventIds = new Set();
-    tx = {
+    const tx = {
       paymentAttempt: {
         findUnique: vi.fn(async (args: { include?: unknown }) =>
           args.include ? attempt : { ...attempt, status }),
