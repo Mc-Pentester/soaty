@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
 
 type Summary = { currency: "HTG" | "USD"; validatedDonationsMinor: string; validatedDonationCount: number; expensesMinor: string; expenseCount: number; balanceMinor: string };
@@ -12,7 +12,7 @@ export default function FinancialReportsPage() {
   const [from, setFrom] = useState(""); const [to, setTo] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
       const query = new URLSearchParams(); if (from) query.set("from", from); if (to) query.set("to", to);
@@ -22,8 +22,8 @@ export default function FinancialReportsPage() {
       setReport(result);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Erreur réseau."); }
     finally { setLoading(false); }
-  }
-  useEffect(() => { void load(); }, []);
+  }, [from, to]);
+  useEffect(() => { void load(); }, [load]);
   function exportCsv() {
     const query = new URLSearchParams({ format: "csv" }); if (from) query.set("from", from); if (to) query.set("to", to);
     window.location.assign("/api/internal/reports/financial?" + query.toString());
