@@ -35,7 +35,7 @@ export async function GET(request: Request) {
       prisma.donation.groupBy({ by: ["currency"], where: donationWhere, _sum: { amountMinor: true }, _count: { _all: true } }),
       prisma.expense.groupBy({ by: ["currency"], where: expenseWhere, _sum: { amountMinor: true }, _count: { _all: true } }),
       prisma.donation.groupBy({ by: ["currency", "channel"], where: donationWhere, _sum: { amountMinor: true }, _count: { _all: true } }),
-      prisma.donation.groupBy({ by: ["currency", "campaignId"], where: { ...donationWhere, campaignId: { not: null } }, _sum: { amountMinor: true }, _count: { _all: true } }),
+      prisma.donation.groupBy({ by: ["currency", "campaignId"], where: donationWhere, _sum: { amountMinor: true }, _count: { _all: true } }),
       prisma.donation.count({ where: { status: DonationStatus.PENDING, ...(dateFilter ? { createdAt: dateFilter } : {}) } }),
     ]);
     const campaignIds = [...new Set(campaignTotals.map((row) => row.campaignId).filter((id): id is string => Boolean(id)))];
