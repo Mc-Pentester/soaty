@@ -117,7 +117,7 @@ describe("Tranzak webhook route", () => {
   });
 
   it("acknowledges a duplicate event without creating a second settlement", async () => {
-    mocks.settle.mockRejectedValue({ code: "P2002" });
+    mocks.settle.mockRejectedValue(Object.assign(new Error("Unique constraint violation"), { code: "P2002" }));
     const response = await POST(signedRequest("payment.success"));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ received: true, duplicate: true });
