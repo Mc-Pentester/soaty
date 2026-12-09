@@ -33,7 +33,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
   const lang = query.lang === "ht" || query.lang === "en" ? query.lang : "fr";
   const campaign = await prisma.campaign.findFirst({
     where: { OR: [{ id }, { slug: id }], status: "PUBLISHED", active: true, AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: new Date() } }] }, { OR: [{ endsAt: null }, { endsAt: { gte: new Date() } }] }] },
-    select: { id: true, slug: true, title: true, summary: true, description: true, category: true, location: true, beneficiarySummary: true, coverImageUrl: true, targetMinor: true, targetCurrency: true, startsAt: true, endsAt: true }
+    select: { id: true, slug: true, title: true, summary: true, description: true, category: true, location: true, beneficiarySummary: true, coverImageUrl: true, galleryUrls: true, targetMinor: true, targetCurrency: true, startsAt: true, endsAt: true }
   });
   if (!campaign) notFound();
   const total = await prisma.donation.aggregate({ where: { campaignId: campaign.id, currency: campaign.targetCurrency, status: "VALIDATED" }, _sum: { amountMinor: true }, _count: { _all: true } });
@@ -51,7 +51,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       <div className="detail-art">{campaign.coverImageUrl ? <img src={campaign.coverImageUrl} alt="" style={{width:"100%",height:"100%",objectFit:"cover",borderRadius:18}} /> : <><span>SOATY <b>✳</b></span><div className="detail-art-orbit" /><div className="detail-art-core">✳</div></>}</div>
       <div className="detail-copy"><p className="eyebrow"><span />{content.label}</p><h1>{campaign.title}</h1><p>{campaign.summary || campaign.description}</p>{campaign.category && <p>{campaign.category}{campaign.location ? " · " + campaign.location : ""}</p>}<div className="detail-period"><span>{content.dates}</span><strong>{date(campaign.startsAt)} — {date(campaign.endsAt)}</strong></div></div>
     </section>
-    <section className="detail-progress">
+    {campaign.galleryUrls.length > 0 && <section aria-label="Galerie de la campagne" style={{display:"flex",gap:12,overflowX:"auto",padding:"16px 0"}}>{campaign.galleryUrls.map((url,index)=><img key={url} src={url} alt={campaign.title + " — image " + (index+1)} loading="lazy" style={{width:240,height:160,objectFit:"cover",borderRadius:12,flex:"0 0 auto"}} />)}</section>}\n    <section className="detail-progress">
       <div><p className="eyebrow">{content.raised}</p><strong className="detail-raised">{money(collected, campaign.targetCurrency, lang)}</strong><p className="detail-note">{content.note}</p></div>
       <div className="detail-target"><span>{content.goal}</span><strong>{money(campaign.targetMinor, campaign.targetCurrency, lang)}</strong><div className="progress-track" role="progressbar" aria-label={content.progress} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><span style={{ width: pct + "%" }} /></div><div className="progress-meta"><span>{pct}% {content.progress}</span><span>{total._count._all} {content.donors}</span></div></div>
     </section>
