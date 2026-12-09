@@ -14,7 +14,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
   const query = await searchParams;
   const lang = query.lang === "ht" || query.lang === "en" ? query.lang : "fr";
   const campaign = await prisma.campaign.findFirst({
-    where: { id, active: true, AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: new Date() } }] }, { OR: [{ endsAt: null }, { endsAt: { gte: new Date() } }] }] },
+    where: { OR: [{ id }, { slug: id }], status: "PUBLISHED", active: true, AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: new Date() } }] }, { OR: [{ endsAt: null }, { endsAt: { gte: new Date() } }] }] },
     select: { id: true, title: true, description: true, targetMinor: true, targetCurrency: true, startsAt: true, endsAt: true }
   });
   if (!campaign) notFound();
