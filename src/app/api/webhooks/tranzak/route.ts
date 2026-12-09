@@ -44,8 +44,10 @@ export async function POST(request: Request) {
     if (success && input.data.status !== "completed") return NextResponse.json({ error: "PAYMENT_NOT_COMPLETED" }, { status: 409 });
     if (!success && input.data.status !== "failed") return NextResponse.json({ error: "PAYMENT_NOT_FAILED" }, { status: 409 });
 
-    // The HMAC-authenticated event is the primary signal. No extra provider round-trip here:
-    // the return handler and scheduled reconciliation independently read the provider state.
+    // Tranzak documents its HMAC-signed payment.success event as the primary confirmation
+    // signal. Verify its raw-body signature and all order fields before settlement. The
+    // optional GET /payments/{transaction_id} check is also used by the return and
+    // reconciliation paths; do not delay webhook acknowledgement on a second API request.
     await settleTranzakAttempt({
       reference: attempt.reference,
       transactionId: input.data.transaction_id,
