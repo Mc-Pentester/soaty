@@ -24,7 +24,7 @@ const attempt = {
   currency: "HTG",
 };
 
-function signedRequest(event: "payment.success" | "payment.failed", overrides: Record<string, unknown> = {}, signatureOverride?: string) {
+function signedRequest(event: "payment.success" | "payment.failed", overrides: Record<string, unknown> = {}, signatureOverride?: string, headerEvent?: string) {
   const body = JSON.stringify({
     event,
     data: {
@@ -42,7 +42,7 @@ function signedRequest(event: "payment.success" | "payment.failed", overrides: R
     headers: {
       "content-type": "application/json",
       "x-tranzak-signature": signature,
-      "x-tranzak-event": event,
+      "x-tranzak-event": headerEvent ?? event,
     },
     body,
   });
@@ -91,10 +91,17 @@ describe("Tranzak webhook route", () => {
 
   it("rejects invalid signatures and mismatched event headers", async () => {
     const invalidSignature = await POST(signedRequest("payment.success", {}, "0".repeat(64)));
-    const mismatchedHeader = await POST(signedRequest("payment.success", {}, undefined));
+    const mismatchedHeader = await POST(signedRequest("payment.success", {}, undefined, "payment.failed"));
     expect(invalidSignature.status).toBe(403);
-    expect(mismatchedHeader.status).toBe(200);
-    expect(mocks.settle).toHaveBeenCalledTimes(1);
+    expect(mismatchedHeader.status).toBe(400);
+    expect(mocks.settle).not.toHaveBeenCalled();
+  });
+
+  it("acknowledges a duplicate event without creating a second settlement", async () => {
+    mocks.settle.mockRejectedValue({ code: "P2002" });
+    const response = await POST(signedRequest("payment.success"));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ received: true, duplicate: true });
   });
 
   it("routes a signed failure event to the failed transition", async () => {
