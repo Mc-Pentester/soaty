@@ -68,6 +68,18 @@ describe("Tranzak webhook route", () => {
     });
   });
 
+  it("rejects an oversized webhook body before parsing or settlement", async () => {
+    const request = new Request("https://soaty.test/api/webhooks/tranzak", {
+      method: "POST",
+      headers: { "content-length": "16385" },
+      body: "x",
+    });
+    const response = await POST(request);
+    expect(response.status).toBe(413);
+    expect(mocks.findUnique).not.toHaveBeenCalled();
+    expect(mocks.settle).not.toHaveBeenCalled();
+  });
+
   it("does not settle an unknown reference", async () => {
     mocks.findUnique.mockResolvedValue(null);
     const response = await POST(signedRequest("payment.success"));
