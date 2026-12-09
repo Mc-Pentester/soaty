@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import DonationIntentForm from "@/app/components/donation-intent-form";
@@ -7,6 +8,23 @@ export const dynamic = "force-dynamic";
 
 function money(minor: bigint, currency: "HTG" | "USD", lang: string) {
   return new Intl.NumberFormat(lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const campaign = await prisma.campaign.findFirst({
+    where: { OR: [{ id }, { slug: id }], status: "PUBLISHED", active: true },
+    select: { title: true, summary: true, description: true, coverImageUrl: true, slug: true },
+  });
+  if (!campaign) return { title: "Campagne SOATY" };
+  const description = campaign.summary || campaign.description.slice(0, 160);
+  return {
+    title: campaign.title + " | SOATY",
+    description,
+    alternates: campaign.slug ? { canonical: "/campagnes/" + campaign.slug } : undefined,
+    openGraph: { title: campaign.title, description, type: "article", images: campaign.coverImageUrl ? [campaign.coverImageUrl] : undefined },
+    twitter: { card: "summary_large_image", title: campaign.title, description, images: campaign.coverImageUrl ? [campaign.coverImageUrl] : undefined },
+  };
 }
 
 export default async function CampaignDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ lang?: string }> }) {
