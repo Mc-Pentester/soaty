@@ -71,7 +71,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
     <header className="soaty-header"><div className="soaty-header-inner">
       <Link href="/" className="soaty-brand" aria-label="SOATY accueil"><img src="/brand/soaty-logo.svg" alt="SOATY — Sove Avni Timoun Yo" /></Link>
       <nav className="soaty-nav" aria-label="Navigation principale">
-        <a className="active" href="#top">⌂ {t.home}</a><a href="#mission">{t.about}</a><a href="#actions">{t.actions}</a><a href="#campagnes">{t.campaigns}</a><a href="#faq">{t.faq}</a><a href="#contact">{t.contact}</a>
+        <a className="active" href="#top">⌂ {t.home}</a><a href="#mission">{t.about}</a><a href="#mission">{t.actions}</a><a href="#campagnes">{t.campaigns}</a><a href="#faq">{t.faq}</a><a href="#contact">{t.contact}</a>
       </nav>
       <div className="soaty-header-tools"><div className="soaty-languages"><Link href="/?lang=fr" aria-current={lang === "fr" ? "page" : undefined}>FR</Link><Link href="/?lang=ht" aria-current={lang === "ht" ? "page" : undefined}>HT</Link><Link href="/?lang=en" aria-current={lang === "en" ? "page" : undefined}>EN</Link></div><a className="soaty-donate" href="#campagnes">♥ <span>{t.donate}</span></a></div>
     </div></header>
@@ -92,16 +92,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
       <article><span className="impact-icon green">▤</span><div><strong>{validatedDonationCount}</strong><small>{t.validated}</small></div></article>
       <article><span className="impact-icon orange">♥</span><div><strong>HTG · USD</strong><small>{t.currencies}</small></div></article>
       <article><span className="impact-icon blue">🤝</span><div><strong>FR · HT · EN</strong><small>{t.languages}</small></div></article>
-    </section>
-
-    <section id="actions" className="soaty-actions-section">
-      <div className="soaty-section-title"><span></span><div><h2>{t.actionsTitle}</h2><p>{t.actionsIntro}</p></div><span></span></div>
-      <div className="soaty-actions-grid">
-        <article><b className="blue">◆</b><h3>{t.actionEducation}</h3><p>{t.actionEducationText}</p></article>
-        <article><b className="orange">♥</b><h3>{t.actionHealth}</h3><p>{t.actionHealthText}</p></article>
-        <article><b className="green">♟</b><h3>{t.actionSolidarity}</h3><p>{t.actionSolidarityText}</p></article>
-        <article><b className="blue">✦</b><h3>{t.actionHope}</h3><p>{t.actionHopeText}</p></article>
-      </div>
     </section>
 
     <section id="campagnes" className="soaty-campaigns"><div className="soaty-section-title"><span></span><div><h2>{t.campaignsTitle}</h2><p>{t.campaignsIntro}</p></div><span></span></div>
