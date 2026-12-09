@@ -23,6 +23,10 @@ export async function settleTranzakAttempt(input: {
       throw new Error("PROVIDER_TRANSACTION_MISMATCH");
     }
 
+    // Serialize every settlement for the same donation intent. This closes the race
+    // where two different attempts both receive a successful provider confirmation.
+    await tx.$queryRaw`SELECT "id" FROM "DonationIntent" WHERE "id" = ${attempt.donationIntentId} FOR UPDATE`;
+
     await tx.providerWebhookEvent.create({
       data: { id: input.eventId, provider: "TRANZAK", eventType: input.eventType, transactionId: input.transactionId },
     });
@@ -31,6 +35,54 @@ export async function settleTranzakAttempt(input: {
     if (!current) throw new Error("PAYMENT_ATTEMPT_NOT_FOUND");
 
     if (input.status === "completed" && current.status !== PaymentAttemptStatus.COMPLETED) {
+      const priorCompletedAttempt = await tx.paymentAttempt.findFirst({
+        where: {
+          donationIntentId: attempt.donationIntentId,
+          id: { not: attempt.id },
+          status: PaymentAttemptStatus.COMPLETED,
+        },
+        select: { id: true, reference: true },
+      });
+
+      if (priorCompletedAttempt) {
+        // The provider has captured a second payment for one intent. Preserve the
+        // provider-confirmed state, but never create a second donation/receipt.
+        // Surface a reconciliation/refund task instead of silently losing the event.
+        await tx.paymentAttempt.update({
+          where: { id: attempt.id },
+          data: {
+            status: PaymentAttemptStatus.COMPLETED,
+            providerTransactionId: input.transactionId,
+            providerAmountMinor: attempt.amountMinor,
+            providerCurrency: attempt.currency,
+            completedAt: new Date(),
+            failureReason: "DUPLICATE_PAYMENT_REQUIRES_REFUND",
+          },
+        });
+        await tx.donationIntent.update({
+          where: { id: attempt.donationIntentId },
+          data: { status: DonationIntentStatus.PAID },
+        });
+        await tx.auditLog.create({
+          data: {
+            action: "UPDATE",
+            entityType: "PaymentAttempt",
+            entityId: attempt.id,
+            reason: "DUPLICATE_PAYMENT_REQUIRES_REFUND",
+            before: { status: current.status },
+            after: {
+              status: "COMPLETED",
+              provider: "TRANZAK",
+              providerTransactionId: input.transactionId,
+              duplicateOfAttemptId: priorCompletedAttempt.id,
+              duplicateOfReference: priorCompletedAttempt.reference,
+              requiresManualRefund: true,
+            },
+          },
+        });
+        return { status: input.status, reference: attempt.reference, duplicatePayment: true };
+      }
+
       const existingDonation = await tx.donation.findUnique({ where: { paymentAttemptId: attempt.id } });
       if (!existingDonation) {
         const existingDonor = attempt.donationIntent.email
@@ -92,7 +144,7 @@ export async function settleTranzakAttempt(input: {
           before: { status: current.status }, after: { status: "FAILED", provider: "TRANZAK" } },
       });
     }
-    return { status: input.status, reference: attempt.reference };
+    return { status: input.status, reference: attempt.reference, duplicatePayment: false };
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
