@@ -1,0 +1,109 @@
+import { createHmac } from "node:crypto";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  findUnique: vi.fn(),
+  settle: vi.fn(),
+}));
+
+vi.mock("@/lib/prisma", () => ({
+  prisma: { paymentAttempt: { findUnique: mocks.findUnique } },
+}));
+vi.mock("@/lib/payment-settlement", () => ({
+  settleTranzakAttempt: mocks.settle,
+}));
+
+import { POST } from "./route";
+
+const secret = "whsec_test_webhook_secret";
+const reference = "SOATY-PAY-0123456789ABCDEF0123456789ABCDEF";
+const attempt = {
+  reference,
+  provider: "TRANZAK",
+  amountMinor: 12500n,
+  currency: "HTG",
+};
+
+function signedRequest(event: "payment.success" | "payment.failed", overrides: Record<string, unknown> = {}, signatureOverride?: string) {
+  const body = JSON.stringify({
+    event,
+    data: {
+      transaction_id: "17843270387081",
+      amount: "125.00",
+      currency: "HTG",
+      status: event === "payment.success" ? "completed" : "failed",
+      reference,
+      ...overrides,
+    },
+  });
+  const signature = signatureOverride ?? createHmac("sha256", secret).update(body).digest("hex");
+  return new Request("https://soaty.test/api/webhooks/tranzak", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-tranzak-signature": signature,
+      "x-tranzak-event": event,
+    },
+    body,
+  });
+}
+
+describe("Tranzak webhook route", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env.TRANZAK_WEBHOOK_SECRET = secret;
+    mocks.findUnique.mockResolvedValue(attempt);
+    mocks.settle.mockResolvedValue({ status: "completed", reference });
+  });
+
+  it("settles only a valid signed success event matching the local attempt", async () => {
+    const response = await POST(signedRequest("payment.success"));
+    expect(response.status).toBe(200);
+    expect(mocks.settle).toHaveBeenCalledWith({
+      reference,
+      transactionId: "17843270387081",
+      eventId: "payment.success:17843270387081",
+      eventType: "payment.success",
+      status: "completed",
+    });
+  });
+
+  it("does not settle an unknown reference", async () => {
+    mocks.findUnique.mockResolvedValue(null);
+    const response = await POST(signedRequest("payment.success"));
+    expect(response.status).toBe(200);
+    expect(mocks.settle).not.toHaveBeenCalled();
+  });
+
+  it("rejects amount or currency mismatches without settlement", async () => {
+    const amountResponse = await POST(signedRequest("payment.success", { amount: "124.99" }));
+    const currencyResponse = await POST(signedRequest("payment.success", { currency: "USD" }));
+    expect(amountResponse.status).toBe(409);
+    expect(currencyResponse.status).toBe(409);
+    expect(mocks.settle).not.toHaveBeenCalled();
+  });
+
+  it("rejects a success event unless provider status is completed", async () => {
+    const response = await POST(signedRequest("payment.success", { status: "processing" }));
+    expect(response.status).toBe(409);
+    expect(mocks.settle).not.toHaveBeenCalled();
+  });
+
+  it("rejects invalid signatures and mismatched event headers", async () => {
+    const invalidSignature = await POST(signedRequest("payment.success", {}, "0".repeat(64)));
+    const mismatchedHeader = await POST(signedRequest("payment.success", {}, undefined));
+    expect(invalidSignature.status).toBe(403);
+    expect(mismatchedHeader.status).toBe(200);
+    expect(mocks.settle).toHaveBeenCalledTimes(1);
+  });
+
+  it("routes a signed failure event to the failed transition", async () => {
+    const response = await POST(signedRequest("payment.failed"));
+    expect(response.status).toBe(200);
+    expect(mocks.settle).toHaveBeenCalledWith(expect.objectContaining({
+      reference,
+      status: "failed",
+      eventType: "payment.failed",
+    }));
+  });
+});
