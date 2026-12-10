@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
-import type { UserRole } from "@prisma/client";
-import { authOptions } from "@/lib/auth";
-import { hasPermission, type Permission } from "@/lib/permissions";
+import { UserRole } from "@prisma/client";
+import { AuthorizationError, requireRole } from "@/lib/authorization";
+import type { Permission } from "@/lib/permissions";
 import AdminNavigation from "./admin-navigation";
 
 const navigation: { href: string; label: string; permission: Permission }[] = [
@@ -16,12 +15,30 @@ const navigation: { href: string; label: string; permission: Permission }[] = [
   { href: "/admin/utilisateurs", label: "Équipe", permission: "users:manage" },
 ];
 
-export default async function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id || !session.user.role) redirect("/connexion");
+const STAFF_ROLES = [
+  UserRole.ADMIN,
+  UserRole.TREASURER,
+  UserRole.COLLECTOR,
+  UserRole.PROJECT_MANAGER,
+] as const;
 
-  const role = session.user.role as UserRole;
-  const items = navigation.filter((item) => hasPermission(role, item.permission));
+export default async function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  let actor;
+  try {
+    // Re-read the active account and current role from PostgreSQL. A stale JWT
+    // must not keep a deactivated or downgraded staff member in the admin UI.
+    actor = await requireRole(STAFF_ROLES);
+  } catch (error) {
+    if (error instanceof AuthorizationError) redirect("/connexion");
+    throw error;
+  }
+
+  const items = navigation.filter((item) => {
+    // The authoritative role comes from the database-backed authorization check.
+    return actor.role === UserRole.ADMIN
+      ? true
+      : item.permission !== "users:manage" && actor.role !== UserRole.MEMBER;
+  });
 
   return (
     <div className="soaty-admin-shell">
@@ -31,7 +48,7 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
           <span>Administration</span>
         </Link>
         <div className="soaty-admin-user">
-          <span>Connecté : <strong>{session.user.name || session.user.email}</strong></span>
+          <span>Connecté : <strong>{actor.name || actor.email}</strong></span>
           <Link href="/">Voir le site</Link>
         </div>
       </header>
