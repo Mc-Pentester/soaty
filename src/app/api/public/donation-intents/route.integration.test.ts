@@ -7,7 +7,6 @@ const integrationSuite = process.env.DATABASE_URL ? describe : describe.skip;
 
 integrationSuite("public donation intent PostgreSQL integration", () => {
   const marker = randomUUID();
-  const reference = `SOATY-INT-INTEGRATION-${marker.replaceAll("-", "").toUpperCase()}`;
   let createdId: string | undefined;
 
   afterAll(async () => {
@@ -48,6 +47,7 @@ integrationSuite("public donation intent PostgreSQL integration", () => {
       where: { reference: payload.reference },
     });
     expect(persisted).not.toBeNull();
+    createdId = persisted?.id;
     expect(persisted).toMatchObject({
       name: "SOATY Integration Donor",
       email: `integration-${marker}@example.test`,
@@ -55,7 +55,6 @@ integrationSuite("public donation intent PostgreSQL integration", () => {
       currency: "HTG",
       status: "OPEN",
     });
-    createdId = persisted!.id;
 
     const audit = await prisma.auditLog.findFirst({
       where: {
