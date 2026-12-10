@@ -11,7 +11,7 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MAX_ATTEMPTS = 30;
+const MAX_ATTEMPTS = 10;
 const ALLOWED_WINDOWS = [7, 30, 90] as const;
 
 type ResultRow = {
@@ -157,10 +157,10 @@ export async function GET(request: Request) {
     });
 
     const rows: ResultRow[] = [];
-    // Keep provider traffic bounded: at most three requests at a time and 30
+    // Keep provider traffic bounded: at most five requests at a time and 10
     // attempts per refresh. A larger reconciliation can be run in another window.
-    for (let index = 0; index < attempts.length; index += 3) {
-      const batch = attempts.slice(index, index + 3);
+    for (let index = 0; index < attempts.length; index += 5) {
+      const batch = attempts.slice(index, index + 5);
       rows.push(...await Promise.all(batch.map(inspectAttempt)));
     }
 
