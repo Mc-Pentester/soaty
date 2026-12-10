@@ -1,0 +1,139 @@
+/* SOATY application-wide design system.
+   Deliberately excludes .soaty-home: the approved public homepage is a protected visual reference. */
+main:not(.soaty-home) {
+  --ui-ink: #12345a;
+  --ui-muted: #60758a;
+  --ui-primary: #1764a4;
+  --ui-primary-dark: #124b7d;
+  --ui-accent: #f39200;
+  --ui-green: #159b62;
+  --ui-paper: #f4f8fc;
+  --ui-surface: #ffffff;
+  --ui-line: #dce6ef;
+  --ui-soft: #eaf3fb;
+  color: var(--ui-ink);
+  font-family: "DM Sans", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  text-rendering: optimizeLegibility;
+}
+main:not(.soaty-home) :where(*, *::before, *::after) { box-sizing: border-box; }
+main:not(.soaty-home) :where(h1,h2,h3,h4) {
+  color: var(--ui-ink);
+  font-family: Manrope, "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -.035em;
+  line-height: 1.2;
+}
+main:not(.soaty-home) h1 { font-size: clamp(1.9rem, 4vw, 2.65rem); font-weight: 800; }
+main:not(.soaty-home) h2 { font-size: clamp(1.25rem, 2.4vw, 1.65rem); font-weight: 750; }
+main:not(.soaty-home) p { line-height: 1.7; }
+main:not(.soaty-home) a { text-underline-offset: 3px; }
+main:not(.soaty-home) a:focus-visible,
+main:not(.soaty-home) button:focus-visible,
+main:not(.soaty-home) input:focus-visible,
+main:not(.soaty-home) select:focus-visible,
+main:not(.soaty-home) textarea:focus-visible {
+  outline: 3px solid #f5b84e;
+  outline-offset: 3px;
+}
+main:not(.soaty-home) > section {
+  border-color: var(--ui-line);
+  border-radius: 18px;
+}
+main:not(.soaty-home) > section[style*="background: white"],
+main:not(.soaty-home) > section[style*="background: #fff"],
+main:not(.soaty-home) > section[style*="background: rgb(255"] {
+  box-shadow: 0 14px 38px rgba(20, 55, 86, .07);
+}
+main:not(.soaty-home) :where(input,select,textarea) {
+  max-width: 100%;
+  min-height: 46px;
+  padding: 11px 13px;
+  border: 1px solid #cbd9e6;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ui-ink);
+  font: inherit;
+  font-size: 14px;
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+main:not(.soaty-home) :where(input,select,textarea):hover { border-color: #91abc2; }
+main:not(.soaty-home) :where(input,select,textarea):focus {
+  border-color: var(--ui-primary);
+  outline: 0;
+  box-shadow: 0 0 0 4px rgba(23, 100, 164, .12);
+}
+main:not(.soaty-home) :where(input,select,textarea):disabled { background: #edf2f6; color: #718397; cursor: not-allowed; }
+main:not(.soaty-home) :where(label) { color: #344f69; font-size: 13px; font-weight: 700; }
+main:not(.soaty-home) :where(button) {
+  min-height: 44px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+}
+main:not(.soaty-home) button:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(18, 52, 90, .13); }
+main:not(.soaty-home) button:disabled { cursor: not-allowed; opacity: .62; }
+main:not(.soaty-home) :where(table) { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+main:not(.soaty-home) :where(th) {
+  padding: 13px 15px;
+  background: #edf4fa;
+  color: #34536f;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+main:not(.soaty-home) :where(td) { padding: 14px 15px; border-bottom: 1px solid #e8eef4; color: #304b64; vertical-align: middle; }
+main:not(.soaty-home) :where(tbody tr:hover) { background: #f7fafd; }
+main:not(.soaty-home) :where(form) { min-width: 0; }
+main:not(.soaty-home) :where([role="alert"]) {
+  padding: 11px 13px;
+  border: 1px solid #f2c7c4;
+  border-radius: 10px;
+  background: #fff4f2;
+  color: #a12b2b;
+}
+main:not(.soaty-home) :where([role="status"]) { overflow-wrap: anywhere; }
+main:not(.soaty-home) :where(.donation-page) { background: var(--ui-paper); }
+main:not(.soaty-home) :where(.donation-header) { border-color: var(--ui-line); }
+main:not(.soaty-home) :where(.donation-header a) { color: var(--ui-primary); }
+main:not(.soaty-home) :where(.donation-panel) {
+  border: 1px solid var(--ui-line);
+  border-radius: 20px;
+  box-shadow: 0 22px 60px rgba(20, 55, 86, .09);
+}
+main:not(.soaty-home) :where(.donation-form button,.donation-success button) {
+  min-height: 50px;
+  border-radius: 12px;
+  background: var(--ui-primary);
+}
+main:not(.soaty-home) :where(.donation-form button:hover,.donation-success button:hover) { background: var(--ui-primary-dark); }
+main:not(.soaty-home) :where(.donation-success) { border: 1px solid #c9e7d6; background: #f0faf4; }
+main:not(.soaty-home) :where(.detail-top,.detail-footer) { color: var(--ui-ink); }
+main:not(.soaty-home) :where(.detail-back,.detail-footer a) { color: var(--ui-primary); font-weight: 750; }
+main:not(.soaty-home) :where(.detail-progress,.detail-bottom) {
+  border-color: var(--ui-line);
+}
+main:not(.soaty-home) :where(.progress-track) { overflow: hidden; border-radius: 999px; background: #e5edf4; }
+main:not(.soaty-home) :where(.progress-track > span) { border-radius: inherit; background: linear-gradient(90deg, #159b62, #54b47b); }
+main:not(.soaty-home) :where(.detail-page) { background: var(--ui-paper); }
+main:not(.soaty-home) :where(.detail-art,.detail-progress,.detail-bottom) { border-radius: 18px; }
+main:not(.soaty-home) :where(.detail-copy p,.detail-note) { color: var(--ui-muted); }
+main:not(.soaty-home) :where(.brand-logo) { background-color: transparent; }
+@media (max-width: 760px) {
+  main:not(.soaty-home) { overflow-wrap: anywhere; }
+  main:not(.soaty-home) > section { border-radius: 14px; }
+  main:not(.soaty-home) :where(table) { display: block; overflow-x: auto; white-space: nowrap; }
+  main:not(.soaty-home) :where(th,td) { padding: 11px 12px; }
+  main:not(.soaty-home) :where(form) { gap: 13px; }
+  main:not(.soaty-home) :where(input,select,textarea) { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  main:not(.soaty-home) *, main:not(.soaty-home) *::before, main:not(.soaty-home) *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
