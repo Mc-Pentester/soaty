@@ -28,6 +28,7 @@ Configurer dans l'environnement serveur SOATY :
 - `NEXTAUTH_SECRET` : secret aléatoire d'au moins 32 caractères (également utilisé pour hacher les clés IP du rate limiting).
 - `RATE_LIMIT_HASH_SECRET` : facultatif, secret aléatoire dédié d'au moins 32 caractères.
 - `PAYMENT_RECONCILIATION_SECRET` : secret aléatoire d'au moins 32 caractères pour le scheduler.
+- `PAYMENT_EMAIL_OUTBOX_SECRET` : secret aléatoire d'au moins 32 caractères pour le worker des reçus.
 
 Configurer dans Tranzak, Developer → Websites :
 
