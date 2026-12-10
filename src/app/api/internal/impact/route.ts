@@ -26,13 +26,13 @@ export async function POST(request:Request){
   const v=z.object({programId:z.string().min(1).max(64),indicator:z.string().trim().min(3).max(120),
    baselineValue:z.string().regex(/^-?\d{1,10}(?:\.\d{1,3})?$/).optional().or(z.literal("")),
    currentValue:z.string().regex(/^-?\d{1,10}(?:\.\d{1,3})?$/),unit:z.string().trim().min(1).max(40),
-   notes:z.string().trim().max(500).optional(),assessedAt:z.string().datetime().optional()}).parse(await parseJsonBody(request));
+   assessedAt:z.string().datetime().optional()}).parse(await parseJsonBody(request));
   const program=await prisma.humanitarianProgram.findUnique({where:{id:v.programId}});
   if(!program||!["ACTIVE","COMPLETED"].includes(program.status))return NextResponse.json({error:"PROGRAM_UNAVAILABLE"},{status:409});
   const row=await prisma.$transaction(async tx=>{
    const assessment=await tx.impactAssessment.create({data:{reference:ref(),programId:v.programId,indicator:v.indicator,
     baselineValue:v.baselineValue?new Prisma.Decimal(v.baselineValue):null,currentValue:new Prisma.Decimal(v.currentValue),
-    unit:v.unit,notes:v.notes||null,assessedAt:v.assessedAt?new Date(v.assessedAt):new Date(),recordedById:actor.id}});
+    unit:v.unit,assessedAt:v.assessedAt?new Date(v.assessedAt):new Date(),recordedById:actor.id}});
    await tx.auditLog.create({data:{action:"CREATE",entityType:"ImpactAssessment",entityId:assessment.id,actorId:actor.id,
     after:{reference:assessment.reference,programId:assessment.programId,indicator:assessment.indicator,
      baselineValue:v.baselineValue||null,currentValue:v.currentValue,unit:assessment.unit}}});
