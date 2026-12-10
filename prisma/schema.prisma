@@ -484,7 +484,6 @@ model ImpactAssessment {
   currentValue Decimal @db.Decimal(14, 3)
   unit String
   assessedAt DateTime @default(now())
-  notes String?
   recordedById String?
   createdAt DateTime @default(now())
   @@index([programId, assessedAt])
