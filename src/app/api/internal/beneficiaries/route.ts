@@ -74,17 +74,36 @@ export async function POST(request:Request) {
 export async function PATCH(request:Request) {
   try {
     const actor=await requirePermission("beneficiaries:manage");
-    const input=z.object({id:z.string().min(1).max(64),active:z.boolean()}).parse(await parseJsonBody(request));
+    const input=z.union([
+      z.object({id:z.string().min(1).max(64),active:z.boolean()}),
+      z.object({beneficiaryId:z.string().min(1).max(64),active:z.boolean()})
+    ]).parse(await parseJsonBody(request));
+    if("beneficiaryId" in input){
+      const beneficiary=await prisma.$transaction(async tx=>{
+        const before=await tx.beneficiary.findUnique({where:{id:input.beneficiaryId},include:{family:true}});
+        if(!before)return null;
+        if(input.active&&!before.family.active)throw new Error("FAMILY_INACTIVE");
+        const after=await tx.beneficiary.update({where:{id:input.beneficiaryId},data:{active:input.active}});
+        await tx.auditLog.create({data:{action:"UPDATE",entityType:"Beneficiary",entityId:after.id,actorId:actor.id,
+          before:{active:before.active},after:{active:after.active,familyId:before.familyId}}});
+        return after;
+      });
+      if(!beneficiary)return NextResponse.json({error:"BENEFICIARY_NOT_FOUND"},{status:404});
+      return NextResponse.json({beneficiary});
+    }
     const family=await prisma.$transaction(async tx=>{
       const before=await tx.beneficiaryFamily.findUnique({where:{id:input.id}});
-      if(!before) return null;
+      if(!before)return null;
       const after=await tx.beneficiaryFamily.update({where:{id:input.id},data:{active:input.active}});
-      if(!input.active) await tx.beneficiary.updateMany({where:{familyId:input.id},data:{active:false}});
+      if(!input.active)await tx.beneficiary.updateMany({where:{familyId:input.id},data:{active:false}});
       await tx.auditLog.create({data:{action:"UPDATE",entityType:"BeneficiaryFamily",entityId:after.id,actorId:actor.id,
         before:{active:before.active},after:{active:after.active,childrenDeactivated:!input.active}}});
       return after;
     });
-    if(!family) return NextResponse.json({error:"FAMILY_NOT_FOUND"},{status:404});
+    if(!family)return NextResponse.json({error:"FAMILY_NOT_FOUND"},{status:404});
     return NextResponse.json({family});
-  } catch(error){return fail(error);}
+  }catch(error){
+    if(error instanceof Error&&error.message==="FAMILY_INACTIVE")return NextResponse.json({error:"FAMILY_INACTIVE"},{status:409});
+    return fail(error);
+  }
 }
