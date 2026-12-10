@@ -82,6 +82,43 @@ enum EmailOutboxStatus {
   FAILED
 }
 
+
+enum BeneficiaryAgeBand {
+  UNDER_5
+  AGE_5_9
+  AGE_10_14
+  AGE_15_17
+}
+
+enum HumanitarianProgramType {
+  EDUCATION
+  FOOD
+  HEALTH
+  GENERAL
+}
+
+enum HumanitarianProgramStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+  ARCHIVED
+}
+
+enum ProgramEnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  WITHDRAWN
+}
+
+enum AssistanceType {
+  SCHOOL_KIT
+  FOOD_PACKAGE
+  HEALTH_SUPPORT
+  CASH_ASSISTANCE
+  OTHER
+}
+
 enum RecurringFrequency {
   MONTHLY
   QUARTERLY
@@ -346,4 +383,109 @@ model EmailOutbox {
   updatedAt DateTime @updatedAt
   @@index([status, nextAttemptAt])
   @@index([status, lockedUntil])
+}
+
+
+model BeneficiaryFamily {
+  id String @id @default(cuid())
+  reference String @unique
+  guardianName String
+  guardianPhone String
+  locality String
+  householdSize Int?
+  consentAt DateTime
+  active Boolean @default(true)
+  beneficiaries Beneficiary[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([guardianName])
+  @@index([guardianPhone])
+  @@index([locality])
+  @@index([active, createdAt])
+}
+
+model Beneficiary {
+  id String @id @default(cuid())
+  reference String @unique
+  familyId String
+  family BeneficiaryFamily @relation(fields: [familyId], references: [id], onDelete: Restrict)
+  ageBand BeneficiaryAgeBand
+  gender String?
+  active Boolean @default(true)
+  enrollments ProgramEnrollment[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([familyId, active])
+  @@index([ageBand, active])
+}
+
+model HumanitarianProgram {
+  id String @id @default(cuid())
+  reference String @unique
+  title String
+  type HumanitarianProgramType
+  description String
+  locality String
+  status HumanitarianProgramStatus @default(DRAFT)
+  startsAt DateTime?
+  endsAt DateTime?
+  enrollments ProgramEnrollment[]
+  distributions AssistanceDistribution[]
+  assessments ImpactAssessment[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status, type])
+  @@index([locality])
+}
+
+model ProgramEnrollment {
+  id String @id @default(cuid())
+  reference String @unique
+  programId String
+  program HumanitarianProgram @relation(fields: [programId], references: [id], onDelete: Restrict)
+  beneficiaryId String
+  beneficiary Beneficiary @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict)
+  status ProgramEnrollmentStatus @default(ACTIVE)
+  enrolledAt DateTime @default(now())
+  completedAt DateTime?
+  distributions AssistanceDistribution[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([programId, beneficiaryId])
+  @@index([programId, status])
+  @@index([beneficiaryId, status])
+}
+
+model AssistanceDistribution {
+  id String @id @default(cuid())
+  reference String @unique
+  enrollmentId String
+  enrollment ProgramEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  programId String
+  program HumanitarianProgram @relation(fields: [programId], references: [id], onDelete: Restrict)
+  type AssistanceType
+  description String
+  quantity Decimal @db.Decimal(12, 3)
+  unit String
+  distributedAt DateTime @default(now())
+  recordedById String?
+  createdAt DateTime @default(now())
+  @@index([programId, distributedAt])
+  @@index([enrollmentId, distributedAt])
+}
+
+model ImpactAssessment {
+  id String @id @default(cuid())
+  reference String @unique
+  programId String
+  program HumanitarianProgram @relation(fields: [programId], references: [id], onDelete: Restrict)
+  indicator String
+  baselineValue Decimal? @db.Decimal(14, 3)
+  currentValue Decimal @db.Decimal(14, 3)
+  unit String
+  assessedAt DateTime @default(now())
+  notes String?
+  recordedById String?
+  createdAt DateTime @default(now())
+  @@index([programId, assessedAt])
 }
