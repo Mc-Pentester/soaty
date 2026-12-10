@@ -1,0 +1,80 @@
+import { Currency, Prisma } from "@prisma/client";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { AuthorizationError, requirePermission } from "@/lib/authorization";
+import { InvalidJsonBodyError, parseJsonBody } from "@/lib/request-json";
+import { parseReportDateRange } from "@/lib/report-date-range";
+import { prisma } from "@/lib/prisma";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+const PAGE_SIZE = 25;
+const amount = z.string().regex(/^\d{1,12}(?:\.\d{1,2})?$/).transform((value) => {
+  const [whole, fraction = ""] = value.split(".");
+  return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
+}).refine((value) => value > 0n, "AMOUNT_MUST_BE_POSITIVE");
+const schema = z.object({
+  description: z.string().trim().min(3).max(240),
+  amount,
+  currency: z.nativeEnum(Currency),
+  category: z.string().trim().min(2).max(60),
+  incurredAt: z.string().datetime({ offset: true }),
+  documentUrl: z.string().url().max(2048).refine((value) => value.startsWith("https://"), "HTTPS_REQUIRED").nullable().optional(),
+  reason: z.string().trim().min(3).max(500),
+});
+function fail(error: unknown) {
+  if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message === "UNAUTHENTICATED" ? 401 : 403 });
+  if (error instanceof InvalidJsonBodyError) return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
+  if (error instanceof z.ZodError) return NextResponse.json({ error: "VALIDATION_ERROR", details: error.flatten() }, { status: 400 });
+  return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
+}
+const serialize = (expense: { id: string; description: string; amountMinor: bigint; currency: Currency; category: string; documentUrl: string | null; incurredAt: Date; createdAt: Date }) => ({ ...expense, amountMinor: expense.amountMinor.toString() });
+
+export async function GET(request: Request) {
+  try {
+    await requirePermission("expenses:read");
+    const params = new URL(request.url).searchParams;
+    const pageValue = Number(params.get("page") ?? "1");
+    const currencyValue = params.get("currency");
+    const category = (params.get("category") ?? "").trim().slice(0, 60);
+    const query = (params.get("q") ?? "").trim().slice(0, 100);
+    if (!Number.isSafeInteger(pageValue) || pageValue < 1) return NextResponse.json({ error: "INVALID_PAGE" }, { status: 400 });
+    if (currencyValue && !Object.values(Currency).includes(currencyValue as Currency)) return NextResponse.json({ error: "INVALID_CURRENCY" }, { status: 400 });
+    const { from, to } = parseReportDateRange(params.get("from"), params.get("to"));
+    const where: Prisma.ExpenseWhereInput = {
+      ...(currencyValue ? { currency: currencyValue as Currency } : {}),
+      ...(category ? { category } : {}),
+      ...(from || to ? { incurredAt: { gte: from ?? undefined, lt: to ?? undefined } } : {}),
+      ...(query ? { description: { contains: query, mode: "insensitive" } } : {}),
+    };
+    const total = await prisma.expense.count({ where });
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const page = Math.min(pageValue, totalPages);
+    const rows = await prisma.expense.findMany({ where, orderBy: [{ incurredAt: "desc" }, { id: "asc" }], skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE });
+    return NextResponse.json({ expenses: rows.map(serialize), page, pageSize: PAGE_SIZE, total, totalPages }, { headers: { "Cache-Control": "private, no-store" } });
+  } catch (error) {
+    if (error instanceof Error && error.message === "INVALID_DATE") return NextResponse.json({ error: "INVALID_DATE" }, { status: 400 });
+    if (error instanceof Error && error.message === "INVALID_DATE_RANGE") return NextResponse.json({ error: "INVALID_DATE_RANGE" }, { status: 400 });
+    return fail(error);
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const actor = await requirePermission("expenses:create");
+    const input = schema.parse(await parseJsonBody(request));
+    const expense = await prisma.$transaction(async (tx) => {
+      const created = await tx.expense.create({
+        data: { description: input.description, amountMinor: input.amount, currency: input.currency, category: input.category, incurredAt: new Date(input.incurredAt), documentUrl: input.documentUrl ?? null },
+      });
+      await tx.auditLog.create({
+        data: {
+          action: "CREATE", entityType: "Expense", entityId: created.id, expenseId: created.id, actorId: actor.id, reason: input.reason,
+          after: { description: created.description, amountMinor: created.amountMinor.toString(), currency: created.currency, category: created.category, incurredAt: created.incurredAt.toISOString(), hasDocument: Boolean(created.documentUrl) },
+        },
+      });
+      return created;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    return NextResponse.json({ expense: serialize(expense) }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
+  } catch (error) { return fail(error); }
+}

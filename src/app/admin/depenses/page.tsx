@@ -1,0 +1,77 @@
+"use client";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+
+type Expense = { id: string; description: string; amountMinor: string; currency: "HTG" | "USD"; category: string; documentUrl: string | null; incurredAt: string; createdAt: string };
+type Payload = { expenses: Expense[]; page: number; total: number; totalPages: number };
+const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
+const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
+const categories = ["Transport", "Alimentation", "Éducation", "Santé", "Fournitures", "Logistique", "Communication", "Administration", "Autre"];
+
+export default function ExpensesPage() {
+  const [rows, setRows] = useState<Expense[]>([]);
+  const [page, setPage] = useState(1); const [total, setTotal] = useState(0); const [totalPages, setTotalPages] = useState(1);
+  const [description, setDescription] = useState(""); const [amount, setAmount] = useState(""); const [currency, setCurrency] = useState<"HTG" | "USD">("HTG");
+  const [category, setCategory] = useState("Transport"); const [incurredAt, setIncurredAt] = useState(new Date().toISOString().slice(0, 10));
+  const [documentUrl, setDocumentUrl] = useState(""); const [reason, setReason] = useState("");
+  const [search, setSearch] = useState(""); const [searchInput, setSearchInput] = useState(""); const [currencyFilter, setCurrencyFilter] = useState("");
+  const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [message, setMessage] = useState("");
+
+  const load = useCallback(async (target: number) => {
+    const params = new URLSearchParams({ page: String(target) });
+    if (search) params.set("q", search); if (currencyFilter) params.set("currency", currencyFilter);
+    const response = await fetch("/api/internal/expenses?" + params.toString(), { cache: "no-store" });
+    const data = await response.json() as Payload & { error?: string };
+    if (!response.ok) throw new Error(data.error ?? "Chargement du registre impossible.");
+    setRows(data.expenses); setPage(data.page); setTotal(data.total); setTotalPages(data.totalPages);
+  }, [search, currencyFilter]);
+  useEffect(() => { let active = true; void load(page).catch(e => { if (active) setError(e instanceof Error ? e.message : "Erreur réseau."); }); return () => { active = false; }; }, [load, page]);
+
+  async function create(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(""); setMessage("");
+    try {
+      const response = await fetch("/api/internal/expenses", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        description, amount, currency, category, incurredAt: new Date(incurredAt + "T12:00:00-05:00").toISOString(),
+        documentUrl: documentUrl.trim() || null, reason,
+      }) });
+      const data = await response.json() as { expense?: Expense; error?: string };
+      if (!response.ok) throw new Error(data.error === "VALIDATION_ERROR" ? "Vérifiez les champs obligatoires et le montant." : data.error ?? "Enregistrement impossible.");
+      setMessage("Dépense enregistrée et inscrite au journal d’audit."); setDescription(""); setAmount(""); setDocumentUrl(""); setReason(""); setPage(1); await load(1);
+    } catch (e) { setError(e instanceof Error ? e.message : "Erreur réseau."); } finally { setBusy(false); }
+  }
+
+  return <main style={{ maxWidth: 1120, margin: "0 auto", padding: "32px 24px 72px" }}>
+    <a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>← Espace administration</a>
+    <header style={{ marginTop: 12 }}><h1 style={{ fontSize: 34, margin: "8px 0" }}>Registre des dépenses</h1><p style={{ color: "var(--muted)" }}>Chaque dépense est conservée dans sa devise d’origine et accompagnée d’un motif. Les écritures ne peuvent pas être supprimées depuis ce registre.</p></header>
+    {message && <p role="status" style={{ padding: 12, background: "#edf7ef", borderRadius: 8 }}>{message}</p>}
+    {error && <p role="alert" style={{ padding: 12, background: "#fff0ef", color: "#9f251d", borderRadius: 8 }}>{error}</p>}
+    <section style={{ marginTop: 22, padding: 22, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
+      <h2 style={{ marginTop: 0 }}>Enregistrer une dépense</h2>
+      <form onSubmit={create} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
+        <label style={{ display: "grid", gap: 6 }}>Description<input required minLength={3} maxLength={240} value={description} onChange={e => setDescription(e.target.value)} style={field} /></label>
+        <label style={{ display: "grid", gap: 6 }}>Montant<input required type="number" min="0.01" max="999999999999.99" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} style={field} /></label>
+        <label style={{ display: "grid", gap: 6 }}>Devise<select value={currency} onChange={e => setCurrency(e.target.value as "HTG" | "USD")} style={field}><option value="HTG">HTG — Gourde</option><option value="USD">USD — Dollar US</option></select></label>
+        <label style={{ display: "grid", gap: 6 }}>Catégorie<select value={category} onChange={e => setCategory(e.target.value)} style={field}>{categories.map(x => <option key={x}>{x}</option>)}</select></label>
+        <label style={{ display: "grid", gap: 6 }}>Date de la dépense<input required type="date" value={incurredAt} onChange={e => setIncurredAt(e.target.value)} style={field} /></label>
+        <label style={{ display: "grid", gap: 6 }}>Justificatif (lien HTTPS facultatif)<input type="url" placeholder="https://…" value={documentUrl} onChange={e => setDocumentUrl(e.target.value)} style={field} /></label>
+        <label style={{ display: "grid", gap: 6, gridColumn: "1 / -1" }}>Motif / référence de validation<textarea required minLength={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} style={{ ...field, minHeight: 76 }} /></label>
+        <div><button disabled={busy} type="submit" style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "Enregistrement…" : "Enregistrer la dépense"}</button></div>
+      </form>
+      <p style={{ color: "var(--muted)", fontSize: 12 }}>Les montants sont stockés en unités mineures. HTG et USD ne sont jamais additionnés entre eux. Le justificatif est référencé par URL HTTPS; le dépôt sécurisé de fichiers sera traité dans une étape dédiée.</p>
+    </section>
+    <section style={{ marginTop: 28 }}>
+      <h2>Historique ({total})</h2>
+      <form onSubmit={e => { e.preventDefault(); setPage(1); setSearch(searchInput.trim()); }} style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
+        <input aria-label="Rechercher une dépense" placeholder="Rechercher une description" value={searchInput} onChange={e => setSearchInput(e.target.value)} style={field} />
+        <select aria-label="Filtrer par devise" value={currencyFilter} onChange={e => { setCurrencyFilter(e.target.value); setPage(1); }} style={field}><option value="">Toutes les devises</option><option value="HTG">HTG</option><option value="USD">USD</option></select>
+        <button type="submit" style={field}>Rechercher</button>
+      </form>
+      <div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{["Date", "Description", "Catégorie", "Montant", "Justificatif"].map(x => <th key={x} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}</tr></thead><tbody>
+          {rows.map(row => <tr key={row.id}><td style={{ padding: 12 }}>{new Date(row.incurredAt).toLocaleDateString("fr-HT")}</td><td style={{ padding: 12 }}>{row.description}</td><td style={{ padding: 12 }}>{row.category}</td><td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(row.amountMinor, row.currency)}</td><td style={{ padding: 12 }}>{row.documentUrl ? <a href={row.documentUrl} target="_blank" rel="noreferrer">Consulter</a> : "—"}</td></tr>)}
+          {rows.length === 0 && <tr><td colSpan={5} style={{ padding: 18 }}>Aucune dépense enregistrée.</td></tr>}
+        </tbody></table>
+      </div>
+      <div style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "end", marginTop: 12 }}><button disabled={page <= 1} onClick={() => setPage(x => x - 1)} style={field}>Précédent</button><span>Page {page} / {totalPages}</span><button disabled={page >= totalPages} onClick={() => setPage(x => x + 1)} style={field}>Suivant</button></div>
+    </section>
+  </main>;
+}
