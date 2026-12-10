@@ -38,7 +38,15 @@ export default function DonationForm({ campaigns, initialCampaignId, lang }: Pro
         body: JSON.stringify({ name, email, phone, amount, currency, campaignId, message, website }),
       });
       const data = await response.json();
-      if (!response.ok) {\n        const message = data.error === "RATE_LIMITED" ? t.rateLimited\n          : data.error === "RATE_LIMIT_UNAVAILABLE" ? t.error\n          : data.error === "VALIDATION_ERROR" ? t.invalid\n          : data.error === "CAMPAIGN_UNAVAILABLE" ? t.campaignUnavailable\n          : data.error === "REQUEST_CONFLICT" ? t.conflict : t.error;\n        setError(message);\n        return;\n      }
+      if (!response.ok) {
+        const message = data.error === "RATE_LIMITED" ? t.rateLimited
+          : data.error === "RATE_LIMIT_UNAVAILABLE" ? t.error
+          : data.error === "VALIDATION_ERROR" ? t.invalid
+          : data.error === "CAMPAIGN_UNAVAILABLE" ? t.campaignUnavailable
+          : data.error === "REQUEST_CONFLICT" ? t.conflict : t.error;
+        setError(message);
+        return;
+      }
       setReference(data.reference ?? "");
       setAmount(""); setMessage("");
     } catch {
