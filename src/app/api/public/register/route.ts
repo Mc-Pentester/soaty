@@ -16,7 +16,7 @@ const registrationSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    let rateLimit;
+    let rateLimit: { allowed: boolean; retryAfterSeconds: number };
     try {
       rateLimit = await enforceRateLimit(request, "public-registration", 5, 60 * 60 * 1000);
     } catch {
