@@ -29,7 +29,7 @@ export async function GET() {
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       take: 100,
       include: {
-        submittedBy: { select: { id: true, name: true, email: true } },
+        submittedBy: { select: { id: true, name: true } },
         expense: {
           select: {
             id: true, description: true, amountMinor: true, currency: true,
