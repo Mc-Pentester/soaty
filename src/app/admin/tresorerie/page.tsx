@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Adjustment = { id: string; direction: "INCREASE" | "DECREASE"; amountMinor: string; occurredAt: string; reason: string; reference: string | null };
+type Transfer = { id: string; fromAccount: { id: string; name: string; currency: "HTG" | "USD" }; toAccount: { id: string; name: string; currency: "HTG" | "USD" }; amountMinor: string; occurredAt: string; reason: string; reference: string | null };
 type Account = { id: string; name: string; type: "CASH" | "BANK" | "MOBILE_MONEY"; currency: "HTG" | "USD"; openingBalanceMinor: string; balanceMinor: string; active: boolean; recentAdjustments: Adjustment[] };
 const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
 const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
@@ -10,12 +11,22 @@ const errorText: Record<string, string> = {
   VALIDATION_ERROR: "Vérifiez les champs et le montant saisi.",
   TREASURY_ACCOUNT_INACTIVE: "Ce compte est inactif.",
   TREASURY_ACCOUNT_NOT_FOUND: "Ce compte n’existe plus.",
+  TREASURY_CURRENCY_MISMATCH: "Les deux comptes doivent utiliser la même devise.",
+  TRANSFER_ACCOUNTS_MUST_DIFFER: "Choisissez deux comptes différents.",
+  TREASURY_CONCURRENT_UPDATE: "Le solde a changé. Rechargez puis réessayez.",
   INSUFFICIENT_TREASURY_BALANCE: "Le solde disponible est insuffisant pour cette sortie.",
   FORBIDDEN: "Votre rôle ne permet pas cette opération.",
 };
 
 export default function TreasuryPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [transfers, setTransfers] = useState<Transfer[]>([]);
+  const [fromAccountId, setFromAccountId] = useState("");
+  const [toAccountId, setToAccountId] = useState("");
+  const [transferAmount, setTransferAmount] = useState("");
+  const [transferDate, setTransferDate] = useState(new Date().toISOString().slice(0, 10));
+  const [transferReason, setTransferReason] = useState("");
+  const [transferReference, setTransferReference] = useState("");
   const [name, setName] = useState("");
   const [type, setType] = useState<Account["type"]>("CASH");
   const [currency, setCurrency] = useState<"HTG" | "USD">("HTG");
@@ -36,6 +47,10 @@ export default function TreasuryPage() {
     const data = await response.json() as { accounts?: Account[]; error?: string };
     if (!response.ok) throw new Error(errorText[data.error ?? ""] ?? data.error ?? "Chargement impossible.");
     setAccounts(data.accounts ?? []);
+    const transferResponse = await fetch("/api/internal/treasury/transfers", { cache: "no-store" });
+    const transferData = await transferResponse.json() as { transfers?: Transfer[]; error?: string };
+    if (!transferResponse.ok) throw new Error(errorText[transferData.error ?? ""] ?? transferData.error ?? "Chargement des transferts impossible.");
+    setTransfers(transferData.transfers ?? []);
   }, []);
   useEffect(() => { void load().catch(e => setError(e instanceof Error ? e.message : "Erreur réseau.")); }, [load]);
 
@@ -50,6 +65,26 @@ export default function TreasuryPage() {
       if (!response.ok) throw new Error(errorText[data.error ?? ""] ?? data.error ?? "Création impossible.");
       setName(""); setOpeningBalance("0"); setCreateReason("");
       setMessage("Compte créé et événement inscrit au journal d’audit."); await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Erreur réseau."); }
+    finally { setBusy(false); }
+  }
+
+  async function createTransfer(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(""); setMessage("");
+    try {
+      const response = await fetch("/api/internal/treasury/transfers", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fromAccountId, toAccountId, amount: transferAmount,
+          occurredAt: new Date(transferDate + "T12:00:00.000Z").toISOString(),
+          reason: transferReason, reference: transferReference || undefined,
+        }),
+      });
+      const data = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(errorText[data.error ?? ""] ?? data.error ?? "Transfert impossible.");
+      setTransferAmount(""); setTransferReason(""); setTransferReference("");
+      setMessage("Transfert enregistré : débit et crédit inscrits dans un seul mouvement audité.");
+      await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Erreur réseau."); }
     finally { setBusy(false); }
   }
@@ -87,6 +122,27 @@ export default function TreasuryPage() {
         <label style={{ display: "grid", gap: 6, gridColumn: "1 / -1" }}>Motif / référence de l’ouverture<textarea required minLength={3} maxLength={500} value={createReason} onChange={e => setCreateReason(e.target.value)} style={{ ...field, minHeight: 68 }} /></label>
         <div><button disabled={busy} type="submit" style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "Enregistrement…" : "Créer le compte"}</button></div>
       </form>
+    </section>
+    <section style={{ marginTop: 22, padding: 22, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
+      <h2 style={{ marginTop: 0 }}>Transférer entre deux comptes</h2>
+      <p style={{ color: "var(--muted)", fontSize: 13 }}>Les transferts sont autorisés uniquement entre comptes actifs de même devise. Le solde source est contrôlé avant validation.</p>
+      <form onSubmit={createTransfer} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
+        <label style={{ display: "grid", gap: 6 }}>Compte source<select required value={fromAccountId} onChange={e => setFromAccountId(e.target.value)} style={field}><option value="">Choisir…</option>{accounts.filter(a => a.active).map(a => <option key={a.id} value={a.id}>{a.name} — {a.currency} ({money(a.balanceMinor, a.currency)})</option>)}</select></label>
+        <label style={{ display: "grid", gap: 6 }}>Compte destinataire<select required value={toAccountId} onChange={e => setToAccountId(e.target.value)} style={field}><option value="">Choisir…</option>{accounts.filter(a => a.active && a.id !== fromAccountId && (!fromAccountId || a.currency === accounts.find(x => x.id === fromAccountId)?.currency)).map(a => <option key={a.id} value={a.id}>{a.name} — {a.currency}</option>)}</select></label>
+        <label style={{ display: "grid", gap: 6 }}>Montant<input required type="number" min="0.01" max="999999999999.99" step="0.01" value={transferAmount} onChange={e => setTransferAmount(e.target.value)} style={field} /></label>
+        <label style={{ display: "grid", gap: 6 }}>Date du transfert<input required type="date" value={transferDate} onChange={e => setTransferDate(e.target.value)} style={field} /></label>
+        <label style={{ display: "grid", gap: 6, gridColumn: "1 / -1" }}>Motif obligatoire<textarea required minLength={3} maxLength={500} value={transferReason} onChange={e => setTransferReason(e.target.value)} style={{ ...field, minHeight: 64 }} /></label>
+        <label style={{ display: "grid", gap: 6 }}>Référence (facultative)<input maxLength={100} value={transferReference} onChange={e => setTransferReference(e.target.value)} style={field} /></label>
+        <div style={{ alignSelf: "end" }}><button disabled={busy || !fromAccountId || !toAccountId || fromAccountId === toAccountId} type="submit" style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "Enregistrement…" : "Enregistrer le transfert"}</button></div>
+      </form>
+    </section>
+    <section style={{ marginTop: 22, padding: 22, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
+      <h2 style={{ marginTop: 0 }}>Historique des transferts</h2>
+      {transfers.length === 0 ? <p style={{ color: "var(--muted)" }}>Aucun transfert enregistré.</p> :
+        <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{["Date", "Compte source", "Compte destinataire", "Montant", "Motif", "Référence"].map(x => <th key={x} style={{ padding: 8, borderBottom: "1px solid #e2eae4", fontSize: 12 }}>{x}</th>)}</tr></thead><tbody>
+          {transfers.map(t => <tr key={t.id}><td style={{ padding: 8, whiteSpace: "nowrap" }}>{new Date(t.occurredAt).toLocaleDateString("fr-HT")}</td><td style={{ padding: 8 }}>{t.fromAccount.name}</td><td style={{ padding: 8 }}>{t.toAccount.name}</td><td style={{ padding: 8, whiteSpace: "nowrap" }}>{money(t.amountMinor, t.fromAccount.currency)}</td><td style={{ padding: 8 }}>{t.reason}</td><td style={{ padding: 8 }}>{t.reference ?? "—"}</td></tr>)}
+        </tbody></table></div>}
+      <p style={{ color: "var(--muted)", fontSize: 12 }}>Les transferts sont des mouvements internes : ils ne sont jamais comptabilisés comme dons ou dépenses.</p>
     </section>
     <section style={{ marginTop: 28 }}>
       <h2>Comptes et soldes ({accounts.length})</h2>

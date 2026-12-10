@@ -172,6 +172,7 @@ model User {
   decidedExpenseApprovals ExpenseApproval[] @relation("ExpenseApprovalDecider")
   createdTreasuryAccounts TreasuryAccount[] @relation("TreasuryAccountCreator")
   recordedTreasuryAdjustments TreasuryAdjustment[] @relation("TreasuryAdjustmentRecorder")
+  recordedTreasuryTransfers TreasuryTransfer[] @relation("TreasuryTransferRecorder")
 }
 
 model EmailVerificationToken {
@@ -584,6 +585,8 @@ model TreasuryAccount {
   createdById String
   createdBy User @relation("TreasuryAccountCreator", fields: [createdById], references: [id], onDelete: Restrict)
   adjustments TreasuryAdjustment[]
+  outgoingTransfers TreasuryTransfer[] @relation("TreasuryTransferSource")
+  incomingTransfers TreasuryTransfer[] @relation("TreasuryTransferDestination")
   createdAt DateTime @default(now())
   @@index([active, currency, createdAt])
 }
@@ -601,5 +604,24 @@ model TreasuryAdjustment {
   recordedBy User @relation("TreasuryAdjustmentRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
   createdAt DateTime @default(now())
   @@index([accountId, occurredAt, createdAt])
+  @@index([recordedById, createdAt])
+}
+
+
+model TreasuryTransfer {
+  id String @id @default(cuid())
+  fromAccountId String
+  fromAccount TreasuryAccount @relation("TreasuryTransferSource", fields: [fromAccountId], references: [id], onDelete: Restrict)
+  toAccountId String
+  toAccount TreasuryAccount @relation("TreasuryTransferDestination", fields: [toAccountId], references: [id], onDelete: Restrict)
+  amountMinor BigInt
+  occurredAt DateTime
+  reason String
+  reference String?
+  recordedById String
+  recordedBy User @relation("TreasuryTransferRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  @@index([fromAccountId, occurredAt, createdAt])
+  @@index([toAccountId, occurredAt, createdAt])
   @@index([recordedById, createdAt])
 }

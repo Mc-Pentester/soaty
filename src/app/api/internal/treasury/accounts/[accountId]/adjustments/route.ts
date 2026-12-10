@@ -4,6 +4,7 @@ import { z } from "zod";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
 import { InvalidJsonBodyError, parseJsonBody } from "@/lib/request-json";
 import { prisma } from "@/lib/prisma";
+import { calculateTreasuryBalanceMinor } from "@/lib/treasury-balance";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,6 +24,9 @@ function fail(error: unknown) {
   if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message === "UNAUTHENTICATED" ? 401 : 403 });
   if (error instanceof InvalidJsonBodyError) return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
   if (error instanceof z.ZodError) return NextResponse.json({ error: "VALIDATION_ERROR", details: error.flatten() }, { status: 400 });
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {
+    return NextResponse.json({ error: "TREASURY_CONCURRENT_UPDATE", message: "Le solde a changé pendant l'opération. Rechargez puis réessayez." }, { status: 409 });
+  }
   return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
 }
 
@@ -35,14 +39,29 @@ export async function POST(request: Request, context: { params: Promise<{ accoun
       const account = await tx.treasuryAccount.findUnique({ where: { id: accountId }, select: { id: true, name: true, currency: true, active: true } });
       if (!account) throw new Error("TREASURY_ACCOUNT_NOT_FOUND");
       if (!account.active) throw new Error("TREASURY_ACCOUNT_INACTIVE");
-      const totals = await tx.treasuryAdjustment.groupBy({
-        by: ["direction"], where: { accountId }, _sum: { amountMinor: true },
-      });
+      const [totals, incoming, outgoing, balanceAccount] = await Promise.all([
+        tx.treasuryAdjustment.groupBy({
+          by: ["direction"], where: { accountId }, _sum: { amountMinor: true },
+        }),
+        tx.treasuryTransfer.aggregate({
+          where: { toAccountId: accountId }, _sum: { amountMinor: true },
+        }),
+        tx.treasuryTransfer.aggregate({
+          where: { fromAccountId: accountId }, _sum: { amountMinor: true },
+        }),
+        tx.treasuryAccount.findUniqueOrThrow({
+          where: { id: accountId }, select: { openingBalanceMinor: true },
+        }),
+      ]);
       const increases = totals.find((row) => row.direction === "INCREASE")?._sum.amountMinor ?? 0n;
       const decreases = totals.find((row) => row.direction === "DECREASE")?._sum.amountMinor ?? 0n;
-      const currentBalance = (await tx.treasuryAccount.findUniqueOrThrow({
-        where: { id: accountId }, select: { openingBalanceMinor: true },
-      })).openingBalanceMinor + increases - decreases;
+      const currentBalance = calculateTreasuryBalanceMinor({
+        openingBalanceMinor: balanceAccount.openingBalanceMinor,
+        adjustmentIncreasesMinor: increases,
+        adjustmentDecreasesMinor: decreases,
+        transfersIncomingMinor: incoming._sum.amountMinor ?? 0n,
+        transfersOutgoingMinor: outgoing._sum.amountMinor ?? 0n,
+      });
       if (input.direction === "DECREASE" && input.amount > currentBalance) {
         throw new Error("INSUFFICIENT_TREASURY_BALANCE");
       }
