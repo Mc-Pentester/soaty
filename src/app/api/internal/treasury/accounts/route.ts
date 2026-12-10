@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const amount = z.string().regex(/^\\d{1,12}(?:\\.\\d{1,2})?$/).transform((value) => {
+const amount = z.string().regex(/^\d{1,12}(?:\.\d{1,2})?$/).transform((value) => {
   const [whole, fraction = ""] = value.split(".");
   return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
 });
