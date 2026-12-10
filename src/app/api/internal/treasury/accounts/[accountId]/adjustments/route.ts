@@ -24,6 +24,9 @@ function fail(error: unknown) {
   if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message === "UNAUTHENTICATED" ? 401 : 403 });
   if (error instanceof InvalidJsonBodyError) return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
   if (error instanceof z.ZodError) return NextResponse.json({ error: "VALIDATION_ERROR", details: error.flatten() }, { status: 400 });
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {
+    return NextResponse.json({ error: "TREASURY_CONCURRENT_UPDATE", message: "Le solde a changé pendant l'opération. Rechargez puis réessayez." }, { status: 409 });
+  }
   return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
 }
 
