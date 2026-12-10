@@ -25,7 +25,15 @@ export type Permission =
   | "expenses:manage"
   | "treasury:read"
   | "reports:read"
-  | "audit:read";
+  | "audit:read"
+  | "beneficiaries:read"
+  | "beneficiaries:manage"
+  | "programs:read"
+  | "programs:manage"
+  | "assistance:read"
+  | "assistance:manage"
+  | "impact:read"
+  | "impact:manage";
 
 const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   ADMIN: [
@@ -36,6 +44,8 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     "recurring-donations:read", "recurring-donations:manage",
     "expenses:create", "expenses:read", "expenses:manage",
     "treasury:read", "reports:read", "audit:read",
+    "beneficiaries:read", "beneficiaries:manage", "programs:read", "programs:manage",
+    "assistance:read", "assistance:manage", "impact:read", "impact:manage",
   ],
   TREASURER: [
     "campaigns:read", "campaigns:approve", "campaigns:suspend", "campaigns:archive",
@@ -43,10 +53,13 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     "recurring-donations:read", "recurring-donations:manage",
     "expenses:create", "expenses:read", "expenses:manage",
     "treasury:read", "reports:read", "audit:read",
+    "programs:read", "assistance:read",
   ],
-  COLLECTOR: ["campaigns:read", "donors:create", "donors:read", "donations:create", "donations:read"],
+  COLLECTOR: ["campaigns:read", "donors:create", "donors:read", "donations:create", "donations:read", "beneficiaries:read", "beneficiaries:manage", "programs:read", "assistance:read", "assistance:manage"],
   MEMBER: [],
-  PROJECT_MANAGER: ["campaigns:manage", "campaigns:read", "campaigns:submit", "donations:read", "recurring-donations:read", "expenses:create", "expenses:read", "reports:read"],
+  PROJECT_MANAGER: ["campaigns:manage", "campaigns:read", "campaigns:submit", "donations:read", "recurring-donations:read", "expenses:create", "expenses:read", "reports:read",
+    "beneficiaries:read", "beneficiaries:manage", "programs:read", "programs:manage",
+    "assistance:read", "assistance:manage", "impact:read", "impact:manage"],
 };
 
 export function hasPermission(role: UserRole, permission: Permission): boolean {
