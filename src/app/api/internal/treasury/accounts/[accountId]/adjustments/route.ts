@@ -1,0 +1,61 @@
+import { Prisma, TreasuryAdjustmentDirection } from "@prisma/client";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { AuthorizationError, requirePermission } from "@/lib/authorization";
+import { InvalidJsonBodyError, parseJsonBody } from "@/lib/request-json";
+import { prisma } from "@/lib/prisma";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const schema = z.object({
+  direction: z.nativeEnum(TreasuryAdjustmentDirection),
+  amount: z.string().regex(/^\\d{1,12}(?:\\.\\d{1,2})?$/).transform((value) => {
+    const [whole, fraction = ""] = value.split(".");
+    return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
+  }).refine((value) => value > 0n, "AMOUNT_MUST_BE_POSITIVE"),
+  occurredAt: z.string().datetime({ offset: true }),
+  reason: z.string().trim().min(3).max(500),
+  reference: z.string().trim().max(100).optional(),
+});
+
+function fail(error: unknown) {
+  if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message === "UNAUTHENTICATED" ? 401 : 403 });
+  if (error instanceof InvalidJsonBodyError) return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
+  if (error instanceof z.ZodError) return NextResponse.json({ error: "VALIDATION_ERROR", details: error.flatten() }, { status: 400 });
+  return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
+}
+
+export async function POST(request: Request, context: { params: Promise<{ accountId: string }> }) {
+  try {
+    const actor = await requirePermission("treasury:manage");
+    const { accountId } = await context.params;
+    const input = schema.parse(await parseJsonBody(request));
+    const adjustment = await prisma.$transaction(async (tx) => {
+      const account = await tx.treasuryAccount.findUnique({ where: { id: accountId }, select: { id: true, name: true, currency: true, active: true } });
+      if (!account) throw new Error("TREASURY_ACCOUNT_NOT_FOUND");
+      if (!account.active) throw new Error("TREASURY_ACCOUNT_INACTIVE");
+      const created = await tx.treasuryAdjustment.create({
+        data: {
+          accountId, direction: input.direction, amountMinor: input.amount,
+          occurredAt: new Date(input.occurredAt), reason: input.reason,
+          reference: input.reference || null, recordedById: actor.id,
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          action: "CREATE", entityType: "TreasuryAdjustment", entityId: created.id, actorId: actor.id, reason: input.reason,
+          after: { accountId, accountName: account.name, currency: account.currency, direction: created.direction, amountMinor: created.amountMinor.toString(), occurredAt: created.occurredAt.toISOString(), reference: created.reference },
+        },
+      });
+      return created;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    return NextResponse.json({ adjustment: { ...adjustment, amountMinor: adjustment.amountMinor.toString(), occurredAt: adjustment.occurredAt.toISOString() } }, {
+      status: 201, headers: { "Cache-Control": "private, no-store" },
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "TREASURY_ACCOUNT_NOT_FOUND") return NextResponse.json({ error: error.message }, { status: 404 });
+    if (error instanceof Error && error.message === "TREASURY_ACCOUNT_INACTIVE") return NextResponse.json({ error: error.message }, { status: 409 });
+    return fail(error);
+  }
+}
