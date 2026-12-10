@@ -59,8 +59,8 @@ export async function createTranzakPayment(input: { amountMinor: bigint; currenc
   });
   const parsed = createResponseSchema.safeParse(body);
   if (!parsed.success) throw new TranzakError("INVALID_TRANZAK_CREATE_RESPONSE");
+  if (!isAllowedTranzakCheckoutUrl(parsed.data.payment_url)) throw new TranzakError("INVALID_TRANZAK_PAYMENT_URL");
   const paymentUrl = new URL(parsed.data.payment_url);
-  if (paymentUrl.protocol !== "https:" || paymentUrl.username || paymentUrl.password) throw new TranzakError("INVALID_TRANZAK_PAYMENT_URL");
   const providerAmountMinor = decimalToMinor(parsed.data.amount);
   if (parsed.data.currency !== input.currency || providerAmountMinor !== input.amountMinor) throw new TranzakError("TRANZAK_AMOUNT_CURRENCY_MISMATCH");
   return { transactionId: parsed.data.transaction_id, amountMinor: providerAmountMinor, currency: parsed.data.currency, paymentUrl: paymentUrl.toString() };
