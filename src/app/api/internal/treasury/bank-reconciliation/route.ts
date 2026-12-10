@@ -4,6 +4,7 @@ import { z } from "zod";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
 import { InvalidJsonBodyError, parseJsonBody } from "@/lib/request-json";
 import { prisma } from "@/lib/prisma";
+import { isBankStatementBalanced } from "@/lib/treasury-bank-reconciliation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -119,8 +120,9 @@ export async function PATCH(request: Request) {
       }
       const lines = await tx.treasuryBankStatementLine.findMany({ where: { statementId: statement.id } });
       if (!lines.length || lines.some(l => !l.matchedEntryId)) throw new Error("UNMATCHED_STATEMENT_LINES");
+      const balanced = isBankStatementBalanced(statement.openingBalanceMinor, statement.closingBalanceMinor, lines);
+      if (!balanced) throw new Error("STATEMENT_CLOSING_BALANCE_MISMATCH");
       const calculated = statement.openingBalanceMinor + lines.reduce((sum,l) => sum + (l.direction === "CREDIT" ? l.amountMinor : -l.amountMinor), 0n);
-      if (calculated !== statement.closingBalanceMinor) throw new Error("STATEMENT_CLOSING_BALANCE_MISMATCH");
       const finalized = await tx.treasuryBankStatement.update({ where: { id: statement.id }, data: { status: TreasuryBankStatementStatus.RECONCILED, reconciledAt: new Date() } });
       await tx.auditLog.create({ data: { action: "VALIDATE", entityType: "TreasuryBankStatement", entityId: statement.id, actorId: actor.id, reason: "Clôture du rapprochement bancaire", before: { status: statement.status }, after: { status: finalized.status, reconciledAt: finalized.reconciledAt?.toISOString(), lineCount: lines.length, closingBalanceMinor: calculated.toString() } } });
       return { statement: { ...finalized, openingBalanceMinor: finalized.openingBalanceMinor.toString(), closingBalanceMinor: finalized.closingBalanceMinor.toString() } };
