@@ -139,26 +139,35 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "INVALID_WINDOW", allowedDays: ALLOWED_WINDOWS }, { status: 400 });
     }
 
+    const requestedPage = Number(params.get("page") ?? "1");
+    if (!Number.isSafeInteger(requestedPage) || requestedPage < 1 || requestedPage > 100000) {
+      return NextResponse.json({ error: "INVALID_PAGE" }, { status: 400 });
+    }
+
     const since = new Date(Date.now() - requestedDays * 24 * 60 * 60 * 1000);
-    const attempts = await prisma.paymentAttempt.findMany({
-      where: { provider: "TRANZAK", createdAt: { gte: since } },
-      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-      take: MAX_ATTEMPTS,
-      select: {
-        id: true,
-        reference: true,
-        providerTransactionId: true,
-        amountMinor: true,
-        currency: true,
-        status: true,
-        createdAt: true,
-        donation: { select: { status: true, amountMinor: true, currency: true } },
-      },
-    });
+    const where = { provider: "TRANZAK", createdAt: { gte: since } } as const;
+    const [totalAttempts, attempts] = await Promise.all([
+      prisma.paymentAttempt.count({ where }),
+      prisma.paymentAttempt.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        skip: (requestedPage - 1) * MAX_ATTEMPTS,
+        take: MAX_ATTEMPTS,
+        select: {
+          id: true,
+          reference: true,
+          providerTransactionId: true,
+          amountMinor: true,
+          currency: true,
+          status: true,
+          createdAt: true,
+          donation: { select: { status: true, amountMinor: true, currency: true } },
+        },
+      }),
+    ]);
 
     const rows: ResultRow[] = [];
-    // Keep provider traffic bounded: at most five requests at a time and 10
-    // attempts per refresh. A larger reconciliation can be run in another window.
+    // Each page is capped at 10 attempts; provider calls run in batches of five.
     for (let index = 0; index < attempts.length; index += 5) {
       const batch = attempts.slice(index, index + 5);
       rows.push(...await Promise.all(batch.map(inspectAttempt)));
@@ -174,9 +183,12 @@ export async function GET(request: Request) {
     return NextResponse.json({
       checkedAt: new Date().toISOString(),
       windowDays: requestedDays,
-      limit: MAX_ATTEMPTS,
-      total: rows.length,
-      truncated: rows.length === MAX_ATTEMPTS,
+      page: requestedPage,
+      pageSize: MAX_ATTEMPTS,
+      total: totalAttempts,
+      totalPages: Math.ceil(totalAttempts / MAX_ATTEMPTS),
+      hasPreviousPage: requestedPage > 1,
+      hasNextPage: requestedPage * MAX_ATTEMPTS < totalAttempts,
       summary,
       rows,
       readOnly: true,
