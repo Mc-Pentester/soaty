@@ -175,6 +175,8 @@ model User {
   recordedTreasuryTransfers TreasuryTransfer[] @relation("TreasuryTransferRecorder")
   recordedTreasuryDonationAllocations TreasuryDonationAllocation[] @relation("TreasuryDonationAllocationRecorder")
   recordedTreasuryExpensePayments TreasuryExpensePayment[] @relation("TreasuryExpensePaymentRecorder")
+  createdTreasuryBankStatements TreasuryBankStatement[]
+  matchedTreasuryBankLines TreasuryBankStatementLine[]
 }
 
 model EmailVerificationToken {
