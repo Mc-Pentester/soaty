@@ -69,7 +69,7 @@ export default function RegistrationForm({ lang }: { lang: keyof typeof copy }) 
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, lang }),
       });
       if (response.ok) setResent(true);
-      else setError(t.generic);
+      else { const result = await response.json().catch(() => ({})); setError(result.error === "RATE_LIMITED" ? t.rateLimited : t.generic); }
     } catch {
       setError(t.generic);
     } finally {
@@ -92,7 +92,11 @@ export default function RegistrationForm({ lang }: { lang: keyof typeof copy }) 
       const result = await response.json();
       if (!response.ok) {
         if (result.error === "EMAIL_ALREADY_EXISTS") { setError(t.duplicate); setCanResend(true); }
-        else if (result.error === "VALIDATION_ERROR") setError(t.short);
+        else if (result.error === "RATE_LIMITED") setError(t.rateLimited);
+        else if (result.error === "VALIDATION_ERROR") {
+          const fields = result.details?.fieldErrors ?? {};
+          setError(fields.name?.length ? t.nameInvalid : fields.email?.length ? t.emailInvalid : fields.password?.length ? t.short : t.generic);
+        }
         else setError(t.generic);
         return;
       }
