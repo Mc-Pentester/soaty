@@ -6,7 +6,7 @@ import { issueEmailVerificationToken, sendEmailVerification } from "@/lib/resend
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
-const schema = z.object({ email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()) }).strict();
+const schema = z.object({ email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()), lang: z.enum(["fr", "ht", "en"]).optional().default("fr") }).strict();
 const genericResponse = () => NextResponse.json({ message: "IF_ACCOUNT_NEEDS_VERIFICATION_EMAIL_SENT" });
 
 export async function POST(request: Request) {
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
 
     const token = await issueEmailVerificationToken(user.id);
     try {
-      await sendEmailVerification(user.email, user.name, token);
+      await sendEmailVerification(user.email, user.name, token, input.lang);
     } catch {
       await prisma.emailVerificationToken.deleteMany({ where: { userId: user.id } });
     }

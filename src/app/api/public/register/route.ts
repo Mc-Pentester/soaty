@@ -13,6 +13,7 @@ const registrationSchema = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   password: z.string().min(14).max(128),
+  lang: z.enum(["fr", "ht", "en"]).optional().default("fr"),
 }).strict();
 
 export async function POST(request: Request) {
@@ -61,7 +62,7 @@ export async function POST(request: Request) {
 
     try {
       const token = await issueEmailVerificationToken(user.id);
-      await sendEmailVerification(user.email, user.name, token);
+      await sendEmailVerification(user.email, user.name, token, input.lang);
     } catch {
       await prisma.$transaction([
         prisma.auditLog.deleteMany({ where: { entityType: "User", entityId: user.id } }),

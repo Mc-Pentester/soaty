@@ -66,7 +66,7 @@ export default function RegistrationForm({ lang }: { lang: keyof typeof copy }) 
     setResent(false);
     try {
       const response = await fetch("/api/public/verification/resend", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, lang }),
       });
       if (response.ok) setResent(true);
       else setError(t.generic);
@@ -87,7 +87,7 @@ export default function RegistrationForm({ lang }: { lang: keyof typeof copy }) 
     try {
       const response = await fetch("/api/public/register", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({ name, email, password, lang }),
       });
       const result = await response.json();
       if (!response.ok) {
