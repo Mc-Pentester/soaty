@@ -198,6 +198,7 @@ model DonationIntent {
   amountMinor BigInt
   currency Currency
   message String?
+  language DonationLanguage @default(FR)
   status DonationIntentStatus @default(OPEN)
   campaignId String?
   campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
