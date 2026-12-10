@@ -28,7 +28,7 @@ function fail(error: unknown) {
   if (error instanceof z.ZodError) return NextResponse.json({ error: "VALIDATION_ERROR", details: error.flatten() }, { status: 400 });
   return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
 }
-const serialize = (expense: { id: string; description: string; amountMinor: bigint; currency: Currency; category: string; budgetId?: string | null; incurredAt: Date; createdAt: Date }) => ({ ...expense, amountMinor: expense.amountMinor.toString() });
+const serialize = (expense: { id: string; description: string; amountMinor: bigint; currency: Currency; category: string; budgetId?: string | null; incurredAt: Date; createdAt: Date }) => ({ id: expense.id, description: expense.description, amountMinor: expense.amountMinor.toString(), currency: expense.currency, category: expense.category, budgetId: expense.budgetId ?? null, incurredAt: expense.incurredAt, createdAt: expense.createdAt });
 
 export async function GET(request: Request) {
   try {
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
       await tx.auditLog.create({
         data: {
           action: "CREATE", entityType: "Expense", entityId: created.id, expenseId: created.id, actorId: actor.id, reason: input.reason,
-          after: { description: created.description, amountMinor: created.amountMinor.toString(), currency: created.currency, category: created.category, budgetId: created.budgetId, incurredAt: created.incurredAt.toISOString(), hasDocument: Boolean(created.documentUrl) },
+          after: { description: created.description, amountMinor: created.amountMinor.toString(), currency: created.currency, category: created.category, budgetId: created.budgetId, incurredAt: created.incurredAt.toISOString() },
         },
       });
       return created;
