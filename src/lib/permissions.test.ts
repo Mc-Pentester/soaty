@@ -17,7 +17,7 @@ describe("role permissions", () => {
     expect(hasPermission("ADMIN", "donors:manage")).toBe(true);
   });
 
-  it("allows collectors to create and read donors but not validate donations or manage expenses", () => {
+  it("allows collectors to create and read donor records for field follow-up", () => {
     expect(hasPermission("COLLECTOR", "donations:create")).toBe(true);
     expect(hasPermission("COLLECTOR", "campaigns:read")).toBe(true);
     expect(hasPermission("COLLECTOR", "donors:create")).toBe(true);
@@ -29,20 +29,22 @@ describe("role permissions", () => {
     expect(hasPermission("COLLECTOR", "treasury:read")).toBe(false);
   });
 
-  it("limits project managers to project operations and donor read access", () => {
+  it("keeps project managers out of donor contact records while preserving project access", () => {
     expect(hasPermission("PROJECT_MANAGER", "campaigns:manage")).toBe(true);
     expect(hasPermission("PROJECT_MANAGER", "campaigns:read")).toBe(true);
     expect(hasPermission("PROJECT_MANAGER", "campaigns:submit")).toBe(true);
     expect(hasPermission("PROJECT_MANAGER", "campaigns:approve")).toBe(false);
     expect(hasPermission("PROJECT_MANAGER", "campaigns:publish")).toBe(false);
     expect(hasPermission("PROJECT_MANAGER", "expenses:create")).toBe(true);
-    expect(hasPermission("PROJECT_MANAGER", "donors:read")).toBe(true);
+    expect(hasPermission("PROJECT_MANAGER", "donors:read")).toBe(false);
+    expect(hasPermission("PROJECT_MANAGER", "donors:create")).toBe(false);
     expect(hasPermission("PROJECT_MANAGER", "donors:manage")).toBe(false);
     expect(hasPermission("PROJECT_MANAGER", "users:manage")).toBe(false);
+    expect(hasPermission("PROJECT_MANAGER", "donations:read")).toBe(true);
     expect(hasPermission("PROJECT_MANAGER", "donations:validate")).toBe(false);
   });
 
-  it("allows treasurers to validate and reconcile with donor read access", () => {
+  it("allows treasurers to reconcile donations and read donor records", () => {
     expect(hasPermission("TREASURER", "donations:validate")).toBe(true);
     expect(hasPermission("TREASURER", "campaigns:read")).toBe(true);
     expect(hasPermission("TREASURER", "campaigns:approve")).toBe(true);
@@ -55,7 +57,6 @@ describe("role permissions", () => {
     expect(hasPermission("TREASURER", "campaigns:manage")).toBe(false);
   });
 });
-
 
 describe("donation permission boundaries", () => {
   it("allows collectors to record and read but never validate donations", () => {
@@ -80,7 +81,6 @@ describe("donation permission boundaries", () => {
   });
 });
 
-
 describe("public member permission boundaries", () => {
   it("does not grant public donor accounts any internal staff permissions", () => {
     for (const permission of [
@@ -92,7 +92,6 @@ describe("public member permission boundaries", () => {
     }
   });
 });
-
 
 describe("organization-wide financial report access", () => {
   it("restricts consolidated financial data to administrators and treasurers", () => {
