@@ -27,7 +27,7 @@ La phase 8.4 complète progressivement le suivi financier de SOATY sans modifier
 - Consultation du détail du paiement et vérification du statut directement auprès de Tranzak.
 - Comparaison de la référence, de l’identifiant de transaction, du montant, de la devise, du statut local et du don validé.
 - Résultats classés en concordants, en attente, à examiner ou non vérifiables; aucune correction automatique.
-- Fenêtres de 7, 30 ou 90 jours, avec un plafond de 10 tentatives par actualisation et appels prestataire limités en concurrence.
+- Fenêtres de 7, 30 ou 90 jours, pagination serveur de 10 tentatives par page, total exact et navigation entre toutes les pages; appels prestataire limités à cinq vérifications simultanées.
 - Aucun changement de statut, création de don/reçu, remboursement ou écriture comptable depuis cet écran.
 
 ### Étapes suivantes de la phase
