@@ -20,7 +20,8 @@ export default async function AdminPage() {
     const canManageCampaigns = hasPermission(user.role, "campaigns:manage");
     const canReadDonations = hasPermission(user.role, "donations:read");
     const canReadReports = hasPermission(user.role, "reports:read");
-    const canReadDonationIntents = hasPermission(user.role, "donation-intents:read");\n    const canReadRecurringDonations = hasPermission(user.role, "recurring-donations:read");
+    const canReadDonationIntents = hasPermission(user.role, "donation-intents:read");
+    const canReadRecurringDonations = hasPermission(user.role, "recurring-donations:read");
 
     return (
       <main style={{ maxWidth: 960, margin: "0 auto", padding: "48px 24px" }}>
