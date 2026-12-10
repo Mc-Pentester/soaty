@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sendDonationReceiptEmail } from "@/lib/donation-email";
 
 const payload = {
-  donationId: "donation_123",
+  donationId: "donation_123",\n  language: "FR" as const,
   donorName: "Élodie François",
   amountMinor: "125000",
   currency: "HTG" as const,
@@ -41,7 +41,7 @@ describe("sendDonationReceiptEmail", () => {
     expect(Buffer.from(attachment.content, "base64").subarray(0, 4).toString()).toBe("%PDF");
   });
 
-  it("does not call Resend when the receipt payload is invalid", async () => {
+  it("uses Haitian Creole copy for Haitian donor language", async () => {\n    const creolePayload = { ...payload, language: "HT" as const };\n    await sendDonationReceiptEmail("donor@example.org", "Konfimasyon", creolePayload, "outbox_ht");\n    const body = JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body));\n    expect(body.text).toContain("Bonjou Élodie François");\n    expect(body.text).toContain("Mèsi anpil");\n  });\n\n  it("does not call Resend when the receipt payload is invalid", async () => {
     await expect(sendDonationReceiptEmail("donor@example.org", "Confirmation", { ...payload, amountMinor: "12.5" }, "outbox_124"))
       .rejects.toThrow("INVALID_DONATION_RECEIPT_PAYLOAD");
     expect(fetch).not.toHaveBeenCalled();
