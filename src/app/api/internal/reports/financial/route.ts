@@ -9,29 +9,26 @@ export const dynamic = "force-dynamic";
 
 function csvCell(value: string | number) {
   const text = String(value);
-  return '"' + text.replaceAll('"', '""') + '"';
+  const safe = /^[\\s]*[=+\\-@]/.test(text) ? "'" + text : text;
+  return '"' + safe.replaceAll('"', '""') + '"';
 }
 
 export async function GET(request: Request) {
   try {
-    await requirePermission("treasury:read");
+    await requirePermission("reports:read");
     const params = new URL(request.url).searchParams;
     const fromValue = params.get("from");
     const toValue = params.get("to");
     const { from, to } = parseReportDateRange(fromValue, toValue);
-    const dateFilter = from || to
-      ? { gte: from ?? undefined, lt: to ?? undefined }
-      : undefined;
+    const dateFilter = from || to ? { gte: from ?? undefined, lt: to ?? undefined } : undefined;
     const donationWhere: Prisma.DonationWhereInput = {
       status: DonationStatus.VALIDATED,
       ...(dateFilter ? { validatedAt: dateFilter } : {}),
     };
     const expenseWhere: Prisma.ExpenseWhereInput = dateFilter ? { incurredAt: dateFilter } : {};
     const budgetWhere: Prisma.BudgetWhereInput = {
-      ...(from || to ? {
-        startsAt: { lt: to ?? new Date("9999-12-31T00:00:00.000Z") },
-        endsAt: { gt: from ?? new Date("0001-01-01T00:00:00.000Z") },
-      } : {}),
+      ...(to ? { startsAt: { lt: to } } : {}),
+      ...(from ? { endsAt: { gt: from } } : {}),
     };
 
     const [donationTotals, expenseTotals, channelTotals, campaignTotals, categoryTotals, pendingCount, budgets] = await Promise.all([
@@ -118,7 +115,7 @@ export async function GET(request: Request) {
         ["BUDGETS", "Budget", "Cible", "Type", "Devise", "Enveloppe (unités mineures)", "Dépenses de la période (unités mineures)", "Nombre de dépenses", "Début", "Fin"].map(csvCell).join(","),
         ...byBudget.map((row) => ["", row.name, row.scope, row.scopeType, row.currency, row.allocatedMinor, row.expensesInPeriodMinor, row.expenseCountInPeriod, row.startsAt, row.endsAt].map(csvCell).join(",")),
       ];
-      return new NextResponse("\uFEFF" + lines.join("\r\n"), {
+      return new NextResponse("\\uFEFF" + lines.join("\\r\\n"), {
         headers: {
           "Content-Type": "text/csv; charset=utf-8",
           "Content-Disposition": 'attachment; filename="soaty-etat-de-transparence-financiere.csv"',
