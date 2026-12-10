@@ -35,6 +35,17 @@ export async function POST(request: Request, context: { params: Promise<{ accoun
       const account = await tx.treasuryAccount.findUnique({ where: { id: accountId }, select: { id: true, name: true, currency: true, active: true } });
       if (!account) throw new Error("TREASURY_ACCOUNT_NOT_FOUND");
       if (!account.active) throw new Error("TREASURY_ACCOUNT_INACTIVE");
+      const totals = await tx.treasuryAdjustment.groupBy({
+        by: ["direction"], where: { accountId }, _sum: { amountMinor: true },
+      });
+      const increases = totals.find((row) => row.direction === "INCREASE")?._sum.amountMinor ?? 0n;
+      const decreases = totals.find((row) => row.direction === "DECREASE")?._sum.amountMinor ?? 0n;
+      const currentBalance = (await tx.treasuryAccount.findUniqueOrThrow({
+        where: { id: accountId }, select: { openingBalanceMinor: true },
+      })).openingBalanceMinor + increases - decreases;
+      if (input.direction === "DECREASE" && input.amount > currentBalance) {
+        throw new Error("INSUFFICIENT_TREASURY_BALANCE");
+      }
       const created = await tx.treasuryAdjustment.create({
         data: {
           accountId, direction: input.direction, amountMinor: input.amount,
@@ -56,6 +67,7 @@ export async function POST(request: Request, context: { params: Promise<{ accoun
   } catch (error) {
     if (error instanceof Error && error.message === "TREASURY_ACCOUNT_NOT_FOUND") return NextResponse.json({ error: error.message }, { status: 404 });
     if (error instanceof Error && error.message === "TREASURY_ACCOUNT_INACTIVE") return NextResponse.json({ error: error.message }, { status: 409 });
+    if (error instanceof Error && error.message === "INSUFFICIENT_TREASURY_BALANCE") return NextResponse.json({ error: error.message }, { status: 409 });
     return fail(error);
   }
 }
