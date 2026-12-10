@@ -46,7 +46,7 @@ describe("SOATY credentials authentication and email verification", () => {
   });
 
   it("allows a MEMBER account after email verification", async () => {
-    const result = await authorize({ email: "MEMBER@example.test", password: "valid-password" }, undefined);
+    const result = await authorize({ email: "MEMBER@example.test", password: "valid-password" }, {} as never);
     expect(result).toMatchObject({
       id: "user-1", email: "member@example.test", name: "SOATY Member", role: "MEMBER",
     });
@@ -54,13 +54,13 @@ describe("SOATY credentials authentication and email verification", () => {
 
   it("does not require email verification for provisioned staff accounts", async () => {
     mocks.findUnique.mockResolvedValue(user({ role: "ADMIN", emailVerifiedAt: null }));
-    const result = await authorize({ email: "STAFF@example.test", password: "valid-password" }, undefined);
+    const result = await authorize({ email: "STAFF@example.test", password: "valid-password" }, {} as never);
     expect(result).toMatchObject({ id: "user-1", role: "ADMIN" });
   });
 
   it("rejects inactive accounts", async () => {
     mocks.findUnique.mockResolvedValue(user({ active: false }));
-    await expect(authorize({ email: "member@example.test", password: "valid-password" }, undefined))
+    await expect(authorize({ email: "member@example.test", password: "valid-password" }, {} as never))
       .resolves.toBeNull();
     expect(mocks.compare).not.toHaveBeenCalled();
   });
