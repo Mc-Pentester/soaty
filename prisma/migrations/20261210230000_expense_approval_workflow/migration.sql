@@ -25,3 +25,8 @@ ALTER TABLE "ExpenseApproval" ADD CONSTRAINT "ExpenseApproval_decidedById_fkey" 
 INSERT INTO "ExpenseApproval" ("id", "expenseId", "status", "decisionReason", "decidedAt")
 SELECT 'legacy-' || "id", "id", 'APPROVED', 'Écriture antérieure au workflow de validation', "createdAt"
 FROM "Expense";
+
+ALTER TABLE "ExpenseApproval" ADD CONSTRAINT "ExpenseApproval_decision_state_check" CHECK (
+  ("status" = 'PENDING' AND "decidedById" IS NULL AND "decidedAt" IS NULL AND "decisionReason" IS NULL)
+  OR ("status" IN ('APPROVED', 'REJECTED') AND "decidedAt" IS NOT NULL AND "decisionReason" IS NOT NULL)
+);
