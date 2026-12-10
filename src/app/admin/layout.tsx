@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { UserRole } from "@prisma/client";
 import { AuthorizationError, requireRole } from "@/lib/authorization";
-import type { Permission } from "@/lib/permissions";
+import { hasPermission, type Permission } from "@/lib/permissions";
 import AdminNavigation from "./admin-navigation";
 
 const navigation: { href: string; label: string; permission: Permission }[] = [
@@ -33,12 +33,7 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
     throw error;
   }
 
-  const items = navigation.filter((item) => {
-    // The authoritative role comes from the database-backed authorization check.
-    return actor.role === UserRole.ADMIN
-      ? true
-      : item.permission !== "users:manage" && actor.role !== UserRole.MEMBER;
-  });
+  const items = navigation.filter((item) => hasPermission(actor.role, item.permission));
 
   return (
     <div className="soaty-admin-shell">
