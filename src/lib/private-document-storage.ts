@@ -93,7 +93,31 @@ export async function getPrivateDocument(key: string) {
   const request = signedRequest("GET", key);
   const response = await fetch(request.url, request.init);
   if (!response.ok) throw new Error(response.status === 404 ? "DOCUMENT_NOT_FOUND" : "DOCUMENT_STORAGE_READ_FAILED");
-  return new Uint8Array(await response.arrayBuffer());
+  const declaredLength = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_DOCUMENT_BYTES) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new Error("DOCUMENT_STORAGE_OBJECT_TOO_LARGE");
+  }
+  const reader = response.body?.getReader();
+  if (!reader) return new Uint8Array();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_DOCUMENT_BYTES) {
+        await reader.cancel();
+        throw new Error("DOCUMENT_STORAGE_OBJECT_TOO_LARGE");
+      }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return bytes;
 }
 
 export async function deletePrivateDocument(key: string) {
