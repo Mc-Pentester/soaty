@@ -1,6 +1,7 @@
 import { Currency, DonationStatus, Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
+import { parseReportDateRange } from "@/lib/report-date-range";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -10,22 +11,17 @@ function csvCell(value: string | number) {
   const text = String(value);
   return '"' + text.replaceAll('"', '""') + '"';
 }
-function parseDate(value: string | null, end = false): Date | null {
-  if (!value) return null;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error("INVALID_DATE");
-  const date = new Date(value + (end ? "T23:59:59.999Z" : "T00:00:00.000Z"));
-  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) throw new Error("INVALID_DATE");
-  return date;
-}
 
 export async function GET(request: Request) {
   try {
     await requirePermission("reports:read");
     const params = new URL(request.url).searchParams;
-    const from = parseDate(params.get("from"));
-    const to = parseDate(params.get("to"), true);
-    if (from && to && from > to) return NextResponse.json({ error: "INVALID_DATE_RANGE" }, { status: 400 });
-    const dateFilter = from || to ? { gte: from ?? undefined, lte: to ?? undefined } : undefined;
+    const fromValue = params.get("from");
+    const toValue = params.get("to");
+    const { from, to } = parseReportDateRange(fromValue, toValue);
+    const dateFilter = from || to
+      ? { gte: from ?? undefined, lt: to ?? undefined }
+      : undefined;
     const donationWhere: Prisma.DonationWhereInput = {
       status: DonationStatus.VALIDATED,
       ...(dateFilter ? { validatedAt: dateFilter } : {}),
@@ -68,7 +64,7 @@ export async function GET(request: Request) {
       });
     }
     return NextResponse.json({
-      period: { from: params.get("from"), to: params.get("to") },
+      period: { from: fromValue, to: toValue, timeZone: "America/Port-au-Prince" },
       summary,
       pendingDonationCount: pendingCount,
       byChannel: channelTotals.map((row) => ({
@@ -84,6 +80,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: error.message }, { status: error.message === "UNAUTHENTICATED" ? 401 : 403 });
     }
     if (error instanceof Error && error.message === "INVALID_DATE") return NextResponse.json({ error: "INVALID_DATE" }, { status: 400 });
+    if (error instanceof Error && error.message === "INVALID_DATE_RANGE") return NextResponse.json({ error: "INVALID_DATE_RANGE" }, { status: 400 });
     return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
   }
 }
