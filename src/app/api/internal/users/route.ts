@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { Prisma, UserRole } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { hash } from "bcryptjs";
 import { z } from "zod";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
@@ -11,13 +11,13 @@ const USERS_PER_PAGE = 20;
 const createUserSchema = z.object({
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   name: z.string().trim().min(2).max(120),
-  role: z.nativeEnum(UserRole),
+  role: z.enum(["ADMIN", "TREASURER", "COLLECTOR", "PROJECT_MANAGER"]),
   password: z.string().min(14).max(128),
 });
 const updateUserSchema = z.object({
   id: z.string().min(1).max(64),
   name: z.string().trim().min(2).max(120).optional(),
-  role: z.nativeEnum(UserRole).optional(),
+  role: z.enum(["ADMIN", "TREASURER", "COLLECTOR", "PROJECT_MANAGER"]).optional(),
   active: z.boolean().optional(),
 }).refine((value) => value.name !== undefined || value.role !== undefined || value.active !== undefined, { message: "NO_CHANGES" });
 
