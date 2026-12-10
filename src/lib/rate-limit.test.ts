@@ -9,7 +9,7 @@ import { enforceRateLimit } from "./rate-limit";
 describe("rate limit client identity", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    process.env.NEXTAUTH_SECRET = "n".repeat(40);
+    process.env.RATE_LIMIT_HASH_SECRET = "r".repeat(40);
     mocks.queryRaw.mockResolvedValue([{ count: 1, resetAt: new Date(Date.now() + 60_000) }]);
   });
 
@@ -20,7 +20,7 @@ describe("rate limit client identity", () => {
       "x-real-ip": "192.0.2.77",
     }});
     await enforceRateLimit(request, "checkout", 3, 60_000);
-    const expected = createHmac("sha256", process.env.NEXTAUTH_SECRET!)
+    const expected = createHmac("sha256", process.env.RATE_LIMIT_HASH_SECRET!)
       .update("checkout:203.0.113.10").digest("hex");
     expect(mocks.queryRaw.mock.calls[0][1]).toBe(expected);
   });
