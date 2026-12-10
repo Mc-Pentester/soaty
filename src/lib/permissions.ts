@@ -30,7 +30,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     "users:manage", "campaigns:manage", "campaigns:read", "campaigns:submit",
     "campaigns:approve", "campaigns:publish", "campaigns:suspend", "campaigns:archive", "campaigns:feature",
     "donors:create", "donors:read", "donors:manage",
-    "donations:create", "donations:read", "donations:validate", "donation-intents:read", "donation-intents:manage",
+    "donations:create", "donations:read", "donations:validate", "donation-intents:read", "donation-intents:manage",\n    "recurring-donations:read", "recurring-donations:manage",\n    "recurring-donations:read", "recurring-donations:manage",
     "expenses:create", "expenses:read", "expenses:manage",
     "treasury:read", "reports:read", "audit:read",
   ],
@@ -41,7 +41,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   ],
   COLLECTOR: ["campaigns:read", "donors:create", "donors:read", "donations:create", "donations:read"],
   MEMBER: [],
-  PROJECT_MANAGER: ["campaigns:manage", "campaigns:read", "campaigns:submit", "donations:read", "expenses:create", "expenses:read", "reports:read"],
+  PROJECT_MANAGER: ["campaigns:manage", "campaigns:read", "campaigns:submit", "donations:read", "recurring-donations:read", "expenses:create", "expenses:read", "reports:read"],
 };
 
 export function hasPermission(role: UserRole, permission: Permission): boolean {
