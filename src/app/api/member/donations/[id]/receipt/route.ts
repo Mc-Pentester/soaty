@@ -13,7 +13,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     const { id } = await context.params;
     // Ownership is enforced in the database query itself, not after loading by ID.
     const donation = await prisma.donation.findFirst({
-      where: { id, donor: { is: { email: member.email } } },
+      where: { id, donor: { is: { email: { equals: member.email, mode: "insensitive" } } } },
       include: { donor: { select: { name: true } }, campaign: { select: { title: true } } },
     });
     if (!donation) return NextResponse.json({ error: "DONATION_NOT_FOUND" }, { status: 404 });
