@@ -18,7 +18,7 @@ export async function GET(){
   const enrollments=await prisma.programEnrollment.findMany({orderBy:{enrolledAt:"desc"},take:300,
    select:{id:true,reference:true,status:true,enrolledAt:true,program:{select:{id:true,title:true,type:true,status:true}},
     beneficiary:{select:{id:true,reference:true,ageBand:true,family:{select:{reference:true,locality:true}}}}}});
-  const visibleEnrollments=actor.role==="TREASURER"?enrollments.map(({beneficiary,...row})=>({...row,beneficiary:{reference:"Masqué",ageBand:"",family:{reference:"Masqué",locality:"Masquée"}}})):enrollments;
+  const visibleEnrollments=actor.role==="TREASURER"?enrollments.map(enrollment=>({...enrollment,beneficiary:{reference:"Masqué",ageBand:"",family:{reference:"Masqué",locality:"Masquée"}}})):enrollments;
   return NextResponse.json({enrollments:visibleEnrollments},{headers:{"Cache-Control":"private, no-store"}});
  }catch(e){return fail(e);}
 }
