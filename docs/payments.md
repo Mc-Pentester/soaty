@@ -13,6 +13,12 @@
 
 Le retour du navigateur n'est jamais une preuve de paiement. Seule une confirmation vérifiée côté serveur modifie le registre. Un événement webhook signé ne suffit pas à lui seul : sa signature, son type, son statut, sa référence, son montant et sa devise doivent tous correspondre à la tentative SOATY. Les événements répétés sont dédupliqués et le règlement est idempotent.
 
+## Confirmations et reçus automatiques
+
+Après la validation serveur d'un paiement, le règlement crée dans la même transaction PostgreSQL un événement d'outbox si le donateur a fourni une adresse e-mail. L'événement contient le numéro de reçu, le montant, la devise et la campagne; aucun e-mail n'est créé pour un paiement non validé. Le worker `GET /api/cron/payment-email-outbox` envoie un e-mail Resend avec le reçu PDF en pièce jointe. Il utilise des verrous PostgreSQL (`SKIP LOCKED`), une clé d'idempotence Resend, des reprises avec délai exponentiel et un état terminal après huit tentatives.
+
+Configurer `PAYMENT_EMAIL_OUTBOX_SECRET` avec une valeur aléatoire d'au moins 32 caractères et appeler périodiquement `GET /api/cron/payment-email-outbox` (par exemple toutes les minutes) avec `Authorization: Bearer <PAYMENT_EMAIL_OUTBOX_SECRET>`. Configurer également `RESEND_API_KEY`, `RESEND_FROM_EMAIL` et un domaine d'envoi vérifié. Surveiller les événements en état `FAILED` dans la table `EmailOutbox`; ils nécessitent une intervention.
+
 ## Activation production
 
 Configurer dans l'environnement serveur SOATY :
