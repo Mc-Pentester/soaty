@@ -25,7 +25,7 @@ export async function GET(request: Request) {
       status: DonationStatus.VALIDATED,
       ...(dateFilter ? { validatedAt: dateFilter } : {}),
     };
-    const expenseWhere: Prisma.ExpenseWhereInput = dateFilter ? { incurredAt: dateFilter } : {};
+    const expenseWhere: Prisma.ExpenseWhereInput = { approval: { is: { status: "APPROVED" } }, ...(dateFilter ? { incurredAt: dateFilter } : {}) };
     const budgetWhere: Prisma.BudgetWhereInput = {
       ...(to ? { startsAt: { lt: to } } : {}),
       ...(from ? { endsAt: { gt: from } } : {}),

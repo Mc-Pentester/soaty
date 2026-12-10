@@ -4,6 +4,7 @@ import { hasPermission } from "./permissions";
 describe("role permissions", () => {
   it("grants administrators the complete permission set", () => {
     expect(hasPermission("ADMIN", "users:manage")).toBe(true);
+    expect(hasPermission("ADMIN", "expenses:approve")).toBe(true);
     expect(hasPermission("ADMIN", "audit:read")).toBe(true);
     expect(hasPermission("ADMIN", "donations:validate")).toBe(true);
     expect(hasPermission("ADMIN", "campaigns:read")).toBe(true);
@@ -46,6 +47,7 @@ describe("role permissions", () => {
     expect(hasPermission("PROJECT_MANAGER", "campaigns:approve")).toBe(false);
     expect(hasPermission("PROJECT_MANAGER", "campaigns:publish")).toBe(false);
     expect(hasPermission("PROJECT_MANAGER", "expenses:create")).toBe(true);
+    expect(hasPermission("PROJECT_MANAGER", "expenses:approve")).toBe(false);
     expect(hasPermission("PROJECT_MANAGER", "donors:read")).toBe(false);
     expect(hasPermission("PROJECT_MANAGER", "donors:create")).toBe(false);
     expect(hasPermission("PROJECT_MANAGER", "donors:manage")).toBe(false);
@@ -60,6 +62,7 @@ describe("role permissions", () => {
 
   it("allows treasurers to reconcile donations and read donor records", () => {
     expect(hasPermission("TREASURER", "donations:validate")).toBe(true);
+    expect(hasPermission("TREASURER", "expenses:approve")).toBe(true);
     expect(hasPermission("TREASURER", "campaigns:read")).toBe(true);
     expect(hasPermission("TREASURER", "campaigns:approve")).toBe(true);
     expect(hasPermission("TREASURER", "campaigns:publish")).toBe(false);
@@ -104,7 +107,7 @@ describe("donation permission boundaries", () => {
 describe("public member permission boundaries", () => {
   it("does not grant public donor accounts any internal staff permissions", () => {
     for (const permission of [
-      "users:manage", "campaigns:manage", "campaigns:read", "campaigns:approve",
+      "users:manage", "campaigns:manage", "campaigns:read", "campaigns:approve", "expenses:approve",
       "campaigns:publish", "donors:read", "donations:create", "donations:read",
       "donations:validate", "expenses:manage", "treasury:read", "reports:read", "audit:read",
       "beneficiaries:read", "beneficiaries:manage", "programs:read", "programs:manage",

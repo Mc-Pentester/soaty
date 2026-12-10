@@ -45,7 +45,7 @@ export async function GET() {
     });
     const totals = budgets.length ? await prisma.expense.groupBy({
       by: ["budgetId"],
-      where: { budgetId: { in: budgets.map((budget) => budget.id) } },
+      where: { budgetId: { in: budgets.map((budget) => budget.id) }, approval: { is: { status: "APPROVED" } } },
       _sum: { amountMinor: true },
       _count: { _all: true },
     }) : [];

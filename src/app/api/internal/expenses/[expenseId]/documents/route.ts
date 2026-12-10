@@ -15,8 +15,9 @@ export async function POST(request: Request, context: { params: Promise<{ expens
   try {
     const actor = await requirePermission("expenses:create");
     const { expenseId } = await context.params;
-    const expense = await prisma.expense.findUnique({ where: { id: expenseId }, select: { id: true } });
+    const expense = await prisma.expense.findUnique({ where: { id: expenseId }, select: { id: true, approval: { select: { status: true } } } });
     if (!expense) return NextResponse.json({ error: "EXPENSE_NOT_FOUND" }, { status: 404 });
+    if (expense.approval?.status !== "PENDING") return NextResponse.json({ error: "EXPENSE_APPROVAL_LOCKED" }, { status: 409 });
 
     const contentType = request.headers.get("content-type") ?? "";
     if (!contentType.toLowerCase().startsWith("multipart/form-data;")) {
@@ -40,6 +41,8 @@ export async function POST(request: Request, context: { params: Promise<{ expens
     storedKey = storageKey;
 
     const document = await prisma.$transaction(async (tx) => {
+      const currentApproval = await tx.expenseApproval.findUnique({ where: { expenseId }, select: { status: true } });
+      if (currentApproval?.status !== "PENDING") throw new Error("EXPENSE_APPROVAL_LOCKED");
       const created = await tx.expenseDocument.create({
         data: {
           expenseId, storageKey, originalName, mimeType: candidate.type,
@@ -68,6 +71,7 @@ export async function POST(request: Request, context: { params: Promise<{ expens
     if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message === "UNAUTHENTICATED" ? 401 : 403 });
     if (error instanceof Error && error.message === "DOCUMENT_STORAGE_NOT_CONFIGURED") return NextResponse.json({ error: "DOCUMENT_STORAGE_NOT_CONFIGURED" }, { status: 503 });
     if (error instanceof Error && error.message === "DOCUMENT_STORAGE_CONFIGURATION_INVALID") return NextResponse.json({ error: "DOCUMENT_STORAGE_CONFIGURATION_INVALID" }, { status: 503 });
+    if (error instanceof Error && error.message === "EXPENSE_APPROVAL_LOCKED") return NextResponse.json({ error: "EXPENSE_APPROVAL_LOCKED" }, { status: 409 });
     return NextResponse.json({ error: "DOCUMENT_UPLOAD_FAILED" }, { status: 500 });
   }
 }

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type ExpenseDocument = { id: string; originalName: string; mimeType: string; sizeBytes: number; createdAt: string };
-type Expense = { id: string; description: string; amountMinor: string; currency: "HTG" | "USD"; category: string; documents: ExpenseDocument[]; incurredAt: string; createdAt: string };
+type Expense = { id: string; description: string; amountMinor: string; currency: "HTG" | "USD"; category: string; documents: ExpenseDocument[]; approval: { status: "PENDING" | "APPROVED" | "REJECTED" } | null; incurredAt: string; createdAt: string };
 type Payload = { expenses: Expense[]; page: number; total: number; totalPages: number };
 type BudgetOption = { id: string; name: string; amountMinor: string; currency: "HTG" | "USD"; scopeName: string; startsAt: string; endsAt: string };
 const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
@@ -58,7 +58,7 @@ export default function ExpensesPage() {
       }) });
       const data = await response.json() as { expense?: Expense; error?: string };
       if (!response.ok) throw new Error(data.error === "VALIDATION_ERROR" ? "Vérifiez les champs obligatoires et le montant." : data.error ?? "Enregistrement impossible.");
-      setMessage("Dépense enregistrée et inscrite au journal d’audit."); setDescription(""); setAmount(""); setReason(""); setBudgetId(""); setPage(1); await load(1);
+      setMessage("Dépense soumise à approbation. Elle ne sera comptabilisée qu’après validation."); setDescription(""); setAmount(""); setReason(""); setBudgetId(""); setPage(1); await load(1);
     } catch (e) { setError(e instanceof Error ? e.message : "Erreur réseau."); } finally { setBusy(false); }
   }
 
@@ -76,7 +76,7 @@ export default function ExpensesPage() {
         <label style={{ display: "grid", gap: 6 }}>Catégorie<select value={category} onChange={e => setCategory(e.target.value)} style={field}>{categories.map(x => <option key={x}>{x}</option>)}</select></label>
         <label style={{ display: "grid", gap: 6 }}>Date de la dépense<input required type="date" value={incurredAt} onChange={e => setIncurredAt(e.target.value)} style={field} /></label>
         <label style={{ display: "grid", gap: 6 }}>Budget à imputer (facultatif)<select value={budgetId} onChange={e => setBudgetId(e.target.value)} style={field}><option value="">Aucun budget</option>{budgets.filter(item => item.currency === currency && incurredAt >= item.startsAt.slice(0, 10) && incurredAt <= item.endsAt.slice(0, 10)).map(item => <option key={item.id} value={item.id}>{item.scopeName} — {item.name}</option>)}</select></label>
-        <label style={{ display: "grid", gap: 6, gridColumn: "1 / -1" }}>Motif / référence de validation<textarea required minLength={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} style={{ ...field, minHeight: 76 }} /></label>
+        <label style={{ display: "grid", gap: 6, gridColumn: "1 / -1" }}>Motif de la dépense<textarea required minLength={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} style={{ ...field, minHeight: 76 }} /></label>
         <div><button disabled={busy} type="submit" style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "Enregistrement…" : "Enregistrer la dépense"}</button></div>
       </form>
       <p style={{ color: "var(--muted)", fontSize: 12 }}>Les montants sont stockés en unités mineures. HTG et USD ne sont jamais additionnés entre eux. Les justificatifs sont téléversés séparément dans un espace privé (PDF, JPEG ou PNG, 10 Mo maximum).</p>
@@ -89,24 +89,25 @@ export default function ExpensesPage() {
         <button type="submit" style={field}>Rechercher</button>
       </form>
       <div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{["Date", "Description", "Catégorie", "Montant", "Pièces justificatives"].map(x => <th key={x} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}</tr></thead><tbody>
+        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{["Date", "Description", "Catégorie", "Montant", "Validation", "Pièces justificatives"].map(x => <th key={x} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}</tr></thead><tbody>
           {rows.map(row => <tr key={row.id}>
             <td style={{ padding: 12 }}>{new Date(row.incurredAt).toLocaleDateString("fr-HT")}</td>
             <td style={{ padding: 12 }}>{row.description}</td>
             <td style={{ padding: 12 }}>{row.category}</td>
             <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(row.amountMinor, row.currency)}</td>
+            <td style={{ padding: 12, whiteSpace: "nowrap" }}>{row.approval?.status === "APPROVED" ? "Approuvée" : row.approval?.status === "REJECTED" ? "Rejetée" : "En attente"}</td>
             <td style={{ padding: 12, minWidth: 230 }}>
               <div style={{ display: "grid", gap: 6 }}>
                 {row.documents.map(document => <a key={document.id} href={"/api/internal/expense-documents/" + encodeURIComponent(document.id)} download style={{ overflowWrap: "anywhere" }}>{document.originalName}</a>)}
                 {row.documents.length === 0 && <span>—</span>}
-                <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--brand)", cursor: uploadBusyId === row.id ? "wait" : "pointer" }}>
+                {row.approval?.status === "PENDING" && <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--brand)", cursor: uploadBusyId === row.id ? "wait" : "pointer" }}>
                   {uploadBusyId === row.id ? "Téléversement…" : "Ajouter un justificatif"}
                   <input type="file" accept="application/pdf,image/jpeg,image/png" disabled={uploadBusyId !== null} onChange={async e => { const input = e.currentTarget; const file = input.files?.[0]; if (file) await uploadDocument(row.id, file); input.value = ""; }} style={{ maxWidth: 150, fontSize: 11 }} />
-                </label>
+                </label>}
               </div>
             </td>
           </tr>)}
-          {rows.length === 0 && <tr><td colSpan={5} style={{ padding: 18 }}>Aucune dépense enregistrée.</td></tr>}
+          {rows.length === 0 && <tr><td colSpan={6} style={{ padding: 18 }}>Aucune dépense enregistrée.</td></tr>}
         </tbody></table>
       </div>
       <div style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "end", marginTop: 12 }}><button disabled={page <= 1} onClick={() => setPage(x => x - 1)} style={field}>Précédent</button><span>Page {page} / {totalPages}</span><button disabled={page >= totalPages} onClick={() => setPage(x => x + 1)} style={field}>Suivant</button></div>

@@ -12,6 +12,7 @@ const navigation: { href: string; label: string; permission: Permission }[] = [
   { href: "/admin/intentions", label: "Demandes", permission: "donation-intents:read" },
   { href: "/admin/dons", label: "Registre des dons", permission: "donations:read" },
   { href: "/admin/depenses", label: "Registre des dépenses", permission: "expenses:read" },
+  { href: "/admin/approbation-depenses", label: "Approbation des dépenses", permission: "expenses:approve" },
   { href: "/admin/budgets", label: "Budgets", permission: "budgets:read" },
   { href: "/admin/rapprochement", label: "Rapprochement Tranzak", permission: "treasury:read" },
   { href: "/admin/beneficiaires", label: "Bénéficiaires", permission: "beneficiaries:read" },

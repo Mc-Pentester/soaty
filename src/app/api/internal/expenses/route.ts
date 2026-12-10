@@ -50,8 +50,8 @@ export async function GET(request: Request) {
     const total = await prisma.expense.count({ where });
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     const page = Math.min(pageValue, totalPages);
-    const rows = await prisma.expense.findMany({ where, orderBy: [{ incurredAt: "desc" }, { id: "asc" }], skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE, include: { documents: { orderBy: { createdAt: "desc" }, select: { id: true, originalName: true, mimeType: true, sizeBytes: true, createdAt: true } } } });
-    return NextResponse.json({ expenses: rows.map((row) => ({ ...serialize(row), documents: row.documents.map((document) => ({ ...document, createdAt: document.createdAt.toISOString() })) })), page, pageSize: PAGE_SIZE, total, totalPages }, { headers: { "Cache-Control": "private, no-store" } });
+    const rows = await prisma.expense.findMany({ where, orderBy: [{ incurredAt: "desc" }, { id: "asc" }], skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE, include: { approval: { select: { status: true, submittedById: true, decidedById: true, decisionReason: true, decidedAt: true } }, documents: { orderBy: { createdAt: "desc" }, select: { id: true, originalName: true, mimeType: true, sizeBytes: true, createdAt: true } } } });
+    return NextResponse.json({ expenses: rows.map((row) => ({ ...serialize(row), approval: row.approval, documents: row.documents.map((document) => ({ ...document, createdAt: document.createdAt.toISOString() })) })), page, pageSize: PAGE_SIZE, total, totalPages }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error instanceof Error && error.message === "INVALID_DATE") return NextResponse.json({ error: "INVALID_DATE" }, { status: 400 });
     if (error instanceof Error && error.message === "INVALID_DATE_RANGE") return NextResponse.json({ error: "INVALID_DATE_RANGE" }, { status: 400 });
@@ -74,6 +74,7 @@ export async function POST(request: Request) {
       const created = await tx.expense.create({
         data: { description: input.description, amountMinor: input.amount, currency: input.currency, category: input.category, incurredAt, budgetId: input.budgetId ?? null },
       });
+      await tx.expenseApproval.create({ data: { expenseId: created.id, submittedById: actor.id } });
       await tx.auditLog.create({
         data: {
           action: "CREATE", entityType: "Expense", entityId: created.id, expenseId: created.id, actorId: actor.id, reason: input.reason,
