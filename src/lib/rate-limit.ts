@@ -11,9 +11,25 @@ function rateLimitSecret() {
 }
 
 function clientKey(request: Request, scope: string) {
-  const address = request.headers.get("cf-connecting-ip")?.trim() || "";
-  if (!address || isIP(address) === 0) throw new Error("TRUSTED_CLIENT_IP_UNAVAILABLE");
-  return createHmac("sha256", rateLimitSecret()).update(scope).update(":").update(address).digest("hex");
+  const forwardedAddress = request.headers.get("cf-connecting-ip")?.trim() || "";
+
+  let address = forwardedAddress;
+
+  if (process.env.NODE_ENV === "development" && !address) {
+    // Local development only: all localhost requests share this bucket.
+    address = "127.0.0.1";
+  }
+
+  // Production must always receive a valid trusted Cloudflare IP.
+  if (!address || isIP(address) === 0) {
+    throw new Error("TRUSTED_CLIENT_IP_UNAVAILABLE");
+  }
+
+  return createHmac("sha256", rateLimitSecret())
+    .update(scope)
+    .update(":")
+    .update(address)
+    .digest("hex");
 }
 
 function identifierKey(scope: string, identifier: string) {
