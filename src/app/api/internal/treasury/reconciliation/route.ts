@@ -79,7 +79,7 @@ async function inspectAttempt(attempt: {
     }
 
     if (verifiedStatus === "completed") {
-      if (attempt.status !== PaymentAttemptStatus.COMPLETED || attempt.donation?.status !== DonationStatus.VALIDATED) {
+      if (attempt.status !== PaymentAttemptStatus.COMPLETED || !attempt.donation || attempt.donation.status !== DonationStatus.VALIDATED) {
         return {
           ...base, transactionId: payment.transactionId, providerStatus: verifiedStatus, result: "REVIEW",
           detail: "Paiement confirmé par Tranzak, mais le paiement local ou le don n’est pas finalisé. Vérification manuelle requise.",
