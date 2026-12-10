@@ -33,7 +33,7 @@ describe("member receipt access", () => {
     const response = await request("someone-elses-donation");
     expect(response.status).toBe(404);
     expect(mocks.findFirst).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: "someone-elses-donation", donor: { is: { email: "member@example.test" } } },
+      where: { id: "someone-elses-donation", donor: { is: { email: { equals: "member@example.test", mode: "insensitive" } } } },
     }));
   });
 
