@@ -18,6 +18,8 @@ export type Permission =
   | "donations:validate"
   | "donation-intents:read"
   | "donation-intents:manage"
+  | "recurring-donations:read"
+  | "recurring-donations:manage"
   | "expenses:create"
   | "expenses:read"
   | "expenses:manage"
@@ -30,12 +32,15 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     "users:manage", "campaigns:manage", "campaigns:read", "campaigns:submit",
     "campaigns:approve", "campaigns:publish", "campaigns:suspend", "campaigns:archive", "campaigns:feature",
     "donors:create", "donors:read", "donors:manage",
-    "donations:create", "donations:read", "donations:validate", "donation-intents:read", "donation-intents:manage",\n    "recurring-donations:read", "recurring-donations:manage",\n    "recurring-donations:read", "recurring-donations:manage",
+    "donations:create", "donations:read", "donations:validate", "donation-intents:read", "donation-intents:manage",
+    "recurring-donations:read", "recurring-donations:manage",
     "expenses:create", "expenses:read", "expenses:manage",
     "treasury:read", "reports:read", "audit:read",
   ],
   TREASURER: [
-    "campaigns:read", "campaigns:approve", "campaigns:suspend", "campaigns:archive", "donors:read", "donations:read", "donations:validate", "donation-intents:read", "donation-intents:manage",
+    "campaigns:read", "campaigns:approve", "campaigns:suspend", "campaigns:archive",
+    "donors:read", "donations:read", "donations:validate", "donation-intents:read", "donation-intents:manage",
+    "recurring-donations:read", "recurring-donations:manage",
     "expenses:create", "expenses:read", "expenses:manage",
     "treasury:read", "reports:read", "audit:read",
   ],
