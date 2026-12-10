@@ -212,6 +212,7 @@ model Campaign {
   donations Donation[]
   donationIntents DonationIntent[]
   recurringDonations RecurringDonation[]
+  budgets Budget[]
   auditEntries AuditLog[]
   createdAt DateTime @default(now())
   @@index([status, publishedAt])
@@ -338,9 +339,31 @@ model Expense {
   currency Currency
   category String
   documentUrl String?
+  budgetId String?
+  budget Budget? @relation(fields: [budgetId], references: [id], onDelete: Restrict)
   incurredAt DateTime
   createdAt DateTime @default(now())
   auditEntries AuditLog[]
+  @@index([budgetId, incurredAt])
+}
+
+model Budget {
+  id String @id @default(cuid())
+  name String
+  amountMinor BigInt
+  currency Currency
+  campaignId String?
+  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  programId String?
+  program HumanitarianProgram? @relation(fields: [programId], references: [id], onDelete: Restrict)
+  startsAt DateTime
+  endsAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  expenses Expense[]
+  auditEntries AuditLog[]
+  @@index([campaignId, currency, startsAt, endsAt])
+  @@index([programId, currency, startsAt, endsAt])
 }
 
 model AuditLog {
@@ -359,6 +382,8 @@ model AuditLog {
   campaign Campaign? @relation(fields: [campaignId], references: [id])
   expenseId String?
   expense Expense? @relation(fields: [expenseId], references: [id])
+  budgetId String?
+  budget Budget? @relation(fields: [budgetId], references: [id])
   donorId String?
   donor Donor? @relation(fields: [donorId], references: [id])
   createdAt DateTime @default(now())
