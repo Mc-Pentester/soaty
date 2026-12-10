@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { enforceRateLimit, enforceRateLimitByIdentifier } from "@/lib/rate-limit";
 import { readLimitedBody } from "@/lib/read-limited-body";
@@ -38,16 +38,27 @@ export async function POST(request: Request) {
     });
     if (!user || user.role !== "MEMBER" || user.emailVerifiedAt) return genericResponse();
 
-    const token = await issueEmailVerificationToken(user.id);
-    try {
-      await sendEmailVerification(user.email, user.name, token, input.lang);
-    } catch {
-      // Delete only this failed delivery's token; never invalidate another
-      // concurrently delivered verification link.
-      await prisma.emailVerificationToken.deleteMany({
-        where: { userId: user.id, tokenHash: hashVerificationToken(token) },
-      });
-    }
+    // Do not let Resend latency reveal whether the mailbox belongs to a member.
+    // Next.js keeps this task alive after the response on supported runtimes.
+    after(async () => {
+      let token: string;
+      try {
+        token = await issueEmailVerificationToken(user.id);
+      } catch {
+        return;
+      }
+
+      try {
+        await sendEmailVerification(user.email, user.name, token, input.lang);
+      } catch {
+        // Delete only this failed delivery's token; never invalidate another
+        // concurrently delivered verification link.
+        await prisma.emailVerificationToken.deleteMany({
+          where: { userId: user.id, tokenHash: hashVerificationToken(token) },
+        }).catch(() => undefined);
+      }
+    });
+
     return genericResponse();
   } catch (error) {
     if (error instanceof SyntaxError || error instanceof z.ZodError) return NextResponse.json({ error: "INVALID_REQUEST" }, { status: 400 });
