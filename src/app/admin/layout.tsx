@@ -6,7 +6,7 @@ import { hasPermission, type Permission } from "@/lib/permissions";
 import AdminNavigation from "./admin-navigation";
 
 const navigation: { href: string; label: string; permission: Permission }[] = [
-  { href: "/admin", label: "Vue d’ensemble", permission: "donors:read" },
+  { href: "/admin", label: "Vue d’ensemble", permission: "campaigns:read" },
   { href: "/admin/campagnes", label: "Campagnes", permission: "campaigns:read" },
   { href: "/admin/donateurs", label: "Donateurs", permission: "donors:read" },
   { href: "/admin/intentions", label: "Demandes", permission: "donation-intents:read" },
@@ -25,8 +25,6 @@ const STAFF_ROLES = [
 export default async function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   let actor;
   try {
-    // Re-read the active account and current role from PostgreSQL. A stale JWT
-    // must not keep a deactivated or downgraded staff member in the admin UI.
     actor = await requireRole(STAFF_ROLES);
   } catch (error) {
     if (error instanceof AuthorizationError) redirect("/connexion");
