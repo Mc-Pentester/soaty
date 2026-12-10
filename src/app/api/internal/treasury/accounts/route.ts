@@ -40,34 +40,46 @@ export async function GET() {
       where: { accountId: { in: accounts.map((account) => account.id) } },
       _sum: { amountMinor: true },
     }) : [];
-    const [incoming, outgoing] = accounts.length ? await Promise.all([
+    const [incoming, outgoing, allocations, payments] = accounts.length ? await Promise.all([
       prisma.treasuryTransfer.groupBy({ by: ["toAccountId"], where: { toAccountId: { in: accounts.map((account) => account.id) } }, _sum: { amountMinor: true } }),
       prisma.treasuryTransfer.groupBy({ by: ["fromAccountId"], where: { fromAccountId: { in: accounts.map((account) => account.id) } }, _sum: { amountMinor: true } }),
-    ]) : [[], []];
-    const totalsByAccount = new Map<string, { increases: bigint; decreases: bigint; incoming: bigint; outgoing: bigint }>();
+      prisma.treasuryDonationAllocation.groupBy({ by: ["accountId"], where: { accountId: { in: accounts.map((account) => account.id) } }, _sum: { amountMinor: true } }),
+      prisma.treasuryExpensePayment.groupBy({ by: ["accountId"], where: { accountId: { in: accounts.map((account) => account.id) } }, _sum: { amountMinor: true } }),
+    ]) : [[], [], [], []];
+    const totalsByAccount = new Map<string, { increases: bigint; decreases: bigint; incoming: bigint; outgoing: bigint; allocations: bigint; payments: bigint }>();
     for (const row of totals) {
-      const current = totalsByAccount.get(row.accountId) ?? { increases: 0n, decreases: 0n, incoming: 0n, outgoing: 0n };
+      const current = totalsByAccount.get(row.accountId) ?? { increases: 0n, decreases: 0n, incoming: 0n, outgoing: 0n, allocations: 0n, payments: 0n };
       if (row.direction === "INCREASE") current.increases = row._sum.amountMinor ?? 0n;
       else current.decreases = row._sum.amountMinor ?? 0n;
       totalsByAccount.set(row.accountId, current);
     }
     for (const row of incoming) {
-      const current = totalsByAccount.get(row.toAccountId) ?? { increases: 0n, decreases: 0n, incoming: 0n, outgoing: 0n };
+      const current = totalsByAccount.get(row.toAccountId) ?? { increases: 0n, decreases: 0n, incoming: 0n, outgoing: 0n, allocations: 0n, payments: 0n };
       current.incoming = row._sum.amountMinor ?? 0n;
       totalsByAccount.set(row.toAccountId, current);
     }
     for (const row of outgoing) {
-      const current = totalsByAccount.get(row.fromAccountId) ?? { increases: 0n, decreases: 0n, incoming: 0n, outgoing: 0n };
+      const current = totalsByAccount.get(row.fromAccountId) ?? { increases: 0n, decreases: 0n, incoming: 0n, outgoing: 0n, allocations: 0n, payments: 0n };
       current.outgoing = row._sum.amountMinor ?? 0n;
       totalsByAccount.set(row.fromAccountId, current);
     }
+    for (const row of allocations) {
+      const current = totalsByAccount.get(row.accountId) ?? { increases: 0n, decreases: 0n, incoming: 0n, outgoing: 0n, allocations: 0n, payments: 0n };
+      current.allocations = row._sum.amountMinor ?? 0n;
+      totalsByAccount.set(row.accountId, current);
+    }
+    for (const row of payments) {
+      const current = totalsByAccount.get(row.accountId) ?? { increases: 0n, decreases: 0n, incoming: 0n, outgoing: 0n, allocations: 0n, payments: 0n };
+      current.payments = row._sum.amountMinor ?? 0n;
+      totalsByAccount.set(row.accountId, current);
+    }
     return NextResponse.json({
       accounts: accounts.map((account) => {
-        const totals = totalsByAccount.get(account.id) ?? { increases: 0n, decreases: 0n, incoming: 0n, outgoing: 0n };
+        const totals = totalsByAccount.get(account.id) ?? { increases: 0n, decreases: 0n, incoming: 0n, outgoing: 0n, allocations: 0n, payments: 0n };
         return {
           id: account.id, name: account.name, type: account.type, currency: account.currency,
           openingBalanceMinor: account.openingBalanceMinor.toString(),
-          balanceMinor: (account.openingBalanceMinor + totals.increases - totals.decreases + totals.incoming - totals.outgoing).toString(),
+          balanceMinor: (account.openingBalanceMinor + totals.increases - totals.decreases + totals.incoming - totals.outgoing + totals.allocations - totals.payments).toString(),
           active: account.active, createdAt: account.createdAt.toISOString(),
           recentAdjustments: account.adjustments.map((entry) => ({
             id: entry.id, direction: entry.direction, amountMinor: entry.amountMinor.toString(),

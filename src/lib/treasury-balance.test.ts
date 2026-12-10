@@ -24,6 +24,18 @@ describe("treasury balance", () => {
     })).toBe(11_000n);
   });
 
+  it("adds allocated donations and subtracts paid expenses exactly once", () => {
+    expect(calculateTreasuryBalanceMinor({
+      openingBalanceMinor: 10_000n,
+      adjustmentIncreasesMinor: 0n,
+      adjustmentDecreasesMinor: 0n,
+      transfersIncomingMinor: 0n,
+      transfersOutgoingMinor: 0n,
+      donationAllocationsMinor: 7_500n,
+      expensePaymentsMinor: 2_250n,
+    })).toBe(15_250n);
+  });
+
   it("accounts for both transfer directions", () => {
     expect(calculateTreasuryBalanceMinor({
       openingBalanceMinor: 10_000n,

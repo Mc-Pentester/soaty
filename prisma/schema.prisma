@@ -173,6 +173,8 @@ model User {
   createdTreasuryAccounts TreasuryAccount[] @relation("TreasuryAccountCreator")
   recordedTreasuryAdjustments TreasuryAdjustment[] @relation("TreasuryAdjustmentRecorder")
   recordedTreasuryTransfers TreasuryTransfer[] @relation("TreasuryTransferRecorder")
+  recordedTreasuryDonationAllocations TreasuryDonationAllocation[] @relation("TreasuryDonationAllocationRecorder")
+  recordedTreasuryExpensePayments TreasuryExpensePayment[] @relation("TreasuryExpensePaymentRecorder")
 }
 
 model EmailVerificationToken {
@@ -264,6 +266,7 @@ model Donation {
   createdAt DateTime @default(now())
   validatedAt DateTime?
   auditEntries AuditLog[]
+  treasuryAllocations TreasuryDonationAllocation[]
   @@index([currency, createdAt])
   @@index([status, createdAt])
   @@index([campaignId, status, currency])
@@ -369,6 +372,7 @@ model Expense {
   auditEntries AuditLog[]
   documents ExpenseDocument[]
   approval ExpenseApproval?
+  treasuryPayments TreasuryExpensePayment[]
   @@index([budgetId, incurredAt])
 }
 
@@ -587,6 +591,8 @@ model TreasuryAccount {
   adjustments TreasuryAdjustment[]
   outgoingTransfers TreasuryTransfer[] @relation("TreasuryTransferSource")
   incomingTransfers TreasuryTransfer[] @relation("TreasuryTransferDestination")
+  donationAllocations TreasuryDonationAllocation[]
+  expensePayments TreasuryExpensePayment[]
   createdAt DateTime @default(now())
   @@index([active, currency, createdAt])
 }
@@ -623,5 +629,41 @@ model TreasuryTransfer {
   createdAt DateTime @default(now())
   @@index([fromAccountId, occurredAt, createdAt])
   @@index([toAccountId, occurredAt, createdAt])
+  @@index([recordedById, createdAt])
+}
+
+
+model TreasuryDonationAllocation {
+  id String @id @default(cuid())
+  donationId String
+  donation Donation @relation(fields: [donationId], references: [id], onDelete: Restrict)
+  accountId String
+  account TreasuryAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  amountMinor BigInt
+  allocatedAt DateTime
+  reason String
+  recordedById String
+  recordedBy User @relation("TreasuryDonationAllocationRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  @@index([donationId, allocatedAt, createdAt])
+  @@index([accountId, allocatedAt, createdAt])
+  @@index([recordedById, createdAt])
+}
+
+model TreasuryExpensePayment {
+  id String @id @default(cuid())
+  expenseId String
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+  accountId String
+  account TreasuryAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  amountMinor BigInt
+  paidAt DateTime
+  reason String
+  reference String?
+  recordedById String
+  recordedBy User @relation("TreasuryExpensePaymentRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  @@index([expenseId, paidAt, createdAt])
+  @@index([accountId, paidAt, createdAt])
   @@index([recordedById, createdAt])
 }
