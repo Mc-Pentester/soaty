@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { Currency, Prisma } from "@prisma/client";
+import { Currency, DonationLanguage, Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -20,7 +20,7 @@ const schema = z.object({
   amount,
   currency: z.nativeEnum(Currency),
   campaignId: z.string().min(1).max(64).optional().or(z.literal("")),
-  message: z.string().trim().max(500).optional(),
+  message: z.string().trim().max(500).optional(),\n  language: z.nativeEnum(DonationLanguage).default(DonationLanguage.FR),
   website: z.string().max(200).optional(),
 }).refine((value) => Boolean(value.email || value.phone), {
   message: "CONTACT_REQUIRED",
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
       }
       const created = await tx.donationIntent.create({
         data: { reference, name: input.name, email: input.email || null, phone: input.phone || null,
-          amountMinor: input.amount, currency: input.currency, campaignId, message: input.message || null },
+          amountMinor: input.amount, currency: input.currency, campaignId, message: input.message || null, language: input.language },
         select: { id: true, reference: true, createdAt: true },
       });
       await tx.auditLog.create({
