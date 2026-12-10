@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { Prisma } from "@prisma/client";
+import { Prisma, UserRole } from "@prisma/client";
 import { hash } from "bcryptjs";
 import { z } from "zod";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
