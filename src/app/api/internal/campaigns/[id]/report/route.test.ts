@@ -22,6 +22,7 @@ describe("campaign financial report authorization", () => {
     );
     expect(response.status).toBe(403);
     expect(await response.json()).toEqual({ error: "FORBIDDEN" });
+    expect(mocks.requireRole).toHaveBeenCalledWith(["ADMIN", "TREASURER"]);
   });
 
   it("returns unauthorized when no authenticated user is present", async () => {
