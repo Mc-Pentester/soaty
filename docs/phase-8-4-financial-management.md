@@ -22,8 +22,15 @@ La phase 8.4 complète progressivement le suivi financier de SOATY sans modifier
 - Création auditée, lecture privée sans cache et permissions dédiées.
 - Les dépenses non imputées restent visibles dans le registre général mais ne sont pas artificiellement affectées à un budget.
 
+### 8.4.3 — Rapprochement Tranzak (livré dans cette PR)
+- Tableau privé réservé à `treasury:read`, accessible aux administrateurs et trésoriers.
+- Consultation du détail du paiement et vérification du statut directement auprès de Tranzak.
+- Comparaison de la référence, de l’identifiant de transaction, du montant, de la devise, du statut local et du don validé.
+- Résultats classés en concordants, en attente, à examiner ou non vérifiables; aucune correction automatique.
+- Fenêtres de 7, 30 ou 90 jours, avec un plafond de 30 tentatives par actualisation et appels prestataire limités en concurrence.
+- Aucun changement de statut, création de don/reçu, remboursement ou écriture comptable depuis cet écran.
+
 ### Étapes suivantes de la phase
-- Rapprochement des transactions Tranzak et des dons confirmés, en lecture seule et sans simulation.
 - Rapports financiers enrichis, exports et états de transparence.
 - Gestion sécurisée des pièces justificatives (stockage privé, contrôle d’accès et téléchargement authentifié).
 
