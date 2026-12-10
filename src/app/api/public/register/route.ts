@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { readLimitedBody } from "@/lib/read-limited-body";
+import { issueEmailVerificationToken, sendEmailVerification } from "@/lib/resend";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -12,10 +13,14 @@ const registrationSchema = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   password: z.string().min(14).max(128),
+  lang: z.enum(["fr", "ht", "en"]).optional().default("fr"),
 }).strict();
 
 export async function POST(request: Request) {
   try {
+    if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL || !process.env.SOATY_PUBLIC_URL) {
+      return NextResponse.json({ error: "EMAIL_SERVICE_UNAVAILABLE" }, { status: 503 });
+    }
     let rateLimit: { allowed: boolean; retryAfterSeconds: number };
     try {
       rateLimit = await enforceRateLimit(request, "public-registration", 5, 60 * 60 * 1000);
@@ -55,7 +60,18 @@ export async function POST(request: Request) {
       return created;
     });
 
-    return NextResponse.json({ user }, { status: 201 });
+    try {
+      const token = await issueEmailVerificationToken(user.id);
+      await sendEmailVerification(user.email, user.name, token, input.lang);
+    } catch {
+      await prisma.$transaction([
+        prisma.auditLog.deleteMany({ where: { entityType: "User", entityId: user.id } }),
+        prisma.user.delete({ where: { id: user.id } }),
+      ]);
+      return NextResponse.json({ error: "EMAIL_DELIVERY_FAILED" }, { status: 503 });
+    }
+
+    return NextResponse.json({ message: "VERIFICATION_EMAIL_SENT" }, { status: 201 });
   } catch (error) {
     if (error instanceof SyntaxError) return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
     if (error instanceof z.ZodError) {
