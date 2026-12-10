@@ -82,6 +82,23 @@ enum EmailOutboxStatus {
   FAILED
 }
 
+enum RecurringFrequency {
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+enum RecurringDonationStatus {
+  ACTIVE
+  PAUSED
+  CANCELLED
+}
+
+enum RecurringPurpose {
+  GENERAL
+  PROGRAM_SPONSORSHIP
+}
+
 model User {
   id String @id @default(cuid())
   email String @unique
@@ -157,6 +174,7 @@ model Campaign {
   endsAt DateTime?
   donations Donation[]
   donationIntents DonationIntent[]
+  recurringDonations RecurringDonation[]
   auditEntries AuditLog[]
   createdAt DateTime @default(now())
   @@index([status, publishedAt])
@@ -208,6 +226,32 @@ model DonationIntent {
   updatedAt DateTime @updatedAt
   @@index([status, createdAt])
   @@index([campaignId])
+}
+
+model RecurringDonation {
+  id String @id @default(cuid())
+  reference String @unique
+  name String
+  email String?
+  phone String?
+  amountMinor BigInt
+  currency Currency
+  frequency RecurringFrequency
+  purpose RecurringPurpose @default(GENERAL)
+  status RecurringDonationStatus @default(ACTIVE)
+  language DonationLanguage @default(FR)
+  campaignId String?
+  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  consentedAt DateTime
+  nextDueAt DateTime
+  pausedAt DateTime?
+  cancelledAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status, nextDueAt])
+  @@index([campaignId, status])
+  @@index([email])
+  @@index([phone])
 }
 
 model PaymentAttempt {
