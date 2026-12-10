@@ -100,10 +100,10 @@ export default function ExpensesPage() {
               <div style={{ display: "grid", gap: 6 }}>
                 {row.documents.map(document => <a key={document.id} href={"/api/internal/expense-documents/" + encodeURIComponent(document.id)} download style={{ overflowWrap: "anywhere" }}>{document.originalName}</a>)}
                 {row.documents.length === 0 && <span>—</span>}
-                <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--brand)", cursor: uploadBusyId === row.id ? "wait" : "pointer" }}>
+                {row.approval?.status === "PENDING" && <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--brand)", cursor: uploadBusyId === row.id ? "wait" : "pointer" }}>
                   {uploadBusyId === row.id ? "Téléversement…" : "Ajouter un justificatif"}
                   <input type="file" accept="application/pdf,image/jpeg,image/png" disabled={uploadBusyId !== null} onChange={async e => { const input = e.currentTarget; const file = input.files?.[0]; if (file) await uploadDocument(row.id, file); input.value = ""; }} style={{ maxWidth: 150, fontSize: 11 }} />
-                </label>
+                </label>}
               </div>
             </td>
           </tr>)}
