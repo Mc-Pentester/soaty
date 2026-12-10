@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 const schema = z.object({
   direction: z.nativeEnum(TreasuryAdjustmentDirection),
-  amount: z.string().regex(/^\\d{1,12}(?:\\.\\d{1,2})?$/).transform((value) => {
+  amount: z.string().regex(/^\d{1,12}(?:\.\d{1,2})?$/).transform((value) => {
     const [whole, fraction = ""] = value.split(".");
     return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
   }).refine((value) => value > 0n, "AMOUNT_MUST_BE_POSITIVE"),
