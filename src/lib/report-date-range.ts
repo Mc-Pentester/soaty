@@ -1,7 +1,7 @@
 const BUSINESS_TIME_ZONE = "America/Port-au-Prince";
 
 function calendarDate(value: string): { year: number; month: number; day: number } {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) throw new Error("INVALID_DATE");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error("INVALID_DATE");
   const [year, month, day] = value.split("-").map(Number);
   const check = new Date(Date.UTC(year, month - 1, day));
   if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) {
@@ -20,9 +20,6 @@ function localMidnightToUtc(value: string): Date {
   const { year, month, day } = calendarDate(value);
   const targetAsUtc = Date.UTC(year, month - 1, day);
   let candidate = targetAsUtc;
-
-  // Resolve the UTC instant whose wall-clock representation is midnight in Haiti.
-  // Iteration also accounts for offset changes without assuming a fixed UTC offset.
   const formatter = new Intl.DateTimeFormat("en-CA", {
     timeZone: BUSINESS_TIME_ZONE,
     year: "numeric",
@@ -50,14 +47,10 @@ function localMidnightToUtc(value: string): Date {
   return new Date(candidate);
 }
 
-/**
- * Converts inclusive calendar dates selected in the administration UI into
- * a half-open UTC interval [from, to), using the Haiti business timezone.
- */
+/** Converts Haiti calendar dates into a half-open UTC interval [from, to). */
 export function parseReportDateRange(fromValue: string | null, toValue: string | null) {
   const from = fromValue ? localMidnightToUtc(fromValue) : null;
   const to = toValue ? localMidnightToUtc(addCalendarDay(toValue)) : null;
-
   if (from && to && from >= to) throw new Error("INVALID_DATE_RANGE");
   return { from, to };
 }
