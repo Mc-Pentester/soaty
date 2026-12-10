@@ -188,3 +188,40 @@ main:not(.soaty-home) button[type="submit"]:hover { background: #124b7d !importa
   .soaty-admin-nav a { padding: 9px 11px; }
   .soaty-admin-content { width: calc(100% - 32px); padding: 22px 0 44px; }
 }
+
+
+/* Align legacy application pages with the SOATY blue/green/orange system.
+   These aliases are scoped to app routes; .soaty-home remains untouched. */
+body:has(main:not(.soaty-home)) {
+  background: #f4f8fc;
+  color: #12345a;
+}
+main:not(.soaty-home) {
+  --brand: #1764a4;
+  --brand-dark: #124b7d;
+  --ink: #12345a;
+  --muted: #60758a;
+  --paper: #f4f8fc;
+  --line: #dce6ef;
+  --lime: #e5f1fb;
+  --cream: #f7fafd;
+}
+main:not(.soaty-home) :where(a[style*="background: #176b4b"],a[style*="background:#176b4b"]) {
+  background: #1764a4 !important;
+}
+main:not(.soaty-home) :where(a[style*="color: #176b4b"],a[style*="color:#176b4b"]) {
+  color: #1764a4 !important;
+}
+main:not(.soaty-home) :where(button[style*="background: var(--brand)"],button[style*="background:var(--brand)"]) {
+  background: #1764a4 !important;
+  color: #fff !important;
+}
+main:not(.soaty-home) :where(.donation-form button) { color: #fff !important; }
+main:not(.soaty-home) :where(section,article) { min-width: 0; }
+main:not(.soaty-home) :where(img) { max-width: 100%; }
+main:not(.soaty-home) :where(p,td,th,label) { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  main:not(.soaty-home)[style*="margin: 10vh auto"] { margin: 28px auto !important; padding: 20px !important; }
+  main:not(.soaty-home)[style*="margin: 72px auto"] { margin: 24px 16px !important; padding: 24px 18px !important; }
+  main:not(.soaty-home) :where(button,a[role="button"]) { max-width: 100%; }
+}
