@@ -7,15 +7,67 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum Currency { HTG USD }
-enum UserRole { ADMIN TREASURER COLLECTOR PROJECT_MANAGER MEMBER }
-enum CampaignStatus { DRAFT PENDING_APPROVAL APPROVED PUBLISHED SUSPENDED COMPLETED ARCHIVED }
-enum DonationChannel { ONLINE FIELD BANK_TRANSFER MOBILE_MONEY }
-enum DonationStatus { PENDING VALIDATED CANCELLED }
-enum DonationIntentStatus { OPEN CONTACTED CLOSED PAID }
-enum PaymentAttemptStatus { PENDING PROCESSING COMPLETED FAILED }
-enum PaymentMethod { MONCASH NATCASH }
-enum AuditAction { CREATE UPDATE VALIDATE CANCEL }
+enum Currency {
+  HTG
+  USD
+}
+
+enum UserRole {
+  ADMIN
+  TREASURER
+  COLLECTOR
+  PROJECT_MANAGER
+  MEMBER
+}
+
+enum CampaignStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  PUBLISHED
+  SUSPENDED
+  COMPLETED
+  ARCHIVED
+}
+
+enum DonationChannel {
+  ONLINE
+  FIELD
+  BANK_TRANSFER
+  MOBILE_MONEY
+}
+
+enum DonationStatus {
+  PENDING
+  VALIDATED
+  CANCELLED
+}
+
+enum DonationIntentStatus {
+  OPEN
+  CONTACTED
+  CLOSED
+  PAID
+}
+
+enum PaymentAttemptStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum PaymentMethod {
+  MONCASH
+  NATCASH
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  VALIDATE
+  CANCEL
+}
 
 model User {
   id String @id @default(cuid())

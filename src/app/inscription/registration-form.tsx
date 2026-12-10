@@ -59,6 +59,7 @@ export default function RegistrationForm({ lang }: { lang: keyof typeof copy }) 
   const [error, setError] = useState("");
   const [created, setCreated] = useState(false);
   const [resent, setResent] = useState(false);
+  const [canResend, setCanResend] = useState(false);
 
   async function resendVerification() {
     setResending(true);
@@ -68,6 +69,9 @@ export default function RegistrationForm({ lang }: { lang: keyof typeof copy }) 
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }),
       });
       if (response.ok) setResent(true);
+      else setError(t.generic);
+    } catch {
+      setError(t.generic);
     } finally {
       setResending(false);
     }
@@ -76,6 +80,7 @@ export default function RegistrationForm({ lang }: { lang: keyof typeof copy }) 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setCanResend(false);
     if (password !== confirmation) { setError(t.mismatch); return; }
     if (password.length < 14) { setError(t.short); return; }
     setPending(true);
@@ -86,7 +91,7 @@ export default function RegistrationForm({ lang }: { lang: keyof typeof copy }) 
       });
       const result = await response.json();
       if (!response.ok) {
-        if (result.error === "EMAIL_ALREADY_EXISTS") setError(t.duplicate);
+        if (result.error === "EMAIL_ALREADY_EXISTS") { setError(t.duplicate); setCanResend(true); }
         else if (result.error === "VALIDATION_ERROR") setError(t.short);
         else setError(t.generic);
         return;
@@ -129,6 +134,8 @@ export default function RegistrationForm({ lang }: { lang: keyof typeof copy }) 
                 <input required type="password" minLength={14} maxLength={128} autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} style={fieldStyle} />
               </label>
               {error ? <p role="alert" style={{ color: "#b42318", fontSize: 12, margin: 0 }}>{error}</p> : null}
+              {canResend ? <button type="button" onClick={resendVerification} disabled={resending} style={{ padding: 11, border: "1px solid #176b4b", borderRadius: 7, color: "#176b4b", background: "white", fontWeight: 700 }}>{resending ? "…" : t.resend}</button> : null}
+              {resent ? <p role="status" style={{ color: "#176b4b", fontSize: 13 }}>{t.resent}</p> : null}
               <button type="submit" disabled={pending} style={{ border: 0, borderRadius: 7, background: "#176b4b", color: "white", padding: 14, fontWeight: 800, cursor: pending ? "wait" : "pointer" }}>{pending ? t.pending : t.submit}</button>
             </form>
             <p style={{ color: "#65736b", fontSize: 12, lineHeight: 1.6, marginTop: 18 }}>{t.optional}</p>
