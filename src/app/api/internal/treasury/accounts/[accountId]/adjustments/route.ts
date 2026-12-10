@@ -4,6 +4,7 @@ import { z } from "zod";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
 import { InvalidJsonBodyError, parseJsonBody } from "@/lib/request-json";
 import { prisma } from "@/lib/prisma";
+import { calculateTreasuryBalanceMinor } from "@/lib/treasury-balance";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,8 +52,13 @@ export async function POST(request: Request, context: { params: Promise<{ accoun
       ]);
       const increases = totals.find((row) => row.direction === "INCREASE")?._sum.amountMinor ?? 0n;
       const decreases = totals.find((row) => row.direction === "DECREASE")?._sum.amountMinor ?? 0n;
-      const currentBalance = balanceAccount.openingBalanceMinor + increases - decreases
-        + (incoming._sum.amountMinor ?? 0n) - (outgoing._sum.amountMinor ?? 0n);
+      const currentBalance = calculateTreasuryBalanceMinor({
+        openingBalanceMinor: balanceAccount.openingBalanceMinor,
+        adjustmentIncreasesMinor: increases,
+        adjustmentDecreasesMinor: decreases,
+        transfersIncomingMinor: incoming._sum.amountMinor ?? 0n,
+        transfersOutgoingMinor: outgoing._sum.amountMinor ?? 0n,
+      });
       if (input.direction === "DECREASE" && input.amount > currentBalance) {
         throw new Error("INSUFFICIENT_TREASURY_BALANCE");
       }
