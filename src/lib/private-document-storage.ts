@@ -78,7 +78,7 @@ export function validateExpenseDocument(bytes: Uint8Array, declaredType: string)
 }
 
 export function safeDocumentName(name: string) {
-  const normalized = name.normalize("NFKC").replace(/[\\/\\\\]/g, "_").replace(/[\\u0000-\\u001f\\u007f]/g, "").trim();
+  const normalized = name.normalize("NFKC").replace(/[\/\\]/g, "_").replace(/[\u0000-\u001f\u007f]/g, "").trim();
   const base = normalized.slice(-160);
   return base && base !== "." && base !== ".." ? base : "justificatif";
 }
