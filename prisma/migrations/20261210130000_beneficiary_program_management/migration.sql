@@ -40,7 +40,7 @@ CREATE TABLE "AssistanceDistribution" (
 CREATE TABLE "ImpactAssessment" (
  "id" TEXT NOT NULL, "reference" TEXT NOT NULL, "programId" TEXT NOT NULL, "indicator" TEXT NOT NULL,
  "baselineValue" DECIMAL(14,3), "currentValue" DECIMAL(14,3) NOT NULL, "unit" TEXT NOT NULL,
- "assessedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "notes" TEXT, "recordedById" TEXT,
+ "assessedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "recordedById" TEXT,
  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, CONSTRAINT "ImpactAssessment_pkey" PRIMARY KEY ("id")
 );
 CREATE UNIQUE INDEX "BeneficiaryFamily_reference_key" ON "BeneficiaryFamily"("reference");
