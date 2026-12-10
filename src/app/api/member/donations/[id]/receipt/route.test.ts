@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ requireRole: vi.fn(), findFirst: vi.fn() }));
+const mocks = vi.hoisted(() => ({ requireRole: vi.fn(), findFirst: vi.fn(), AuthError: class extends Error {} }));
 vi.mock("@/lib/authorization", () => ({
-  AuthorizationError: class AuthorizationError extends Error {},
+  AuthorizationError: mocks.AuthError,
   requireRole: mocks.requireRole,
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: { donation: { findFirst: mocks.findFirst } } }));
@@ -22,9 +22,9 @@ describe("member receipt access", () => {
   });
 
   it("requires a MEMBER session", async () => {
-    mocks.requireRole.mockRejectedValue(new Error("UNAUTHENTICATED"));
+    mocks.requireRole.mockRejectedValue(new mocks.AuthError("UNAUTHENTICATED"));
     const response = await request();
-    expect(response.status).toBe(500);
+    expect(response.status).toBe(401);
     expect(mocks.findFirst).not.toHaveBeenCalled();
   });
 
