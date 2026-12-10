@@ -10,6 +10,7 @@ const errorText: Record<string, string> = {
   VALIDATION_ERROR: "Vérifiez les champs et le montant saisi.",
   TREASURY_ACCOUNT_INACTIVE: "Ce compte est inactif.",
   TREASURY_ACCOUNT_NOT_FOUND: "Ce compte n’existe plus.",
+  INSUFFICIENT_TREASURY_BALANCE: "Le solde disponible est insuffisant pour cette sortie.",
   FORBIDDEN: "Votre rôle ne permet pas cette opération.",
 };
 
