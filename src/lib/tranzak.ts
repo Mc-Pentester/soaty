@@ -41,6 +41,15 @@ async function providerRequest(path: string, init?: RequestInit) {
   return body;
 }
 
+export function isAllowedTranzakCheckoutUrl(value: string, configuredHosts = process.env.TRANZAK_CHECKOUT_HOSTS || "") {
+  let url: URL;
+  try { url = new URL(value); } catch { return false; }
+  if (url.protocol !== "https:" || url.username || url.password || url.port && url.port !== "443") return false;
+  const hosts = configuredHosts.split(",").map(host => host.trim().toLowerCase()).filter(Boolean);
+  if (hosts.length === 0) return false;
+  return hosts.includes(url.hostname.toLowerCase());
+}
+
 export async function createTranzakPayment(input: { amountMinor: bigint; currency: "HTG"; method: PaymentMethod; customerName: string; customerEmail: string | null; customerPhone: string | null; reference: string; intentId: string }) {
   const amount = Number(input.amountMinor) / 100;
   if (!Number.isFinite(amount) || amount < 1) throw new TranzakError("INVALID_PAYMENT_AMOUNT");
@@ -50,8 +59,8 @@ export async function createTranzakPayment(input: { amountMinor: bigint; currenc
   });
   const parsed = createResponseSchema.safeParse(body);
   if (!parsed.success) throw new TranzakError("INVALID_TRANZAK_CREATE_RESPONSE");
+  if (!isAllowedTranzakCheckoutUrl(parsed.data.payment_url)) throw new TranzakError("INVALID_TRANZAK_PAYMENT_URL");
   const paymentUrl = new URL(parsed.data.payment_url);
-  if (paymentUrl.protocol !== "https:" || paymentUrl.username || paymentUrl.password) throw new TranzakError("INVALID_TRANZAK_PAYMENT_URL");
   const providerAmountMinor = decimalToMinor(parsed.data.amount);
   if (parsed.data.currency !== input.currency || providerAmountMinor !== input.amountMinor) throw new TranzakError("TRANZAK_AMOUNT_CURRENCY_MISMATCH");
   return { transactionId: parsed.data.transaction_id, amountMinor: providerAmountMinor, currency: parsed.data.currency, paymentUrl: paymentUrl.toString() };
