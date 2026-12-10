@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { enforceRateLimit } from "@/lib/rate-limit";
+import { enforceRateLimit, enforceRateLimitByIdentifier } from "@/lib/rate-limit";
 import { readLimitedBody } from "@/lib/read-limited-body";
 import { hashVerificationToken, issueEmailVerificationToken, sendEmailVerification } from "@/lib/resend";
 import { prisma } from "@/lib/prisma";
@@ -11,11 +11,27 @@ const genericResponse = () => NextResponse.json({ message: "IF_ACCOUNT_NEEDS_VER
 
 export async function POST(request: Request) {
   try {
-    const limit = await enforceRateLimit(request, "public-verification-resend", 3, 60 * 60 * 1000);
-    if (!limit.allowed) return NextResponse.json({ error: "RATE_LIMITED" }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } });
+    // First limit by trusted edge IP before reading or parsing the body.
+    const ipLimit = await enforceRateLimit(request, "public-verification-resend-ip", 3, 60 * 60 * 1000);
+    if (!ipLimit.allowed) return NextResponse.json({ error: "RATE_LIMITED" }, { status: 429, headers: { "Retry-After": String(ipLimit.retryAfterSeconds) } });
+
     const body = await readLimitedBody(request, 2_048);
     if (body === null) return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
     const input = schema.parse(JSON.parse(body));
+
+    // A second independent bucket limits attempts against one mailbox, even
+    // when requests originate from many IP addresses. The key is HMACed.
+    const emailLimit = await enforceRateLimitByIdentifier(
+      "public-verification-resend-email",
+      input.email,
+      2,
+      60 * 60 * 1000,
+    );
+    if (!emailLimit.allowed) return NextResponse.json(
+      { error: "RATE_LIMITED" },
+      { status: 429, headers: { "Retry-After": String(emailLimit.retryAfterSeconds) } },
+    );
+
     const user = await prisma.user.findUnique({
       where: { email: input.email },
       select: { id: true, name: true, email: true, role: true, emailVerifiedAt: true },
