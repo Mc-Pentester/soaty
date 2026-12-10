@@ -20,12 +20,13 @@ integrationSuite("treasury adjustment PostgreSQL integration", () => {
   const suffix = randomUUID();
   const userId = actorId;
   const accountId = "treasury-race-" + suffix;
+  const reason = "Concurrent withdrawal integration test " + suffix;
   let accountCreated = false;
   let userCreated = false;
 
   afterAll(async () => {
+    await prisma.auditLog.deleteMany({ where: { entityType: "TreasuryAdjustment", reason } });
     if (accountCreated) {
-      await prisma.auditLog.deleteMany({ where: { entityType: "TreasuryAdjustment", entityId: { startsWith: "" } } });
       await prisma.treasuryAdjustment.deleteMany({ where: { accountId } });
       await prisma.treasuryAccount.deleteMany({ where: { id: accountId } });
     }
@@ -65,7 +66,7 @@ integrationSuite("treasury adjustment PostgreSQL integration", () => {
           direction: "DECREASE",
           amount: "80.00",
           occurredAt: new Date().toISOString(),
-          reason: "Concurrent withdrawal integration test",
+          reason,
         }),
       }),
       { params: Promise.resolve({ accountId }) },
@@ -83,7 +84,7 @@ integrationSuite("treasury adjustment PostgreSQL integration", () => {
         _sum: { amountMinor: true },
       }),
       prisma.auditLog.count({
-        where: { entityType: "TreasuryAdjustment", reason: "Concurrent withdrawal integration test" },
+        where: { entityType: "TreasuryAdjustment", reason },
       }),
     ]);
 
