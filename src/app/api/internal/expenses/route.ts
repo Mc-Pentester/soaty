@@ -19,7 +19,6 @@ const schema = z.object({
   currency: z.nativeEnum(Currency),
   category: z.string().trim().min(2).max(60),
   incurredAt: z.string().datetime({ offset: true }),
-  documentUrl: z.string().url().max(2048).refine((value) => value.startsWith("https://"), "HTTPS_REQUIRED").nullable().optional(),
   budgetId: z.string().min(1).max(64).nullable().optional(),
   reason: z.string().trim().min(3).max(500),
 });
@@ -29,7 +28,7 @@ function fail(error: unknown) {
   if (error instanceof z.ZodError) return NextResponse.json({ error: "VALIDATION_ERROR", details: error.flatten() }, { status: 400 });
   return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
 }
-const serialize = (expense: { id: string; description: string; amountMinor: bigint; currency: Currency; category: string; documentUrl: string | null; budgetId?: string | null; incurredAt: Date; createdAt: Date }) => ({ ...expense, amountMinor: expense.amountMinor.toString() });
+const serialize = (expense: { id: string; description: string; amountMinor: bigint; currency: Currency; category: string; budgetId?: string | null; incurredAt: Date; createdAt: Date }) => ({ id: expense.id, description: expense.description, amountMinor: expense.amountMinor.toString(), currency: expense.currency, category: expense.category, budgetId: expense.budgetId ?? null, incurredAt: expense.incurredAt, createdAt: expense.createdAt });
 
 export async function GET(request: Request) {
   try {
@@ -51,8 +50,8 @@ export async function GET(request: Request) {
     const total = await prisma.expense.count({ where });
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     const page = Math.min(pageValue, totalPages);
-    const rows = await prisma.expense.findMany({ where, orderBy: [{ incurredAt: "desc" }, { id: "asc" }], skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE });
-    return NextResponse.json({ expenses: rows.map(serialize), page, pageSize: PAGE_SIZE, total, totalPages }, { headers: { "Cache-Control": "private, no-store" } });
+    const rows = await prisma.expense.findMany({ where, orderBy: [{ incurredAt: "desc" }, { id: "asc" }], skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE, include: { documents: { orderBy: { createdAt: "desc" }, select: { id: true, originalName: true, mimeType: true, sizeBytes: true, createdAt: true } } } });
+    return NextResponse.json({ expenses: rows.map((row) => ({ ...serialize(row), documents: row.documents.map((document) => ({ ...document, createdAt: document.createdAt.toISOString() })) })), page, pageSize: PAGE_SIZE, total, totalPages }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error instanceof Error && error.message === "INVALID_DATE") return NextResponse.json({ error: "INVALID_DATE" }, { status: 400 });
     if (error instanceof Error && error.message === "INVALID_DATE_RANGE") return NextResponse.json({ error: "INVALID_DATE_RANGE" }, { status: 400 });
@@ -73,12 +72,12 @@ export async function POST(request: Request) {
         if (incurredAt < budget.startsAt || incurredAt >= budget.endsAt) throw new Error("EXPENSE_OUTSIDE_BUDGET_PERIOD");
       }
       const created = await tx.expense.create({
-        data: { description: input.description, amountMinor: input.amount, currency: input.currency, category: input.category, incurredAt, documentUrl: input.documentUrl ?? null, budgetId: input.budgetId ?? null },
+        data: { description: input.description, amountMinor: input.amount, currency: input.currency, category: input.category, incurredAt, budgetId: input.budgetId ?? null },
       });
       await tx.auditLog.create({
         data: {
           action: "CREATE", entityType: "Expense", entityId: created.id, expenseId: created.id, actorId: actor.id, reason: input.reason,
-          after: { description: created.description, amountMinor: created.amountMinor.toString(), currency: created.currency, category: created.category, budgetId: created.budgetId, incurredAt: created.incurredAt.toISOString(), hasDocument: Boolean(created.documentUrl) },
+          after: { description: created.description, amountMinor: created.amountMinor.toString(), currency: created.currency, category: created.category, budgetId: created.budgetId, incurredAt: created.incurredAt.toISOString() },
         },
       });
       return created;

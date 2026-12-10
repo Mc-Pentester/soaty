@@ -39,17 +39,23 @@ La phase 8.4 complète progressivement le suivi financier de SOATY sans modifier
 - Export protégé contre l’injection de formules CSV; réponses privées sans cache.
 - Accès aligné sur `reports:read`, comme la navigation de l’espace Rapports.
 
-### Étape suivante de la phase
-- Gestion sécurisée des pièces justificatives (stockage privé, contrôle d’accès et téléchargement authentifié).
+### 8.4.5 — Pièces justificatives sécurisées (implémentation livrée; configuration de production requise)
+- Stockage objet S3-compatible dans un bucket privé; clés générées côté serveur, jamais de lien public.
+- Téléversement réservé à `expenses:create`; téléchargement réservé à `expenses:read`.
+- PDF, JPEG et PNG vérifiés par signature binaire; taille limitée à 10 Mio avec lecture du corps multipart bornée.
+- Métadonnées minimales en base, empreinte SHA-256 et entrée d’audit pour chaque ajout.
+- Téléchargement via le serveur SOATY, contrôle de taille et d’intégrité, en-têtes `no-store`, `nosniff`, CSP restrictive et disposition en pièce jointe.
+- Les anciens champs URL sont conservés pour l’historique, mais ne sont plus acceptés par le formulaire ni renvoyés par l’API.
+- Configurer les variables `DOCUMENT_STORAGE_*` dans Render et un bucket privé avant les essais réels. Voir [guide de stockage sécurisé](./phase-8-4-5-secure-expense-documents.md).
 
 ## Règles comptables et de sécurité
 - Les dons ne deviennent des recettes qu’après validation; les paiements en attente/échoués ne sont jamais comptabilisés.
 - Les montants HTG et USD sont présentés séparément.
 - Toute dépense doit porter un motif et une trace d’audit.
 - Les corrections futures devront être tracées; pas de suppression destructive.
-- Les URL de justificatifs sont des références externes HTTPS seulement dans cette première livraison. Ne pas y placer de documents publics ou sensibles; le stockage privé sera ajouté dans une étape distincte.
+- Les nouvelles pièces justificatives sont stockées dans un bucket privé et ne sont servies qu’après autorisation serveur. Les anciens liens externes ne sont plus affichés ni exposés par l’API.
 - Les opérations financières restent privées et sans cache. Les rapports ne constituent pas des états bancaires certifiés : le solde est un indicateur calculé à partir des dons validés et des dépenses enregistrées, sans rapprochement automatique ni conversion entre devises.
 - La migration des bénéficiaires de la phase 8.3 et les dossiers d’enfants ne sont pas modifiés.
 
 ## Déploiement
-La sous-phase 8.4.1 réutilise le modèle `Expense` existant. La sous-phase 8.4.2 ajoute le modèle `Budget`, la relation facultative des dépenses vers un budget et une migration Prisma dédiée. La migration doit être appliquée par `prisma migrate deploy` avant d’activer la nouvelle interface. Les nouvelles routes et pages doivent être validées par la CI avant intégration.
+La sous-phase 8.4.1 réutilise le modèle `Expense` existant. La sous-phase 8.4.2 ajoute le modèle `Budget`; la sous-phase 8.4.5 ajoute `ExpenseDocument` et sa migration. Appliquer les migrations par `prisma migrate deploy`. Configurer le stockage objet privé dans Render avant d’activer les téléversements. Les routes et pages doivent être validées par la CI avant intégration.
