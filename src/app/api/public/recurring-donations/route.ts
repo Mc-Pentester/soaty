@@ -8,7 +8,7 @@ import { enforceRateLimit, enforceRateLimitByIdentifier } from "@/lib/rate-limit
 
 export const runtime = "nodejs";
 
-const amount = z.string().regex(/^\d{1,10}(?:\\.\d{1,2})?$/).transform(value => {
+const amount = z.string().regex(/^\d{1,10}(?:\.\d{1,2})?$/).transform(value => {
   const [whole, fraction = ""] = value.split(".");
   return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
 }).refine(value => value >= 100n && value <= 99999999999999n, "INVALID_AMOUNT");
