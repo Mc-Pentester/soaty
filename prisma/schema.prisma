@@ -69,6 +69,13 @@ enum AuditAction {
   CANCEL
 }
 
+enum EmailOutboxStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+}
+
 model User {
   id String @id @default(cuid())
   email String @unique
@@ -268,4 +275,23 @@ model AuditLog {
   createdAt DateTime @default(now())
   @@index([entityType, entityId, createdAt])
   @@index([donorId])
+}
+
+model EmailOutbox {
+  id String @id @default(cuid())
+  dedupeKey String @unique
+  recipient String
+  subject String
+  payload Json
+  status EmailOutboxStatus @default(PENDING)
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  lockedUntil DateTime?
+  sentAt DateTime?
+  providerMessageId String?
+  lastError String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status, nextAttemptAt])
+  @@index([status, lockedUntil])
 }
