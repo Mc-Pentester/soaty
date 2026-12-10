@@ -47,7 +47,7 @@ async function createReceiptPdf(payload: ReceiptPayload) {
   return Buffer.from(await pdf.save()).toString("base64");
 }
 
-export async function sendDonationReceiptEmail(recipient: string, subject: string, rawPayload: unknown) {
+export async function sendDonationReceiptEmail(recipient: string, subject: string, rawPayload: unknown, idempotencyKey: string) {
   const payload = rawPayload as ReceiptPayload;
   if (!payload || typeof payload.donationId !== "string" || typeof payload.receiptNumber !== "string"
     || typeof payload.donorName !== "string" || !/^(HTG|USD)$/.test(payload.currency)
@@ -66,7 +66,7 @@ export async function sendDonationReceiptEmail(recipient: string, subject: strin
   const pdf = await createReceiptPdf(payload);
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "Idempotency-Key": `soaty-receipt-${idempotencyKey}` },
     signal: AbortSignal.timeout(12_000),
     body: JSON.stringify({
       from,
