@@ -1,0 +1,29 @@
+name: Tranzak payment reconciliation
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tranzak-payment-reconciliation
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Reconcile pending Tranzak payments
+        env:
+          SOATY_BASE_URL: ${{ secrets.SOATY_BASE_URL }}
+          PAYMENT_RECONCILIATION_SECRET: ${{ secrets.PAYMENT_RECONCILIATION_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SOATY_BASE_URL" ] || [ -z "$PAYMENT_RECONCILIATION_SECRET" ]; then
+            echo "::error::Configure SOATY_BASE_URL and PAYMENT_RECONCILIATION_SECRET repository secrets."
+            exit 1
+          fi
+          base="${SOATY_BASE_URL%/}"
+          curl --fail-with-body --silent --show-error --retry 2 --retry-delay 5 --max-time 60 \
+            "$base/api/cron/tranzak-reconcile" \
+            -H "Authorization: Bearer $PAYMENT_RECONCILIATION_SECRET"
