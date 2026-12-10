@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
 
 type Account = { id: string; name: string; currency: "HTG" | "USD"; balanceMinor: string; active: boolean };
 type Donation = { id: string; receiptNumber: string; finalReceiptNumber: string | null; amountMinor: string; currency: "HTG" | "USD"; status: string; donor: { name: string } | null; campaign: { title: string } | null };
 type Expense = { id: string; description: string; amountMinor: string; currency: "HTG" | "USD"; approval: { status: "PENDING" | "APPROVED" | "REJECTED" } | null };
 type Allocation = { donation: { id: string }; amountMinor: string };
 type Payment = { expense: { id: string }; amountMinor: string };
-const field: React.CSSProperties = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
+const field: CSSProperties = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
 const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -119,6 +119,6 @@ export default function TreasuryPostingsPage() {
         <div><button disabled={busy || !expense || !selectedExpenseAccount || selectedExpenseAccount.currency !== expense.currency || expenseRemaining <= 0n} type="submit" style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "Enregistrement…" : "Enregistrer le paiement"}</button></div>
       </form>
     </section>
-    <p style={{ marginTop: 18, color: "var(--muted)", fontSize: 12 }}>Les affectations augmentent le solde de trésorerie, les paiements le diminuent. Ils ne créent ni ne modifient les dons, les approbations ou les dépenses comptables. Chaque mouvement est immuable et journalisé. Les contrôles serveur restent autoritaires même si l’historique affiché est paginé.</p>
+    <p style={{ marginTop: 18, color: "var(--muted)", fontSize: 12 }}>Les affectations augmentent le solde de trésorerie, les paiements le diminuent. Ils ne créent ni ne modifient les dons, les approbations ou les dépenses comptables. Chaque mouvement est immuable et journalisé. Les montants déjà affectés ou payés sont estimés à partir des 100 derniers mouvements chargés ; le serveur recalcule toujours le cumul complet avant chaque écriture.</p>
   </main>;
 }
