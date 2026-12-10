@@ -18,7 +18,7 @@ export default function ConnexionPage() {
       const requestedCallback = new URLSearchParams(window.location.search).get("callbackUrl");
       const callbackUrl = requestedCallback && requestedCallback.startsWith("/") && !requestedCallback.startsWith("//") && !requestedCallback.includes("\\")
         ? requestedCallback
-        : "/admin";
+        : "/espace";
       const result = await signIn("credentials", {
         email,
         password,
@@ -43,7 +43,7 @@ export default function ConnexionPage() {
       <a href="/" aria-label="SOATY accueil" style={{ display: "inline-block", width: 190, height: 58, background: "url(/brand/soaty-logo.svg) center / contain no-repeat" }} />
       <h1 style={{ fontSize: 32, marginTop: 36 }}>Espace membre</h1>
       <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>
-        Connectez-vous avec les identifiants qui vous ont été remis par un administrateur.
+        Connectez-vous à votre espace SOATY. Les membres de l’équipe utilisent les accès qui leur ont été attribués.
       </p>
       <form onSubmit={handleSubmit} style={{ display: "grid", gap: 16, marginTop: 28 }}>
         <label style={{ display: "grid", gap: 6 }}>
@@ -81,8 +81,11 @@ export default function ConnexionPage() {
           {pending ? "Connexion…" : "Se connecter"}
         </button>
       </form>
-      <p style={{ color: "var(--muted)", fontSize: 12, marginTop: 22 }}>
-        L’accès est réservé aux membres autorisés de SOATY.
+      <p style={{ color: "var(--muted)", fontSize: 13, marginTop: 22 }}>
+        Vous soutenez SOATY ? <a href="/inscription" style={{ color: "var(--brand)", fontWeight: 700 }}>Créer un compte donateur</a>.
+      </p>
+      <p style={{ color: "var(--muted)", fontSize: 12, marginTop: 12 }}>
+        Un compte est facultatif : vous pouvez faire un don sans vous inscrire.
       </p>
     </main>
   );

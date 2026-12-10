@@ -17,6 +17,7 @@ enum UserRole {
   TREASURER
   COLLECTOR
   PROJECT_MANAGER
+  MEMBER
 }
 
 enum CampaignStatus {

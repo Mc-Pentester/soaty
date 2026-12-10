@@ -73,7 +73,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
       <nav className="soaty-nav" aria-label="Navigation principale">
         <a className="active" href="#top">⌂ {t.home}</a><a href="#mission">{t.about}</a><a href="#mission">{t.actions}</a><Link href="/admin/campagnes">{t.campaigns}</Link><a href="#faq">{t.faq}</a><a href="#contact">{t.contact}</a>
       </nav>
-      <div className="soaty-header-tools"><div className="soaty-languages"><Link href="/?lang=fr" aria-current={lang === "fr" ? "page" : undefined}>FR</Link><Link href="/?lang=ht" aria-current={lang === "ht" ? "page" : undefined}>HT</Link><Link href="/?lang=en" aria-current={lang === "en" ? "page" : undefined}>EN</Link></div><Link className="soaty-donate" href={"/don?lang=" + lang}>♥ <span>{t.donate}</span></Link></div>
+      <div className="soaty-header-tools"><Link href={"/connexion?lang=" + lang} aria-label="Espace membre" style={{ color: "inherit", fontSize: 12, fontWeight: 700, textDecoration: "none", marginRight: 10 }}>Compte</Link><div className="soaty-languages"><Link href="/?lang=fr" aria-current={lang === "fr" ? "page" : undefined}>FR</Link><Link href="/?lang=ht" aria-current={lang === "ht" ? "page" : undefined}>HT</Link><Link href="/?lang=en" aria-current={lang === "en" ? "page" : undefined}>EN</Link></div><Link className="soaty-donate" href={"/don?lang=" + lang}>♥ <span>{t.donate}</span></Link></div>
     </div></header>
 
     <section className="soaty-hero soaty-hero--overlay">

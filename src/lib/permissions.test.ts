@@ -79,3 +79,16 @@ describe("donation permission boundaries", () => {
     expect(hasPermission("PROJECT_MANAGER", "donations:validate")).toBe(false);
   });
 });
+
+
+describe("public member permission boundaries", () => {
+  it("does not grant public donor accounts any internal staff permissions", () => {
+    for (const permission of [
+      "users:manage", "campaigns:manage", "campaigns:read", "campaigns:approve",
+      "campaigns:publish", "donors:read", "donations:create", "donations:read",
+      "donations:validate", "expenses:manage", "treasury:read", "reports:read", "audit:read",
+    ] as const) {
+      expect(hasPermission("MEMBER", permission)).toBe(false);
+    }
+  });
+});

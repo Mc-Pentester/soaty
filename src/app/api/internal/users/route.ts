@@ -8,16 +8,17 @@ import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 const USERS_PER_PAGE = 20;
+const STAFF_ROLES = [UserRole.ADMIN, UserRole.TREASURER, UserRole.COLLECTOR, UserRole.PROJECT_MANAGER];
 const createUserSchema = z.object({
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   name: z.string().trim().min(2).max(120),
-  role: z.nativeEnum(UserRole),
+  role: z.enum(["ADMIN", "TREASURER", "COLLECTOR", "PROJECT_MANAGER"]),
   password: z.string().min(14).max(128),
 });
 const updateUserSchema = z.object({
   id: z.string().min(1).max(64),
   name: z.string().trim().min(2).max(120).optional(),
-  role: z.nativeEnum(UserRole).optional(),
+  role: z.enum(["ADMIN", "TREASURER", "COLLECTOR", "PROJECT_MANAGER"]).optional(),
   active: z.boolean().optional(),
 }).refine((value) => value.name !== undefined || value.role !== undefined || value.active !== undefined, { message: "NO_CHANGES" });
 
@@ -28,6 +29,7 @@ function errorResponse(error: unknown) {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return NextResponse.json({ error: "EMAIL_ALREADY_EXISTS" }, { status: 409 });
   if (error instanceof Error && error.message === "LAST_ACTIVE_ADMIN") return NextResponse.json({ error: "LAST_ACTIVE_ADMIN" }, { status: 409 });
   if (error instanceof Error && error.message === "SELF_ROLE_CHANGE") return NextResponse.json({ error: "SELF_ROLE_CHANGE" }, { status: 409 });
+  if (error instanceof Error && error.message === "PUBLIC_MEMBER_ACCOUNT") return NextResponse.json({ error: "PUBLIC_MEMBER_ACCOUNT" }, { status: 409 });
   return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
 }
 
@@ -39,10 +41,12 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "INVALID_PAGE" }, { status: 400 });
     }
 
-    const total = await prisma.user.count();
+    const where = { role: { in: STAFF_ROLES } };
+    const total = await prisma.user.count({ where });
     const totalPages = Math.max(1, Math.ceil(total / USERS_PER_PAGE));
     const page = Math.min(requestedPage, totalPages);
     const users = await prisma.user.findMany({
+      where,
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       skip: (page - 1) * USERS_PER_PAGE,
       take: USERS_PER_PAGE,
@@ -83,6 +87,7 @@ export async function PATCH(request: Request) {
         where: { id: input.id }, select: { id: true, email: true, name: true, role: true, active: true },
       });
       if (!existing) return null;
+      if (existing.role === UserRole.MEMBER) throw new Error("PUBLIC_MEMBER_ACCOUNT");
       const nextRole = input.role ?? existing.role;
       const nextActive = input.active ?? existing.active;
       const removesActiveAdmin = existing.role === UserRole.ADMIN && existing.active && (nextRole !== UserRole.ADMIN || !nextActive);
