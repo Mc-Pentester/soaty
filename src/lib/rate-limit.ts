@@ -11,9 +11,25 @@ function rateLimitSecret() {
 }
 
 function clientKey(request: Request, scope: string) {
-  const address = request.headers.get("cf-connecting-ip")?.trim() || "";
-  if (!address || isIP(address) === 0) throw new Error("TRUSTED_CLIENT_IP_UNAVAILABLE");
-  return createHmac("sha256", rateLimitSecret()).update(scope).update(":").update(address).digest("hex");
+  const forwardedAddress = request.headers.get("cf-connecting-ip")?.trim() || "";
+
+  let address = forwardedAddress;
+
+  if (process.env.NODE_ENV === "development" && !address) {
+    // Local development only: all localhost requests share this bucket.
+    address = "127.0.0.1";
+  }
+
+  // Production must always receive a valid trusted Cloudflare IP.
+  if (!address || isIP(address) === 0) {
+    throw new Error("TRUSTED_CLIENT_IP_UNAVAILABLE");
+  }
+
+  return createHmac("sha256", rateLimitSecret())
+    .update(scope)
+    .update(":")
+    .update(address)
+    .digest("hex");
 }
 
 function identifierKey(scope: string, identifier: string) {
@@ -26,7 +42,7 @@ function identifierKey(scope: string, identifier: string) {
 async function enforceBucket(key: string, limit: number, windowMs: number) {
   const now = new Date();
   const resetAt = new Date(now.getTime() + windowMs);
-  const rows = await prisma.$queryRaw<Bucket[]>`
+  const rows = await prisma.$queryRaw<Bucket[]>\`
     INSERT INTO "RateLimitBucket" ("key", "count", "resetAt", "updatedAt")
     VALUES (${key}, 1, ${resetAt}, ${now})
     ON CONFLICT ("key") DO UPDATE SET
@@ -34,7 +50,7 @@ async function enforceBucket(key: string, limit: number, windowMs: number) {
       "resetAt" = CASE WHEN "RateLimitBucket"."resetAt" <= ${now} THEN ${resetAt} ELSE "RateLimitBucket"."resetAt" END,
       "updatedAt" = ${now}
     RETURNING "count", "resetAt"
-  `;
+  \`;
   const bucket = rows[0];
   if (!bucket) throw new Error("RATE_LIMIT_STORAGE_UNAVAILABLE");
   return {
