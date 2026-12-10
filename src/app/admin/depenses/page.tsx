@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
-type ExpenseDocument = { id: string; originalName: string; mimeType: string; sizeBytes: number; createdAt: string };\ntype Expense = { id: string; description: string; amountMinor: string; currency: "HTG" | "USD"; category: string; documents: ExpenseDocument[]; incurredAt: string; createdAt: string };
+type ExpenseDocument = { id: string; originalName: string; mimeType: string; sizeBytes: number; createdAt: string };
+type Expense = { id: string; description: string; amountMinor: string; currency: "HTG" | "USD"; category: string; documents: ExpenseDocument[]; incurredAt: string; createdAt: string };
 type Payload = { expenses: Expense[]; page: number; total: number; totalPages: number };
 type BudgetOption = { id: string; name: string; amountMinor: string; currency: "HTG" | "USD"; scopeName: string; startsAt: string; endsAt: string };
 const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
