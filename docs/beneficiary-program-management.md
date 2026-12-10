@@ -17,7 +17,7 @@
 - Les API sont internes, vérifient les permissions côté serveur à chaque requête et renvoient les réponses sensibles avec `Cache-Control: private, no-store`.
 - Aucune donnée de bénéficiaire n'est publiée sur le portail de dons.
 - La désactivation d'une famille désactive également ses bénéficiaires. Les inscriptions et distributions historiques sont conservées; aucune suppression destructive n'est proposée.
-- Les notes d'impact ne doivent contenir aucune donnée nominative ou donnée médicale d'enfant.
+- Les évaluations ne proposent aucun champ de notes libres : seuls les indicateurs et résultats agrégés sont enregistrés.
 
 ## Permissions
 - ADMIN : gestion complète des bénéficiaires, programmes, aides et évaluations.
