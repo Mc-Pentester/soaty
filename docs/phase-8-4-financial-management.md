@@ -48,7 +48,7 @@ La phase 8.4 complète progressivement le suivi financier de SOATY sans modifier
 - Les anciens champs URL sont conservés pour l’historique, mais ne sont plus acceptés par le formulaire ni renvoyés par l’API.
 - Configurer les variables `DOCUMENT_STORAGE_*` dans Render et un bucket privé avant les essais réels. Voir [guide de stockage sécurisé](./phase-8-4-5-secure-expense-documents.md).
 
-## Règles comptables et de sécurité
+### 8.4.6 — Contrôle interne et approbation des dépenses (livré dans cette PR)\n- Toute nouvelle dépense est créée en attente; elle ne peut pas être considérée comme une charge approuvée avant décision.\n- Seuls les administrateurs et trésoriers disposent de `expenses:approve`; les chefs de projet peuvent soumettre mais pas approuver.\n- Interdiction technique de l’auto-approbation, contrôle du statut en transaction sérialisable et motif obligatoire pour chaque décision.\n- Approbation bloquée sans au moins un justificatif privé; le rejet reste possible avec motif.\n- Chaque décision est inscrite au journal d’audit; les demandes déjà traitées ne peuvent pas être décidées une seconde fois.\n- Les dépenses en attente ou rejetées sont exclues des réalisés budgétaires et des rapports financiers.\n- Les dépenses historiques sont migrées au statut approuvé afin de préserver les chiffres déjà publiés; le workflow s’applique à toutes les nouvelles dépenses.\n\n## Règles comptables et de sécurité
 - Les dons ne deviennent des recettes qu’après validation; les paiements en attente/échoués ne sont jamais comptabilisés.
 - Les montants HTG et USD sont présentés séparément.
 - Toute dépense doit porter un motif et une trace d’audit.
@@ -58,4 +58,4 @@ La phase 8.4 complète progressivement le suivi financier de SOATY sans modifier
 - La migration des bénéficiaires de la phase 8.3 et les dossiers d’enfants ne sont pas modifiés.
 
 ## Déploiement
-La sous-phase 8.4.1 réutilise le modèle `Expense` existant. La sous-phase 8.4.2 ajoute le modèle `Budget`; la sous-phase 8.4.5 ajoute `ExpenseDocument` et sa migration. Appliquer les migrations par `prisma migrate deploy`. Configurer le stockage objet privé dans Render avant d’activer les téléversements. Les routes et pages doivent être validées par la CI avant intégration.
+La sous-phase 8.4.1 réutilise le modèle `Expense` existant. La sous-phase 8.4.2 ajoute le modèle `Budget`; la sous-phase 8.4.5 ajoute `ExpenseDocument`; la sous-phase 8.4.6 ajoute `ExpenseApproval` et migre les dépenses historiques au statut approuvé. Appliquer les migrations par `prisma migrate deploy`. Configurer le stockage objet privé dans Render avant d’activer les téléversements. Les routes et pages doivent être validées par la CI avant intégration.
