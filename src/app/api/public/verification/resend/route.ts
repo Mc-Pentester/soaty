@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { readLimitedBody } from "@/lib/read-limited-body";
-import { issueEmailVerificationToken, sendEmailVerification } from "@/lib/resend";
+import { hashVerificationToken, issueEmailVerificationToken, sendEmailVerification } from "@/lib/resend";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -26,7 +26,11 @@ export async function POST(request: Request) {
     try {
       await sendEmailVerification(user.email, user.name, token, input.lang);
     } catch {
-      await prisma.emailVerificationToken.deleteMany({ where: { userId: user.id } });
+      // Delete only this failed delivery's token; never invalidate another
+      // concurrently delivered verification link.
+      await prisma.emailVerificationToken.deleteMany({
+        where: { userId: user.id, tokenHash: hashVerificationToken(token) },
+      });
     }
     return genericResponse();
   } catch (error) {

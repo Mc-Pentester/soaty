@@ -10,7 +10,11 @@ export function hashVerificationToken(token: string) {
 
 export async function issueEmailVerificationToken(userId: string) {
   const token = randomBytes(32).toString("base64url");
-  await prisma.emailVerificationToken.deleteMany({ where: { userId } });
+  // Keep previously issued, unexpired links valid. A failed concurrent resend
+  // must never revoke a link that was successfully delivered.
+  await prisma.emailVerificationToken.deleteMany({
+    where: { userId, expiresAt: { lte: new Date() } },
+  });
   await prisma.emailVerificationToken.create({
     data: {
       userId,
