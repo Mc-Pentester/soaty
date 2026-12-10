@@ -16,7 +16,7 @@ export async function settleTranzakAttempt(input: {
   return prisma.$transaction(async tx => {
     const attempt = await tx.paymentAttempt.findUnique({
       where: { reference: input.reference },
-      include: { donationIntent: true },
+      include: { donationIntent: { include: { campaign: { select: { title: true } } } } },
     });
     if (!attempt || attempt.provider !== "TRANZAK") throw new Error("PAYMENT_ATTEMPT_NOT_FOUND");
     if (attempt.providerTransactionId && attempt.providerTransactionId !== input.transactionId) {
@@ -120,6 +120,25 @@ export async function settleTranzakAttempt(input: {
           data: { action: "CREATE", entityType: "Donation", entityId: donation.id, donationId: donation.id,
             after: { status: "VALIDATED", finalReceiptNumber, provider: "TRANZAK", providerTransactionId: input.transactionId, amountMinor: attempt.amountMinor.toString(), currency: attempt.currency } },
         });
+        if (donor.email) {
+          await tx.emailOutbox.create({
+            data: {
+              dedupeKey: "donation-receipt:" + donation.id,
+              recipient: donor.email,
+              subject: attempt.donationIntent.language === "HT" ? "Konfimasyon don SOATY ou" : attempt.donationIntent.language === "EN" ? "Your SOATY donation confirmation" : "Confirmation de votre don SOATY",
+              payload: {
+                donationId: donation.id,
+                language: attempt.donationIntent.language,
+                donorName: donor.name,
+                amountMinor: attempt.amountMinor.toString(),
+                currency: attempt.currency,
+                receiptNumber: finalReceiptNumber,
+                issuedAt: validatedAt.toISOString(),
+                campaignTitle: attempt.donationIntent.campaign?.title ?? null,
+              },
+            },
+          });
+        }
       }
       await tx.paymentAttempt.update({
         where: { id: attempt.id },
