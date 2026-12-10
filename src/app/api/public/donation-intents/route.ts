@@ -20,7 +20,8 @@ const schema = z.object({
   amount,
   currency: z.nativeEnum(Currency),
   campaignId: z.string().min(1).max(64).optional().or(z.literal("")),
-  message: z.string().trim().max(500).optional(),\n  language: z.nativeEnum(DonationLanguage).default(DonationLanguage.FR),
+  message: z.string().trim().max(500).optional(),
+  language: z.nativeEnum(DonationLanguage).default(DonationLanguage.FR),
   website: z.string().max(200).optional(),
 }).refine((value) => Boolean(value.email || value.phone), {
   message: "CONTACT_REQUIRED",
