@@ -58,7 +58,7 @@ export default function DonationForm({ campaigns, initialCampaignId, lang }: Pro
       </select>
     </label>
     <div className="donation-form-row">
-      <label>{t.amount}<input required inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" min="1" maxLength={13} pattern="[0-9]{1,10}([.][0-9]{1,2})?" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="100.00" /></label>
+      <label>{t.amount}<input required inputMode="decimal" minLength={1} maxLength={13} pattern="[0-9]{1,10}([.][0-9]{1,2})?" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="100.00" /></label>
       <label>{t.currency}<select value={currency} disabled={Boolean(campaignId)} onChange={(event) => setCurrency(event.target.value as "HTG" | "USD")}><option value="HTG">HTG</option><option value="USD">USD</option></select></label>
     </div>
     <label>{t.name}<input required minLength={2} maxLength={100} value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" /></label>
