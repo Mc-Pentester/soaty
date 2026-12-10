@@ -40,6 +40,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     "treasury:read", "reports:read", "audit:read",
   ],
   COLLECTOR: ["campaigns:read", "donors:create", "donors:read", "donations:create", "donations:read"],
+  MEMBER: [],
   PROJECT_MANAGER: ["campaigns:manage", "campaigns:read", "campaigns:submit", "donors:read", "donations:read", "expenses:create", "expenses:read", "reports:read"],
 };
 
