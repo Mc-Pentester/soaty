@@ -457,6 +457,7 @@ model HumanitarianProgram {
   enrollments ProgramEnrollment[]
   distributions AssistanceDistribution[]
   assessments ImpactAssessment[]
+  budgets Budget[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([status, type])
