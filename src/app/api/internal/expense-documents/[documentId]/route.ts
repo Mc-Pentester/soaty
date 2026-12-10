@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
 import { prisma } from "@/lib/prisma";
@@ -17,11 +18,11 @@ export async function GET(_request: Request, context: { params: Promise<{ docume
     const { documentId } = await context.params;
     const document = await prisma.expenseDocument.findUnique({
       where: { id: documentId },
-      select: { storageKey: true, originalName: true, mimeType: true, sizeBytes: true },
+      select: { storageKey: true, originalName: true, mimeType: true, sizeBytes: true, sha256: true },
     });
     if (!document) return NextResponse.json({ error: "DOCUMENT_NOT_FOUND" }, { status: 404 });
     const bytes = await getPrivateDocument(document.storageKey);
-    if (bytes.byteLength !== document.sizeBytes) return NextResponse.json({ error: "DOCUMENT_INTEGRITY_ERROR" }, { status: 500 });
+    if (bytes.byteLength !== document.sizeBytes || createHash("sha256").update(bytes).digest("hex") !== document.sha256) return NextResponse.json({ error: "DOCUMENT_INTEGRITY_ERROR" }, { status: 500 });
     return new NextResponse(Buffer.from(bytes), {
       headers: {
         "Content-Type": document.mimeType,
@@ -35,7 +36,7 @@ export async function GET(_request: Request, context: { params: Promise<{ docume
     });
   } catch (error) {
     if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message === "UNAUTHENTICATED" ? 401 : 403 });
-    if (error instanceof Error && error.message === "DOCUMENT_STORAGE_NOT_CONFIGURED") return NextResponse.json({ error: "DOCUMENT_STORAGE_NOT_CONFIGURED" }, { status: 503 });
+    if (error instanceof Error && ["DOCUMENT_STORAGE_NOT_CONFIGURED", "DOCUMENT_STORAGE_CONFIGURATION_INVALID"].includes(error.message)) return NextResponse.json({ error: error.message }, { status: 503 });
     if (error instanceof Error && error.message === "DOCUMENT_NOT_FOUND") return NextResponse.json({ error: "DOCUMENT_NOT_FOUND" }, { status: 404 });
     return NextResponse.json({ error: "DOCUMENT_DOWNLOAD_FAILED" }, { status: 500 });
   }
