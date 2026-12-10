@@ -5,6 +5,7 @@ describe("role permissions", () => {
   it("grants administrators the complete permission set", () => {
     expect(hasPermission("ADMIN", "users:manage")).toBe(true);
     expect(hasPermission("ADMIN", "expenses:approve")).toBe(true);
+    expect(hasPermission("ADMIN", "treasury:manage")).toBe(true);
     expect(hasPermission("ADMIN", "audit:read")).toBe(true);
     expect(hasPermission("ADMIN", "donations:validate")).toBe(true);
     expect(hasPermission("ADMIN", "campaigns:read")).toBe(true);
@@ -32,6 +33,7 @@ describe("role permissions", () => {
     expect(hasPermission("COLLECTOR", "donations:validate")).toBe(false);
     expect(hasPermission("COLLECTOR", "expenses:manage")).toBe(false);
     expect(hasPermission("COLLECTOR", "treasury:read")).toBe(false);
+    expect(hasPermission("COLLECTOR", "treasury:manage")).toBe(false);
     expect(hasPermission("COLLECTOR", "beneficiaries:read")).toBe(true);
     expect(hasPermission("COLLECTOR", "beneficiaries:manage")).toBe(true);
     expect(hasPermission("COLLECTOR", "programs:read")).toBe(true);
@@ -68,6 +70,7 @@ describe("role permissions", () => {
     expect(hasPermission("TREASURER", "campaigns:publish")).toBe(false);
     expect(hasPermission("TREASURER", "campaigns:submit")).toBe(false);
     expect(hasPermission("TREASURER", "treasury:read")).toBe(true);
+    expect(hasPermission("TREASURER", "treasury:manage")).toBe(true);
     expect(hasPermission("TREASURER", "donors:read")).toBe(true);
     expect(hasPermission("TREASURER", "donors:manage")).toBe(false);
     expect(hasPermission("TREASURER", "users:manage")).toBe(false);
@@ -123,7 +126,9 @@ describe("organization-wide financial report access", () => {
     expect(hasPermission("ADMIN", "treasury:read")).toBe(true);
     expect(hasPermission("TREASURER", "treasury:read")).toBe(true);
     expect(hasPermission("PROJECT_MANAGER", "treasury:read")).toBe(false);
+    expect(hasPermission("PROJECT_MANAGER", "treasury:manage")).toBe(false);
     expect(hasPermission("COLLECTOR", "treasury:read")).toBe(false);
     expect(hasPermission("MEMBER", "treasury:read")).toBe(false);
+    expect(hasPermission("MEMBER", "treasury:manage")).toBe(false);
   });
 });
