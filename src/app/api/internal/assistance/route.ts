@@ -15,10 +15,11 @@ function fail(e:unknown){
 }
 export async function GET(){
  try{
-  await requirePermission("assistance:read");
+  const actor=await requirePermission("assistance:read");
   const distributions=await prisma.assistanceDistribution.findMany({orderBy:{distributedAt:"desc"},take:300,
    include:{program:{select:{title:true,type:true}},enrollment:{select:{reference:true,beneficiary:{select:{reference:true,ageBand:true,family:{select:{reference:true,locality:true}}}}}}}});
-  return NextResponse.json({distributions},{headers:{"Cache-Control":"private, no-store"}});
+  const visibleDistributions=actor.role==="TREASURER"?distributions.map(({enrollment,...row})=>({...row,enrollment:{...enrollment,beneficiary:{reference:"Masqué",ageBand:"",family:{reference:"Masqué",locality:"Masquée"}}}})):distributions;
+  return NextResponse.json({distributions:visibleDistributions},{headers:{"Cache-Control":"private, no-store"}});
  }catch(e){return fail(e);}
 }
 export async function POST(request:Request){
