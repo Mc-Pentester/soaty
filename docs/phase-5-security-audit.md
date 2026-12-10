@@ -15,13 +15,13 @@ Base auditée : `main` après intégration de la Phase 4 (`31767030a28f22ed7f4ff
 
 **Risque : moyen.** Les API internes revalident déjà le compte et les permissions dans PostgreSQL via `requirePermission` / `requireRole`. En revanche, le layout serveur `/admin` lisait le rôle de la session JWT et construisait la navigation sans vérifier si le compte était encore actif ni si son rôle avait changé. Un utilisateur désactivé ou rétrogradé pouvait donc continuer à voir l'interface d'administration jusqu'à expiration de sa session, même si les API protégées refusaient les opérations.
 
-**Correction en cours dans cette PR :** le layout utilise maintenant `requireRole`, qui relit le compte actif et le rôle courant en base. La navigation continue d'utiliser la matrice centrale `hasPermission`.
+**Correction appliquée dans cette PR :** le layout utilise maintenant `requireRole`, qui relit le compte actif et le rôle courant en base. La navigation continue d'utiliser la matrice centrale `hasPermission`.
 
 ## Constat 2 — Rate limiting lié à un en-tête d'adresse IP propre à Cloudflare
 
 **Risque : élevé pour la disponibilité, dépendant de l'hébergement.** `src/lib/rate-limit.ts` exige `cf-connecting-ip`. Sur un hébergement qui ne fournit pas cet en-tête, les routes publiques protégées par le rate limiting renvoient `503 RATE_LIMIT_UNAVAILABLE`. La stratégie d'identification doit être alignée sur le proxy de confiance réellement utilisé en production. Ne pas accepter aveuglément un en-tête client falsifiable.
 
-**Suite :** vérifier l'en-tête garanti par l'hébergeur cible, documenter la frontière de confiance et ajouter des tests pour en-tête absent, invalide et falsifié avant de modifier la résolution IP.
+**Correction de code appliquée :** le rate limiter échoue fermé si `CF-Connecting-IP` manque ou est invalide et ignore `X-Forwarded-For` / `X-Real-IP` fournis par le client; des tests vérifient ces cas et l'impossibilité de contourner le quota en falsifiant XFF. **Point de déploiement encore ouvert :** Render documente l'usage de XFF, mais ce header n'est sûr que si la chaîne de proxies et l'écrasement des valeurs entrantes sont vérifiés. SOATY ne bascule pas vers XFF sans cette preuve. L'origine doit être protégée afin que `CF-Connecting-IP` soit fiable.
 
 ## Constat 3 — Énumération des comptes par l'inscription publique
 
@@ -31,7 +31,7 @@ Base auditée : `main` après intégration de la Phase 4 (`31767030a28f22ed7f4ff
 
 ## Constat 4 — Révocation des sessions après réinitialisation du mot de passe
 
-**Risque : moyen, à confirmer/corriger.** Les sessions NextAuth utilisent des JWT d'une durée maximale de huit heures. La réinitialisation du mot de passe remplace le hash et consomme les jetons de réinitialisation, mais le modèle utilisateur ne comporte pas encore de version de session ou de date de changement de mot de passe vérifiée à chaque requête. Un JWT déjà émis pourrait donc rester utilisable jusqu'à son expiration si le compte reste actif et conserve son rôle.
+**Risque : moyen.** Les sessions NextAuth utilisent des JWT d'une durée maximale de huit heures. La réinitialisation du mot de passe remplace le hash et consomme les jetons de réinitialisation, mais le modèle utilisateur ne comporte pas encore de version de session ou de date de changement de mot de passe vérifiée à chaque requête. Un JWT déjà émis pourrait donc rester utilisable jusqu'à son expiration si le compte reste actif et conserve son rôle.
 
 **Correction dans cette PR :** ajout de `User.sessionVersion`, incrément atomique lors de la réinitialisation, et revalidation de chaque JWT dans le callback NextAuth. Un jeton ancien, désactivé ou dont le rôle a changé est rejeté/synchronisé avant d'être remis en session. Les JWT antérieurs au déploiement, dépourvus de version, sont invalidés et nécessitent une nouvelle connexion.
 
@@ -39,7 +39,7 @@ Base auditée : `main` après intégration de la Phase 4 (`31767030a28f22ed7f4ff
 
 - Vérifier chaque route `/api/internal/**` : permission côté serveur, validation stricte, erreurs et audit.
 - Vérifier les routes d'inscription, vérification d'adresse e-mail et réinitialisation du mot de passe : anti-abus, expiration, usage unique et réponses anti-énumération.
-- Vérifier les cookies/sessions, la révocation après désactivation et réinitialisation du mot de passe, les en-têtes HTTP et les politiques de cache.
+- Vérifier les cookies/sessions, la révocation après désactivation et réinitialisation du mot de passe, les en-têtes HTTP et les politiques de cache. La révocation par `sessionVersion` est implémentée; compléter par une vérification des cookies et en-têtes.
 - Ajouter des tests d'autorisation négatifs et de sécurité des parcours sensibles.
 - Revoir les logs pour éviter l'exposition de données personnelles, de tokens ou de secrets.
 - Exécuter la CI complète et traiter chaque constat confirmé.
