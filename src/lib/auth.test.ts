@@ -13,7 +13,7 @@ vi.mock("bcryptjs", () => ({ compare: mocks.compare }));
 
 import { authOptions } from "@/lib/auth";
 
-const credentialsProvider = authOptions.providers[0] as CredentialsConfig;
+const credentialsProvider = authOptions.providers[0] as unknown as CredentialsConfig;
 const authorize = credentialsProvider.authorize!;
 
 function user(overrides: Record<string, unknown> = {}) {
@@ -38,7 +38,7 @@ describe("SOATY credentials authentication and email verification", () => {
 
   it("rejects a MEMBER account until its email is verified", async () => {
     mocks.findUnique.mockResolvedValue(user({ emailVerifiedAt: null }));
-    await expect(authorize({ email: "MEMBER@example.test", password: "valid-password" }, undefined))
+    await expect(authorize({ email: "MEMBER@example.test", password: "valid-password" }, {} as never))
       .rejects.toThrow("EMAIL_NOT_VERIFIED");
     expect(mocks.findUnique).toHaveBeenCalledWith(expect.objectContaining({
       where: { email: "member@example.test" },
