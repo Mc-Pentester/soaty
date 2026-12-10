@@ -74,7 +74,6 @@ export async function sendEmailVerification(email: string, name: string, token: 
   verificationUrl.searchParams.set("token", token);
   verificationUrl.searchParams.set("lang", lang);
   const t = messages[lang];
-  const safeName = escapeHtml(name);
   const safeUrl = escapeHtml(verificationUrl.toString());
 
   const response = await fetch("https://api.resend.com/emails", {
