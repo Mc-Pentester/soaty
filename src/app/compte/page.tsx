@@ -18,7 +18,7 @@ export default async function ComptePage() {
             <p style={{ margin: 0, fontSize: 13, color: "#65736b" }}>Nom : {member.name}</p>
             <p style={{ margin: "6px 0 0", fontSize: 13, color: "#65736b" }}>Courriel : {member.email}</p>
           </div>
-          <p style={{ marginTop: 22, fontSize: 12, color: "#65736b", lineHeight: 1.6 }}>La création d’un compte ne conditionne jamais la possibilité de faire un don. Les dons ne sont pas encore rattachés automatiquement à ce compte et aucun historique personnel ni reçu lié au compte n’est actuellement disponible. L’adresse e-mail n’a pas été vérifiée automatiquement.</p>
+          <p style={{ marginTop: 22, fontSize: 12, color: "#65736b", lineHeight: 1.6 }}>La création d’un compte ne conditionne jamais la possibilité de faire un don. Les dons ne sont pas encore rattachés automatiquement à ce compte et aucun historique personnel ni reçu lié au compte n’est actuellement disponible. Votre adresse e-mail a été vérifiée pour permettre l’activation de votre compte.</p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", marginTop: 22 }}>
             <Link href="/" style={{ display: "inline-block", padding: "12px 16px", borderRadius: 7, background: "#176b4b", color: "white", fontWeight: 700, textDecoration: "none" }}>Découvrir les campagnes</Link>
             <SignOutButton />
