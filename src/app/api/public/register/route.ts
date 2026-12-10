@@ -98,7 +98,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "VALIDATION_ERROR", details: error.flatten() }, { status: 400 });
     }
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      // Keep the response indistinguishable from a successful registration so the\n      // public endpoint cannot be used to enumerate existing member accounts.\n      return NextResponse.json({ message: "VERIFICATION_EMAIL_SENT" }, { status: 201 });
+      // Keep the response indistinguishable from a successful registration so the\n      // public endpoint cannot be used to enumerate existing member accounts.
+      return NextResponse.json({ message: "VERIFICATION_EMAIL_SENT" }, { status: 201 });
     }
     return NextResponse.json({ error: "REGISTRATION_FAILED" }, { status: 500 });
   }
