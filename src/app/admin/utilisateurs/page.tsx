@@ -111,7 +111,7 @@ export default function UsersPage() {
       </form>
       <p style={{ color: "var(--muted)", fontSize: 12, marginBottom: 0 }}>Le mot de passe doit contenir au moins 14 caractères. Ne le transmettez jamais dans un canal public.</p>
     </section>
-    <section style={{ marginTop: 30 }}><h2>Membres ({total})</h2>
+    <section style={{ marginTop: 30 }}><h2>Comptes de l’équipe ({total})</h2>
       <div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
         <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 700, textAlign: "left" }}>
           <thead><tr>{["Membre", "Rôle", "État", "Action"].map((label) => <th key={label} style={{ padding: 14, borderBottom: "1px solid #e2eae4" }}>{label}</th>)}</tr></thead>
@@ -125,7 +125,7 @@ export default function UsersPage() {
       </div>
       <nav aria-label="Pagination des utilisateurs" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: 14 }}>
         <button type="button" disabled={loading || page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))} style={{ padding: "8px 12px", border: "1px solid #cbd5ce", borderRadius: 7, background: "white" }}>Précédent</button>
-        <span aria-live="polite" style={{ color: "var(--muted)", fontSize: 14 }}>Page {page} sur {totalPages} · {total} membre(s)</span>
+        <span aria-live="polite" style={{ color: "var(--muted)", fontSize: 14 }}>Page {page} sur {totalPages} · {total} compte(s) du personnel</span>
         <button type="button" disabled={loading || page >= totalPages} onClick={() => setPage((current) => Math.min(totalPages, current + 1))} style={{ padding: "8px 12px", border: "1px solid #cbd5ce", borderRadius: 7, background: "white" }}>Suivant</button>
       </nav>
     </section>
