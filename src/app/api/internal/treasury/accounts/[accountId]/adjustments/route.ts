@@ -35,14 +35,24 @@ export async function POST(request: Request, context: { params: Promise<{ accoun
       const account = await tx.treasuryAccount.findUnique({ where: { id: accountId }, select: { id: true, name: true, currency: true, active: true } });
       if (!account) throw new Error("TREASURY_ACCOUNT_NOT_FOUND");
       if (!account.active) throw new Error("TREASURY_ACCOUNT_INACTIVE");
-      const totals = await tx.treasuryAdjustment.groupBy({
-        by: ["direction"], where: { accountId }, _sum: { amountMinor: true },
-      });
+      const [totals, incoming, outgoing, balanceAccount] = await Promise.all([
+        tx.treasuryAdjustment.groupBy({
+          by: ["direction"], where: { accountId }, _sum: { amountMinor: true },
+        }),
+        tx.treasuryTransfer.aggregate({
+          where: { toAccountId: accountId }, _sum: { amountMinor: true },
+        }),
+        tx.treasuryTransfer.aggregate({
+          where: { fromAccountId: accountId }, _sum: { amountMinor: true },
+        }),
+        tx.treasuryAccount.findUniqueOrThrow({
+          where: { id: accountId }, select: { openingBalanceMinor: true },
+        }),
+      ]);
       const increases = totals.find((row) => row.direction === "INCREASE")?._sum.amountMinor ?? 0n;
       const decreases = totals.find((row) => row.direction === "DECREASE")?._sum.amountMinor ?? 0n;
-      const currentBalance = (await tx.treasuryAccount.findUniqueOrThrow({
-        where: { id: accountId }, select: { openingBalanceMinor: true },
-      })).openingBalanceMinor + increases - decreases;
+      const currentBalance = balanceAccount.openingBalanceMinor + increases - decreases
+        + (incoming._sum.amountMinor ?? 0n) - (outgoing._sum.amountMinor ?? 0n);
       if (input.direction === "DECREASE" && input.amount > currentBalance) {
         throw new Error("INSUFFICIENT_TREASURY_BALANCE");
       }
