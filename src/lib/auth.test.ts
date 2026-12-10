@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { CredentialsConfig } from "next-auth/providers/credentials";
 
 const mocks = vi.hoisted(() => ({
   findUnique: vi.fn(),
@@ -11,10 +10,7 @@ vi.mock("@/lib/prisma", () => ({
 }));
 vi.mock("bcryptjs", () => ({ compare: mocks.compare }));
 
-import { authOptions } from "@/lib/auth";
-
-const credentialsProvider = authOptions.providers[0] as unknown as CredentialsConfig;
-const authorize = credentialsProvider.authorize!;
+import { authorizeCredentials } from "@/lib/auth";
 
 function user(overrides: Record<string, unknown> = {}) {
   return {
@@ -38,15 +34,20 @@ describe("SOATY credentials authentication and email verification", () => {
 
   it("rejects a MEMBER account until its email is verified", async () => {
     mocks.findUnique.mockResolvedValue(user({ emailVerifiedAt: null }));
-    await expect(authorize({ email: "MEMBER@example.test", password: "valid-password" }, {} as never))
-      .rejects.toThrow("EMAIL_NOT_VERIFIED");
+    await expect(authorizeCredentials({
+      email: "MEMBER@example.test",
+      password: "valid-password",
+    })).rejects.toThrow("EMAIL_NOT_VERIFIED");
     expect(mocks.findUnique).toHaveBeenCalledWith(expect.objectContaining({
       where: { email: "member@example.test" },
     }));
   });
 
   it("allows a MEMBER account after email verification", async () => {
-    const result = await authorize({ email: "MEMBER@example.test", password: "valid-password" }, {} as never);
+    const result = await authorizeCredentials({
+      email: "MEMBER@example.test",
+      password: "valid-password",
+    });
     expect(result).toMatchObject({
       id: "user-1", email: "member@example.test", name: "SOATY Member", role: "MEMBER",
     });
@@ -54,14 +55,19 @@ describe("SOATY credentials authentication and email verification", () => {
 
   it("does not require email verification for provisioned staff accounts", async () => {
     mocks.findUnique.mockResolvedValue(user({ role: "ADMIN", emailVerifiedAt: null }));
-    const result = await authorize({ email: "STAFF@example.test", password: "valid-password" }, {} as never);
+    const result = await authorizeCredentials({
+      email: "STAFF@example.test",
+      password: "valid-password",
+    });
     expect(result).toMatchObject({ id: "user-1", role: "ADMIN" });
   });
 
   it("rejects inactive accounts", async () => {
     mocks.findUnique.mockResolvedValue(user({ active: false }));
-    await expect(authorize({ email: "member@example.test", password: "valid-password" }, {} as never))
-      .resolves.toBeNull();
+    await expect(authorizeCredentials({
+      email: "member@example.test",
+      password: "valid-password",
+    })).resolves.toBeNull();
     expect(mocks.compare).not.toHaveBeenCalled();
   });
 });
