@@ -9,6 +9,26 @@ const credentialsSchema = z.object({
   password: z.string().min(1).max(128),
 });
 
+export async function authorizeCredentials(rawCredentials: unknown) {
+  const parsed = credentialsSchema.safeParse(rawCredentials);
+  if (!parsed.success) return null;
+
+  const email = parsed.data.email.toLowerCase();
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true, email: true, name: true, passwordHash: true, role: true, active: true, emailVerifiedAt: true },
+  });
+
+  if (!user?.active) return null;
+  const validPassword = await compare(parsed.data.password, user.passwordHash);
+  if (!validPassword) return null;
+  if (user.role === "MEMBER" && !user.emailVerifiedAt) {
+    throw new Error("EMAIL_NOT_VERIFIED");
+  }
+
+  return { id: user.id, email: user.email, name: user.name, role: user.role };
+}
+
 export const authOptions: NextAuthOptions = {
   session: { strategy: "jwt", maxAge: 8 * 60 * 60 },
   pages: { signIn: "/connexion" },
@@ -20,23 +40,7 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Mot de passe", type: "password" },
       },
       async authorize(rawCredentials) {
-        const parsed = credentialsSchema.safeParse(rawCredentials);
-        if (!parsed.success) return null;
-
-        const email = parsed.data.email.toLowerCase();
-        const user = await prisma.user.findUnique({
-          where: { email },
-          select: { id: true, email: true, name: true, passwordHash: true, role: true, active: true, emailVerifiedAt: true },
-        });
-
-        if (!user?.active) return null;
-        const validPassword = await compare(parsed.data.password, user.passwordHash);
-        if (!validPassword) return null;
-        if (user.role === "MEMBER" && !user.emailVerifiedAt) {
-          throw new Error("EMAIL_NOT_VERIFIED");
-        }
-
-        return { id: user.id, email: user.email, name: user.name, role: user.role };
+        return authorizeCredentials(rawCredentials);
       },
     }),
   ],
