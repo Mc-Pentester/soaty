@@ -48,16 +48,26 @@ Base auditée : `main` après intégration de la Phase 4 (`31767030a28f22ed7f4ff
 
 Cet audit est une revue de code ciblée, pas un test d'intrusion externe ni une certification. Aucun secret de production, compte marchand ou système en ligne n'a été testé. La page d'accueil approuvée et son CSS ne font pas partie des fichiers modifiés.
 
-
 ## Constat 5 — Accès trop large au rapport financier consolidé
 
 **Risque : élevé.** La route `GET /api/internal/reports/financial` vérifiait `reports:read`, permission également accordée au rôle `PROJECT_MANAGER`. Or cette route expose les totaux globaux des dons validés, les dépenses, les soldes HTG/USD, les dons en attente et les répartitions par canal et campagne. Cela dépasse le périmètre de lecture des opérations de projet.
 
 **Correction dans cette PR :** la route exige désormais `treasury:read`, permission accordée uniquement à `ADMIN` et `TREASURER`. Les tests de matrice de rôles verrouillent cette frontière. L'accès aux rapports de campagne reste soumis à la permission distincte `reports:read` et fera l'objet d'un contrôle de portée métier dédié.
 
-
 ## Constat 6 — En-têtes HTTP de sécurité et cache API
 
 **Risque : moyen.** La configuration Next.js désactivait déjà l'en-tête `X-Powered-By`, mais ne définissait pas de politique commune pour le framing, le MIME sniffing, le référent, les permissions navigateur ou le cache des réponses API.
 
 **Correction dans cette PR :** ajout de `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, une `Permissions-Policy` restrictive et HSTS en production. Toutes les routes `/api/**` reçoivent `Cache-Control: private, no-store, max-age=0`. Une politique CSP stricte reste à définir après inventaire des scripts, styles et ressources externes effectivement utilisés, afin de ne pas casser le paiement ni les images des campagnes.
+
+## Constat 7 — Exposition des coordonnées des donateurs aux responsables de projet
+
+**Risque : moyen.** La route `GET /api/internal/donors` renvoie les champs `email` et `phone` à tout rôle disposant de `donors:read`. Cette permission était attribuée à `PROJECT_MANAGER`, alors que ce rôle dispose déjà de la lecture des dons et des rapports de projet et n'a pas besoin, pour gérer les campagnes, d'accéder au répertoire complet des coordonnées personnelles. Les collecteurs conservent cet accès pour le suivi de terrain; la trésorerie et l'administration le conservent pour la gestion et la réconciliation.
+
+**Correction dans cette PR :** retrait de `donors:read` du rôle `PROJECT_MANAGER`. L'accès à l'accueil d'administration est désormais fondé sur le rôle du personnel actif, et non sur cette permission de données; les liens et sections donateurs restent conditionnés à la permission. Les tests verrouillent l'accès refusé aux responsables de projet sans supprimer leurs permissions de gestion des campagnes et de lecture des dons.
+
+## Constat 8 — Rapports de campagne non limités à un portefeuille de projets
+
+**Risque : à confirmer selon le modèle opérationnel.** `GET /api/internal/campaigns/[id]/report` autorise tout rôle ayant `reports:read`, notamment les responsables de projet, à consulter les contributions validées de n'importe quelle campagne en connaissant son identifiant. Le schéma actuel ne comporte pas de relation d'affectation entre un responsable de projet et une campagne; ajouter un filtre par propriétaire serait donc impossible sans définir et migrer ce modèle métier.
+
+**Décision dans cette PR :** ne pas inventer une règle d'affectation. Le constat est consigné comme risque résiduel à arbitrer avec le modèle opérationnel. Une restriction fiable nécessitera un champ ou une table d'affectation explicite, puis des tests d'accès inter-projets.
