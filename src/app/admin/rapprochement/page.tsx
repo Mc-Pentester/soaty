@@ -110,7 +110,8 @@ export default function TranzakReconciliationPage() {
       {loading && !data && <p style={{ color: "var(--muted)", marginTop: 18 }}>Interrogation de Tranzak en cours…</p>}
 
       {data && <>
-        <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 12, marginTop: 20 }}>
+        <p style={{ color: "var(--muted)", fontSize: 13, marginTop: 18 }}>Les indicateurs ci-dessous concernent uniquement la page affichée. Le total de la période et la pagination couvrent toutes les transactions.</p>
+        <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 12, marginTop: 12 }}>
           {([
             ["Transactions examinées", data.total],
             ["Concordantes", data.summary.matched],
