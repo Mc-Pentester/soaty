@@ -47,7 +47,8 @@ export async function PATCH(request:Request){
   const result=await prisma.$transaction(async tx=>{
    const before=await tx.humanitarianProgram.findUnique({where:{id:v.id}});
    if(!before)return null;
-   if(before.status==="ARCHIVED"&&v.status!=="ARCHIVED")throw new Error("PROGRAM_ARCHIVED");
+   const allowed:Record<string,string[]>={DRAFT:["ACTIVE","ARCHIVED"],ACTIVE:["PAUSED","COMPLETED","ARCHIVED"],PAUSED:["ACTIVE","ARCHIVED"],COMPLETED:["ARCHIVED"],ARCHIVED:[]};
+   if(!allowed[before.status].includes(v.status))throw new Error("INVALID_PROGRAM_TRANSITION");
    const after=await tx.humanitarianProgram.update({where:{id:v.id},data:{status:v.status}});
    await tx.auditLog.create({data:{action:"UPDATE",entityType:"HumanitarianProgram",entityId:after.id,actorId:actor.id,
     before:{status:before.status},after:{status:after.status}}});
@@ -56,7 +57,7 @@ export async function PATCH(request:Request){
   if(!result)return NextResponse.json({error:"PROGRAM_NOT_FOUND"},{status:404});
   return NextResponse.json({program:result});
  }catch(e){
-  if(e instanceof Error&&e.message==="PROGRAM_ARCHIVED")return NextResponse.json({error:"PROGRAM_ARCHIVED"},{status:409});
+  if(e instanceof Error&&e.message==="INVALID_PROGRAM_TRANSITION")return NextResponse.json({error:"INVALID_PROGRAM_TRANSITION"},{status:409});
   return fail(e);
  }
 }
