@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import type { UserRole } from "@prisma/client";
 import { authOptions } from "@/lib/auth";
 import { hasPermission, type Permission } from "@/lib/permissions";
+import AdminNavigation from "./admin-navigation";
 
 const navigation: { href: string; label: string; permission: Permission }[] = [
   { href: "/admin", label: "Vue d’ensemble", permission: "donors:read" },
@@ -34,9 +35,7 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
           <Link href="/">Voir le site</Link>
         </div>
       </header>
-      <nav className="soaty-admin-nav" aria-label="Navigation de l’administration">
-        {items.map((item) => <Link key={item.href} href={item.href}>{item.label}</Link>)}
-      </nav>
+      <AdminNavigation items={items.map(({ href, label }) => ({ href, label }))} />
       <div className="soaty-admin-content">{children}</div>
     </div>
   );
