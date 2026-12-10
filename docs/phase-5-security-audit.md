@@ -54,3 +54,10 @@ Cet audit est une revue de code ciblée, pas un test d'intrusion externe ni une 
 **Risque : élevé.** La route `GET /api/internal/reports/financial` vérifiait `reports:read`, permission également accordée au rôle `PROJECT_MANAGER`. Or cette route expose les totaux globaux des dons validés, les dépenses, les soldes HTG/USD, les dons en attente et les répartitions par canal et campagne. Cela dépasse le périmètre de lecture des opérations de projet.
 
 **Correction dans cette PR :** la route exige désormais `treasury:read`, permission accordée uniquement à `ADMIN` et `TREASURER`. Les tests de matrice de rôles verrouillent cette frontière. L'accès aux rapports de campagne reste soumis à la permission distincte `reports:read` et fera l'objet d'un contrôle de portée métier dédié.
+
+
+## Constat 6 — En-têtes HTTP de sécurité et cache API
+
+**Risque : moyen.** La configuration Next.js désactivait déjà l'en-tête `X-Powered-By`, mais ne définissait pas de politique commune pour le framing, le MIME sniffing, le référent, les permissions navigateur ou le cache des réponses API.
+
+**Correction dans cette PR :** ajout de `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, une `Permissions-Policy` restrictive et HSTS en production. Toutes les routes `/api/**` reçoivent `Cache-Control: private, no-store, max-age=0`. Une politique CSP stricte reste à définir après inventaire des scripts, styles et ressources externes effectivement utilisés, afin de ne pas casser le paiement ni les images des campagnes.
