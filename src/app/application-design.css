@@ -254,3 +254,31 @@ main:not(.soaty-home) :where(form button[type="submit"]) { min-height: 48px; }
   main:not(.soaty-home)[style*="padding: 10vh 20px"] { padding: 28px 16px !important; }
   main:not(.soaty-home) :where(section[style*="padding: 30px"],section[style*="padding: 28px"]) { padding: 22px 18px !important; }
 }
+
+
+/* Shared administration navigation: active route and always-available sign out. */
+.soaty-admin-nav a.is-active {
+  background: #eaf3fb;
+  color: #145b96;
+  box-shadow: inset 0 -2px 0 #1764a4;
+}
+.soaty-admin-nav a:focus-visible,
+.soaty-admin-signout:focus-visible {
+  outline: 3px solid #f5b84e;
+  outline-offset: 3px;
+}
+.soaty-admin-signout {
+  display: block;
+  margin: 12px max(24px, calc((100vw - 1200px) / 2)) 0 auto;
+  padding: 8px 13px;
+  min-height: 40px;
+  border: 1px solid #cbd9e6;
+  border-radius: 9px;
+  background: #fff;
+  color: #1764a4;
+  cursor: pointer;
+}
+.soaty-admin-signout:hover { background: #f4f8fc; }
+@media (max-width: 760px) {
+  .soaty-admin-signout { margin: 10px 16px 0 auto; }
+}
