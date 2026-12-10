@@ -59,7 +59,7 @@ export async function GET() {
       totalsByAccount.set(row.toAccountId, current);
     }
     for (const row of outgoing) {
-      const current = totalsByAccount.get(row.fromAccountId) ?? { increases: 0n, decreases: 0n, incoming: 0n, outgoing: 0n };
+      const current = totalsByAccount.get(row.fromAccountId) ?? { increases: 0n, decreases: 0n, incoming: 0n, outgoing: 0n, allocations: 0n, payments: 0n };
       current.outgoing = row._sum.amountMinor ?? 0n;
       totalsByAccount.set(row.fromAccountId, current);
     }
