@@ -70,7 +70,7 @@ export async function POST(request: Request) {
     if (error instanceof z.ZodError) return NextResponse.json({ error: "VALIDATION_ERROR", details: error.flatten() }, { status: 400 });
     if (error instanceof Error && error.message === "CAMPAIGN_UNAVAILABLE") return NextResponse.json({ error: "CAMPAIGN_UNAVAILABLE" }, { status: 409 });
     if (error instanceof SyntaxError) return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
-    if (error instanceof Prisma.PrismaClientKnownRequestError) return NextResponse.json({ error: "REQUEST_NOT_ACCEPTED" }, { status: 400 });
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {\n      if (error.code === "P2002" || error.code === "P2034") return NextResponse.json({ error: "REQUEST_CONFLICT" }, { status: 409 });\n      return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });\n    }
     return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
   }
 }
