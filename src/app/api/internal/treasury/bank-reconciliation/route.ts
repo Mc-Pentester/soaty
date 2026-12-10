@@ -30,7 +30,7 @@ function fail(error: unknown) {
   if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message === "UNAUTHENTICATED" ? 401 : 403 });
   if (error instanceof InvalidJsonBodyError) return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
   if (error instanceof z.ZodError) return NextResponse.json({ error: "VALIDATION_ERROR", details: error.flatten() }, { status: 400 });
-  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return NextResponse.json({ error: "TREASURY_CONCURRENT_UPDATE" }, { status: 409 });
+  if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2034", "P2002"].includes(error.code)) return NextResponse.json({ error: error.code === "P2002" ? "LEDGER_ENTRY_ALREADY_RECONCILED" : "TREASURY_CONCURRENT_UPDATE" }, { status: 409 });
   return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
 }
 
@@ -59,8 +59,13 @@ export async function POST(request: Request) {
       if (!account) throw new Error("TREASURY_ACCOUNT_NOT_FOUND");
       if (account.type !== TreasuryAccountType.BANK) throw new Error("BANK_ACCOUNT_REQUIRED");
       if (!account.active) throw new Error("TREASURY_ACCOUNT_INACTIVE");
-      const overlap = await tx.treasuryBankStatement.findFirst({ where: { accountId: account.id, periodStart: { lte: end }, periodEnd: { gte: start } }, select: { id: true } });
+      const [overlap, previous] = await Promise.all([
+        tx.treasuryBankStatement.findFirst({ where: { accountId: account.id, periodStart: { lte: end }, periodEnd: { gte: start } }, select: { id: true } }),
+        tx.treasuryBankStatement.findFirst({ where: { accountId: account.id, periodEnd: { lt: start } }, orderBy: { periodEnd: "desc" }, select: { status: true, closingBalanceMinor: true } }),
+      ]);
       if (overlap) throw new Error("STATEMENT_PERIOD_OVERLAP");
+      if (previous && previous.status !== TreasuryBankStatementStatus.RECONCILED) throw new Error("PREVIOUS_STATEMENT_NOT_RECONCILED");
+      if (previous && previous.closingBalanceMinor !== input.openingBalance) throw new Error("OPENING_BALANCE_DOES_NOT_MATCH_PREVIOUS");
       const created = await tx.treasuryBankStatement.create({ data: { accountId: account.id, periodStart: start, periodEnd: end, openingBalanceMinor: input.openingBalance, closingBalanceMinor: input.closingBalance, createdById: actor.id }, include: { account: { select: { id: true, name: true, currency: true } } } });
       await tx.auditLog.create({ data: { action: "CREATE", entityType: "TreasuryBankStatement", entityId: created.id, actorId: actor.id, reason: "Ouverture d'un rapprochement bancaire", after: { accountId: account.id, periodStart: start.toISOString(), periodEnd: end.toISOString(), openingBalanceMinor: input.openingBalance.toString(), closingBalanceMinor: input.closingBalance.toString(), currency: account.currency } } });
       return created;
@@ -68,7 +73,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ statement: { ...statement, openingBalanceMinor: statement.openingBalanceMinor.toString(), closingBalanceMinor: statement.closingBalanceMinor.toString() } }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error instanceof Error && error.message === "TREASURY_ACCOUNT_NOT_FOUND") return NextResponse.json({ error: error.message }, { status: 404 });
-    if (error instanceof Error && ["BANK_ACCOUNT_REQUIRED", "TREASURY_ACCOUNT_INACTIVE", "STATEMENT_PERIOD_OVERLAP"].includes(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });
+    if (error instanceof Error && ["BANK_ACCOUNT_REQUIRED", "TREASURY_ACCOUNT_INACTIVE", "STATEMENT_PERIOD_OVERLAP", "PREVIOUS_STATEMENT_NOT_RECONCILED", "OPENING_BALANCE_DOES_NOT_MATCH_PREVIOUS"].includes(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });
     return fail(error);
   }
 }
@@ -130,7 +135,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error instanceof Error && error.message === "STATEMENT_NOT_FOUND") return NextResponse.json({ error: error.message }, { status: 404 });
-    if (error instanceof Error && ["STATEMENT_ALREADY_RECONCILED","LINE_OUTSIDE_STATEMENT_PERIOD","STATEMENT_LINE_ALREADY_MATCHED","LEDGER_ENTRY_NOT_FOUND_OR_DIRECTION_MISMATCH","LEDGER_ACCOUNT_MISMATCH","LEDGER_AMOUNT_MISMATCH","LEDGER_DATE_OUTSIDE_PERIOD","UNMATCHED_STATEMENT_LINES","STATEMENT_CLOSING_BALANCE_MISMATCH"].includes(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });
+    if (error instanceof Error && ["STATEMENT_ALREADY_RECONCILED","LINE_OUTSIDE_STATEMENT_PERIOD","STATEMENT_LINE_ALREADY_MATCHED","LEDGER_ENTRY_NOT_FOUND_OR_DIRECTION_MISMATCH","LEDGER_ACCOUNT_MISMATCH","LEDGER_AMOUNT_MISMATCH","LEDGER_DATE_OUTSIDE_PERIOD","UNMATCHED_STATEMENT_LINES","STATEMENT_CLOSING_BALANCE_MISMATCH","LEDGER_ENTRY_ALREADY_RECONCILED"].includes(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });
     if (error instanceof Error && error.message === "STATEMENT_LINE_NOT_FOUND") return NextResponse.json({ error: error.message }, { status: 404 });
     return fail(error);
   }
