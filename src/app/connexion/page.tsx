@@ -27,7 +27,9 @@ export default function ConnexionPage() {
       });
 
       if (!result || result.error) {
-        setError("Identifiants invalides ou compte désactivé.");
+        setError(result?.error?.includes("EMAIL_NOT_VERIFIED")
+          ? "Confirmez votre adresse e-mail depuis le message envoyé par SOATY avant de vous connecter."
+          : "Identifiants invalides ou compte désactivé.");
         return;
       }
       window.location.assign(result.url || callbackUrl);
@@ -48,36 +50,14 @@ export default function ConnexionPage() {
       <form onSubmit={handleSubmit} style={{ display: "grid", gap: 16, marginTop: 28 }}>
         <label style={{ display: "grid", gap: 6 }}>
           Courriel
-          <input
-            type="email"
-            name="email"
-            autoComplete="username"
-            required
-            maxLength={254}
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            style={{ padding: 12, border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit" }}
-          />
+          <input type="email" name="email" autoComplete="username" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} style={{ padding: 12, border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit" }} />
         </label>
         <label style={{ display: "grid", gap: 6 }}>
           Mot de passe
-          <input
-            type="password"
-            name="password"
-            autoComplete="current-password"
-            required
-            maxLength={128}
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            style={{ padding: 12, border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit" }}
-          />
+          <input type="password" name="password" autoComplete="current-password" required maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} style={{ padding: 12, border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit" }} />
         </label>
         {error ? <p role="alert" style={{ color: "#b42318", margin: 0 }}>{error}</p> : null}
-        <button
-          type="submit"
-          disabled={pending}
-          style={{ padding: 13, border: 0, borderRadius: 8, background: "var(--brand)", color: "white", fontWeight: 700, cursor: pending ? "wait" : "pointer" }}
-        >
+        <button type="submit" disabled={pending} style={{ padding: 13, border: 0, borderRadius: 8, background: "var(--brand)", color: "white", fontWeight: 700, cursor: pending ? "wait" : "pointer" }}>
           {pending ? "Connexion…" : "Se connecter"}
         </button>
       </form>

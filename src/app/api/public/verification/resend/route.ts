@@ -1,0 +1,36 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { enforceRateLimit } from "@/lib/rate-limit";
+import { readLimitedBody } from "@/lib/read-limited-body";
+import { issueEmailVerificationToken, sendEmailVerification } from "@/lib/resend";
+import { prisma } from "@/lib/prisma";
+
+export const runtime = "nodejs";
+const schema = z.object({ email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()) }).strict();
+const genericResponse = () => NextResponse.json({ message: "IF_ACCOUNT_NEEDS_VERIFICATION_EMAIL_SENT" });
+
+export async function POST(request: Request) {
+  try {
+    const limit = await enforceRateLimit(request, "public-verification-resend", 3, 60 * 60 * 1000);
+    if (!limit.allowed) return NextResponse.json({ error: "RATE_LIMITED" }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } });
+    const body = await readLimitedBody(request, 2_048);
+    if (body === null) return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
+    const input = schema.parse(JSON.parse(body));
+    const user = await prisma.user.findUnique({
+      where: { email: input.email },
+      select: { id: true, name: true, email: true, role: true, emailVerifiedAt: true },
+    });
+    if (!user || user.role !== "MEMBER" || user.emailVerifiedAt) return genericResponse();
+
+    const token = await issueEmailVerificationToken(user.id);
+    try {
+      await sendEmailVerification(user.email, user.name, token);
+    } catch {
+      await prisma.emailVerificationToken.deleteMany({ where: { userId: user.id } });
+    }
+    return genericResponse();
+  } catch (error) {
+    if (error instanceof SyntaxError || error instanceof z.ZodError) return NextResponse.json({ error: "INVALID_REQUEST" }, { status: 400 });
+    return NextResponse.json({ error: "VERIFICATION_RESEND_UNAVAILABLE" }, { status: 503 });
+  }
+}

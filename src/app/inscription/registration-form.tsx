@@ -6,44 +6,44 @@ import { useState, type FormEvent } from "react";
 const copy = {
   fr: {
     title: "Créer mon compte SOATY",
-    intro: "Créez votre espace personnel pour préparer le suivi de votre compte. Le suivi des dons et les reçus liés au compte ne sont pas encore disponibles.",
+    intro: "Créez votre espace personnel. Une confirmation de votre adresse e-mail sera nécessaire avant la première connexion.",
     name: "Nom complet", email: "Adresse e-mail", password: "Mot de passe", confirm: "Confirmer le mot de passe",
     submit: "Créer mon compte", pending: "Création…", login: "Déjà un compte ? Se connecter",
-    optional: "La création d’un compte est facultative : vous pouvez faire un don sans vous inscrire. L’adresse e-mail n’est pas encore vérifiée automatiquement ; utilisez une adresse à laquelle vous avez accès.",
-    mismatch: "Les mots de passe ne correspondent pas.",
-    short: "Le mot de passe doit contenir au moins 14 caractères.",
-    duplicate: "Cette adresse e-mail possède déjà un compte. Connectez-vous plutôt.",
+    optional: "La création d’un compte est facultative : vous pouvez faire un don sans vous inscrire.",
+    mismatch: "Les mots de passe ne correspondent pas.", short: "Le mot de passe doit contenir au moins 14 caractères.",
+    duplicate: "Cette adresse e-mail possède déjà un compte. Connectez-vous ou demandez un nouvel e-mail de confirmation.",
     generic: "Inscription indisponible. Réessayez plus tard.",
-    successTitle: "Votre compte a été créé.",
-    successText: "Votre compte est créé. Vous pouvez vous connecter, mais le suivi des dons et les reçus liés au compte ne sont pas encore disponibles. L’adresse e-mail n’a pas été vérifiée automatiquement.",
+    successTitle: "Vérifiez votre boîte e-mail.",
+    successText: "Nous vous avons envoyé un lien de confirmation valable 24 heures. Consultez aussi vos courriers indésirables. Vous devez confirmer votre adresse avant de vous connecter.",
+    resend: "Renvoyer l’e-mail de confirmation", resent: "Si ce compte existe et nécessite une confirmation, un nouvel e-mail a été envoyé.",
     goLogin: "Aller à la connexion",
   },
   ht: {
     title: "Kreye kont SOATY mwen",
-    intro: "Kreye espas pèsonèl ou. Swivi don ak resi ki konekte ak kont lan poko disponib.",
+    intro: "Kreye espas pèsonèl ou. Ou dwe konfime adrès imèl ou anvan premye koneksyon an.",
     name: "Non konplè", email: "Adrès imèl", password: "Modpas", confirm: "Konfime modpas la",
     submit: "Kreye kont mwen", pending: "Ap kreye…", login: "Ou deja gen yon kont? Konekte",
-    optional: "Kreye kont pa obligatwa : ou ka fè yon don san ou pa enskri. Nou poko verifye adrès imèl la otomatikman ; itilize yon adrès ou ka jwenn.",
-    mismatch: "Modpas yo pa menm.",
-    short: "Modpas la dwe gen omwen 14 karaktè.",
-    duplicate: "Adrès imèl sa a deja gen yon kont. Tanpri konekte.",
+    optional: "Kreye kont pa obligatwa : ou ka fè yon don san ou pa enskri.",
+    mismatch: "Modpas yo pa menm.", short: "Modpas la dwe gen omwen 14 karaktè.",
+    duplicate: "Adrès imèl sa a deja gen yon kont. Konekte oswa mande yon lòt imèl konfimasyon.",
     generic: "Enskripsyon an pa disponib. Eseye ankò pita.",
-    successTitle: "Kont ou kreye.",
-    successText: "Kont ou kreye. Ou ka konekte, men swivi don ak resi ki konekte ak kont lan poko disponib. Nou poko verifye adrès imèl la otomatikman.",
+    successTitle: "Verifye bwat imèl ou.",
+    successText: "Nou voye yon lyen konfimasyon ki valab pandan 24 èdtan. Tcheke mesaj endezirab yo tou. Ou dwe konfime adrès la anvan ou konekte.",
+    resend: "Voye imèl konfimasyon an ankò", resent: "Si kont sa a egziste epi li bezwen konfimasyon, yon lòt imèl voye.",
     goLogin: "Ale nan koneksyon",
   },
   en: {
     title: "Create my SOATY account",
-    intro: "Create your personal space. Donation history and account-linked receipts are not available yet.",
+    intro: "Create your personal space. You must verify your email address before signing in.",
     name: "Full name", email: "Email address", password: "Password", confirm: "Confirm password",
     submit: "Create my account", pending: "Creating…", login: "Already have an account? Sign in",
-    optional: "An account is optional: you can donate without signing up. Email addresses are not automatically verified yet; use an address you can access.",
-    mismatch: "The passwords do not match.",
-    short: "Your password must contain at least 14 characters.",
-    duplicate: "An account already exists for this email. Please sign in.",
+    optional: "An account is optional: you can donate without signing up.",
+    mismatch: "The passwords do not match.", short: "Your password must contain at least 14 characters.",
+    duplicate: "An account already exists for this email. Sign in or request another verification email.",
     generic: "Registration is unavailable. Please try again later.",
-    successTitle: "Your account has been created.",
-    successText: "Your account is created. You can sign in, but donation history and account-linked receipts are not available yet. Your email address has not been automatically verified.",
+    successTitle: "Check your inbox.",
+    successText: "We sent you a verification link valid for 24 hours. Check your spam folder too. You must verify your address before signing in.",
+    resend: "Resend verification email", resent: "If this account exists and needs verification, a new email has been sent.",
     goLogin: "Go to sign in",
   },
 } as const;
@@ -55,26 +55,33 @@ export default function RegistrationForm({ lang }: { lang: keyof typeof copy }) 
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [pending, setPending] = useState(false);
+  const [resending, setResending] = useState(false);
   const [error, setError] = useState("");
   const [created, setCreated] = useState(false);
+  const [resent, setResent] = useState(false);
+
+  async function resendVerification() {
+    setResending(true);
+    setResent(false);
+    try {
+      const response = await fetch("/api/public/verification/resend", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }),
+      });
+      if (response.ok) setResent(true);
+    } finally {
+      setResending(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    if (password !== confirmation) {
-      setError(t.mismatch);
-      return;
-    }
-    if (password.length < 14) {
-      setError(t.short);
-      return;
-    }
-
+    if (password !== confirmation) { setError(t.mismatch); return; }
+    if (password.length < 14) { setError(t.short); return; }
     setPending(true);
     try {
       const response = await fetch("/api/public/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, password }),
       });
       const result = await response.json();
@@ -100,7 +107,9 @@ export default function RegistrationForm({ lang }: { lang: keyof typeof copy }) 
           <div role="status">
             <h1 style={{ fontSize: 28, color: "#176b4b" }}>{t.successTitle}</h1>
             <p style={{ color: "#65736b", lineHeight: 1.7 }}>{t.successText}</p>
-            <Link href={"/connexion?lang=" + lang} style={{ display: "inline-block", marginTop: 14, padding: "13px 18px", borderRadius: 7, background: "#176b4b", color: "white", fontWeight: 700, textDecoration: "none" }}>{t.goLogin}</Link>
+            <button type="button" onClick={resendVerification} disabled={resending} style={{ marginTop: 12, padding: 12, border: "1px solid #176b4b", borderRadius: 7, color: "#176b4b", background: "white", fontWeight: 700 }}>{resending ? "…" : t.resend}</button>
+            {resent ? <p role="status" style={{ color: "#176b4b", fontSize: 13 }}>{t.resent}</p> : null}
+            <p><Link href={"/connexion?lang=" + lang} style={{ color: "#176b4b", fontWeight: 700 }}>{t.goLogin}</Link></p>
           </div>
         ) : (
           <>
@@ -132,10 +141,6 @@ export default function RegistrationForm({ lang }: { lang: keyof typeof copy }) 
 }
 
 const fieldStyle = {
-  width: "100%",
-  padding: "12px 13px",
-  border: "1px solid #dce4dc",
-  borderRadius: 7,
-  font: "14px 'DM Sans', Arial",
-  color: "#17251f",
+  width: "100%", padding: "12px 13px", border: "1px solid #dce4dc", borderRadius: 7,
+  font: "14px 'DM Sans', Arial", color: "#17251f",
 };

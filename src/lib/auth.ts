@@ -26,12 +26,15 @@ export const authOptions: NextAuthOptions = {
         const email = parsed.data.email.toLowerCase();
         const user = await prisma.user.findUnique({
           where: { email },
-          select: { id: true, email: true, name: true, passwordHash: true, role: true, active: true },
+          select: { id: true, email: true, name: true, passwordHash: true, role: true, active: true, emailVerifiedAt: true },
         });
 
         if (!user?.active) return null;
         const validPassword = await compare(parsed.data.password, user.passwordHash);
         if (!validPassword) return null;
+        if (user.role === "MEMBER" && !user.emailVerifiedAt) {
+          throw new Error("EMAIL_NOT_VERIFIED");
+        }
 
         return { id: user.id, email: user.email, name: user.name, role: user.role };
       },
