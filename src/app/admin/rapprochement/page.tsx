@@ -19,9 +19,12 @@ type ReconciliationRow = {
 type ReconciliationResponse = {
   checkedAt: string;
   windowDays: number;
-  limit: number;
+  page: number;
+  pageSize: number;
   total: number;
-  truncated: boolean;
+  totalPages: number;
+  hasPreviousPage: boolean;
+  hasNextPage: boolean;
   summary: { matched: number; pending: number; review: number; unavailable: number };
   rows: ReconciliationRow[];
   readOnly: true;
@@ -45,6 +48,7 @@ const money = (minor: string, currency: "HTG" | "USD") =>
 
 export default function TranzakReconciliationPage() {
   const [days, setDays] = useState("30");
+  const [page, setPage] = useState(1);
   const [data, setData] = useState<ReconciliationResponse | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -53,7 +57,7 @@ export default function TranzakReconciliationPage() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/internal/treasury/reconciliation?days=" + days, { cache: "no-store" });
+      const response = await fetch("/api/internal/treasury/reconciliation?days=" + days + "&page=" + page, { cache: "no-store" });
       const result = await response.json() as ReconciliationResponse & { error?: string };
       if (!response.ok) {
         if (response.status === 401) throw new Error("Connexion requise.");
@@ -67,7 +71,7 @@ export default function TranzakReconciliationPage() {
     } finally {
       setLoading(false);
     }
-  }, [days]);
+  }, [days, page]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -93,7 +97,7 @@ export default function TranzakReconciliationPage() {
 
       <section style={{ display: "flex", alignItems: "end", gap: 12, flexWrap: "wrap", marginTop: 18 }}>
         <label style={{ display: "grid", gap: 5 }}>Période
-          <select value={days} onChange={event => setDays(event.target.value)} style={fieldStyle}>
+          <select value={days} onChange={event => { setDays(event.target.value); setPage(1); }} style={fieldStyle}>
             <option value="7">7 derniers jours</option>
             <option value="30">30 derniers jours</option>
             <option value="90">90 derniers jours</option>
@@ -121,7 +125,7 @@ export default function TranzakReconciliationPage() {
           ))}
         </section>
 
-        {data.truncated && <p role="status" style={{ color: "#875b08" }}>Limite de {data.limit} transactions atteinte. Réduisez la période pour examiner les opérations plus récentes.</p>}
+
 
         <section style={{ overflowX: "auto", marginTop: 20, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
           <table style={{ width: "100%", minWidth: 1080, borderCollapse: "collapse", textAlign: "left" }}>
@@ -144,6 +148,17 @@ export default function TranzakReconciliationPage() {
             </tbody>
           </table>
         </section>
+
+        <nav aria-label="Pagination des transactions" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginTop: 16 }}>
+          <span style={{ color: "var(--muted)", fontSize: 13 }}>
+            {data.total === 0 ? "Aucune transaction" : "Transactions " + ((data.page - 1) * data.pageSize + 1) + " à " + ((data.page - 1) * data.pageSize + data.rows.length) + " sur " + data.total}
+            {" · Page " + data.page + " / " + Math.max(1, data.totalPages)}
+          </span>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button type="button" onClick={() => setPage(current => Math.max(1, current - 1))} disabled={loading || !data.hasPreviousPage} style={fieldStyle}>Précédent</button>
+            <button type="button" onClick={() => setPage(current => current + 1)} disabled={loading || !data.hasNextPage} style={fieldStyle}>Suivant</button>
+          </div>
+        </nav>
       </>}
     </main>
   );
