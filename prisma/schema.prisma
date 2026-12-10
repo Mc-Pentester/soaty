@@ -69,7 +69,13 @@ enum AuditAction {
   CANCEL
 }
 
-enum DonationLanguage {\n  FR\n  HT\n  EN\n}\n\nenum EmailOutboxStatus {
+enum DonationLanguage {
+  FR
+  HT
+  EN
+}
+
+enum EmailOutboxStatus {
   PENDING
   PROCESSING
   SENT
