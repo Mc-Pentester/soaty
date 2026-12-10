@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Expense = { id: string; description: string; amountMinor: string; currency: "HTG" | "USD"; category: string; documentUrl: string | null; incurredAt: string; createdAt: string };
 type Payload = { expenses: Expense[]; page: number; total: number; totalPages: number };
+type BudgetOption = { id: string; name: string; amountMinor: string; currency: "HTG" | "USD"; scopeName: string; startsAt: string; endsAt: string };
 const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
 const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
 const categories = ["Transport", "Alimentation", "Éducation", "Santé", "Fournitures", "Logistique", "Communication", "Administration", "Autre"];
@@ -13,6 +14,7 @@ export default function ExpensesPage() {
   const [description, setDescription] = useState(""); const [amount, setAmount] = useState(""); const [currency, setCurrency] = useState<"HTG" | "USD">("HTG");
   const [category, setCategory] = useState("Transport"); const [incurredAt, setIncurredAt] = useState(new Date().toISOString().slice(0, 10));
   const [documentUrl, setDocumentUrl] = useState(""); const [reason, setReason] = useState("");
+  const [budgetId, setBudgetId] = useState(""); const [budgets, setBudgets] = useState<BudgetOption[]>([]);
   const [search, setSearch] = useState(""); const [searchInput, setSearchInput] = useState(""); const [currencyFilter, setCurrencyFilter] = useState("");
   const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [message, setMessage] = useState("");
 
@@ -25,17 +27,18 @@ export default function ExpensesPage() {
     setRows(data.expenses); setPage(data.page); setTotal(data.total); setTotalPages(data.totalPages);
   }, [search, currencyFilter]);
   useEffect(() => { let active = true; void load(page).catch(e => { if (active) setError(e instanceof Error ? e.message : "Erreur réseau."); }); return () => { active = false; }; }, [load, page]);
+  useEffect(() => { let active = true; void fetch("/api/internal/budgets", { cache: "no-store" }).then(async response => response.ok ? response.json() as Promise<{ budgets: BudgetOption[] }> : null).then(data => { if (active && data) setBudgets(data.budgets); }).catch(() => undefined); return () => { active = false; }; }, []);
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setMessage("");
     try {
       const response = await fetch("/api/internal/expenses", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-        description, amount, currency, category, incurredAt: new Date(incurredAt + "T12:00:00-05:00").toISOString(),
-        documentUrl: documentUrl.trim() || null, reason,
+        description, amount, currency, category, incurredAt: new Date(incurredAt + "T12:00:00.000Z").toISOString(),
+        documentUrl: documentUrl.trim() || null, budgetId: budgetId || null, reason,
       }) });
       const data = await response.json() as { expense?: Expense; error?: string };
       if (!response.ok) throw new Error(data.error === "VALIDATION_ERROR" ? "Vérifiez les champs obligatoires et le montant." : data.error ?? "Enregistrement impossible.");
-      setMessage("Dépense enregistrée et inscrite au journal d’audit."); setDescription(""); setAmount(""); setDocumentUrl(""); setReason(""); setPage(1); await load(1);
+      setMessage("Dépense enregistrée et inscrite au journal d’audit."); setDescription(""); setAmount(""); setDocumentUrl(""); setReason(""); setBudgetId(""); setPage(1); await load(1);
     } catch (e) { setError(e instanceof Error ? e.message : "Erreur réseau."); } finally { setBusy(false); }
   }
 
@@ -52,6 +55,7 @@ export default function ExpensesPage() {
         <label style={{ display: "grid", gap: 6 }}>Devise<select value={currency} onChange={e => setCurrency(e.target.value as "HTG" | "USD")} style={field}><option value="HTG">HTG — Gourde</option><option value="USD">USD — Dollar US</option></select></label>
         <label style={{ display: "grid", gap: 6 }}>Catégorie<select value={category} onChange={e => setCategory(e.target.value)} style={field}>{categories.map(x => <option key={x}>{x}</option>)}</select></label>
         <label style={{ display: "grid", gap: 6 }}>Date de la dépense<input required type="date" value={incurredAt} onChange={e => setIncurredAt(e.target.value)} style={field} /></label>
+        <label style={{ display: "grid", gap: 6 }}>Budget à imputer (facultatif)<select value={budgetId} onChange={e => setBudgetId(e.target.value)} style={field}><option value="">Aucun budget</option>{budgets.filter(item => item.currency === currency && incurredAt >= item.startsAt.slice(0, 10) && incurredAt <= item.endsAt.slice(0, 10)).map(item => <option key={item.id} value={item.id}>{item.scopeName} — {item.name}</option>)}</select></label>
         <label style={{ display: "grid", gap: 6 }}>Justificatif (lien HTTPS facultatif)<input type="url" placeholder="https://…" value={documentUrl} onChange={e => setDocumentUrl(e.target.value)} style={field} /></label>
         <label style={{ display: "grid", gap: 6, gridColumn: "1 / -1" }}>Motif / référence de validation<textarea required minLength={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} style={{ ...field, minHeight: 76 }} /></label>
         <div><button disabled={busy} type="submit" style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "Enregistrement…" : "Enregistrer la dépense"}</button></div>
