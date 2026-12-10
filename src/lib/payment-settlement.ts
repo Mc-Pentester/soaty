@@ -125,9 +125,10 @@ export async function settleTranzakAttempt(input: {
             data: {
               dedupeKey: "donation-receipt:" + donation.id,
               recipient: donor.email,
-              subject: "Confirmation de votre don SOATY",
+              subject: attempt.donationIntent.language === "HT" ? "Konfimasyon don SOATY ou" : attempt.donationIntent.language === "EN" ? "Your SOATY donation confirmation" : "Confirmation de votre don SOATY",
               payload: {
                 donationId: donation.id,
+                language: attempt.donationIntent.language,
                 donorName: donor.name,
                 amountMinor: attempt.amountMinor.toString(),
                 currency: attempt.currency,
