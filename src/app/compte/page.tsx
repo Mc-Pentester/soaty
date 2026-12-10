@@ -18,23 +18,25 @@ export default async function ComptePage() {
     const member = await requireRole(["MEMBER"]);
     // A verified mailbox is the ownership proof for donations recorded with that email.
     // Never use a client-supplied donor ID or expose another donor's records.
-    const donations = await prisma.donation.findMany({
-      where: { donor: { is: { email: member.email } } },
-      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-      take: 100,
-      select: {
-        id: true, amountMinor: true, currency: true, status: true, createdAt: true,
-        finalReceiptNumber: true, receiptIssuedAt: true,
-        campaign: { select: { title: true } },
-      },
-    });
-
-    const totals = donations
-      .filter((donation) => donation.status === DonationStatus.VALIDATED)
-      .reduce((acc, donation) => {
-        acc[donation.currency] = (acc[donation.currency] ?? 0n) + donation.amountMinor;
-        return acc;
-      }, {} as Record<string, bigint>);
+    const ownerFilter = { donor: { is: { email: { equals: member.email, mode: "insensitive" as const } } } };
+    const [donations, validatedTotals] = await Promise.all([
+      prisma.donation.findMany({
+        where: ownerFilter,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        take: 100,
+        select: {
+          id: true, amountMinor: true, currency: true, status: true, createdAt: true,
+          finalReceiptNumber: true, receiptIssuedAt: true,
+          campaign: { select: { title: true } },
+        },
+      }),
+      prisma.donation.groupBy({
+        by: ["currency"],
+        where: { ...ownerFilter, status: DonationStatus.VALIDATED },
+        _sum: { amountMinor: true },
+      }),
+    ]);
+    const totals = Object.fromEntries(validatedTotals.map((row) => [row.currency, row._sum.amountMinor ?? 0n])) as Record<string, bigint>;
 
     return (
       <main style={{ minHeight: "100vh", background: "#f5f7f2", padding: "8vh 20px" }}>
