@@ -24,7 +24,7 @@ export async function POST(request: Request, context: { params: Promise<{ expens
     }
     const body = await readLimitedBytes(request, MAX_REQUEST_BYTES);
     if (!body) return NextResponse.json({ error: "UPLOAD_TOO_LARGE" }, { status: 413 });
-    const form = await new Request(request.url, { method: "POST", headers: { "Content-Type": contentType }, body }).formData();
+    const form = await new Request(request.url, { method: "POST", headers: { "Content-Type": contentType }, body: Buffer.from(body) }).formData();
     const candidate = form.get("file");
     if (!(candidate instanceof File)) return NextResponse.json({ error: "FILE_REQUIRED" }, { status: 400 });
     if (candidate.size < 8 || candidate.size > MAX_FILE_BYTES) return NextResponse.json({ error: "FILE_SIZE_INVALID" }, { status: 413 });
