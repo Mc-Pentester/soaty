@@ -23,11 +23,23 @@ Base auditée : `main` après intégration de la Phase 4 (`31767030a28f22ed7f4ff
 
 **Suite :** vérifier l'en-tête garanti par l'hébergeur cible, documenter la frontière de confiance et ajouter des tests pour en-tête absent, invalide et falsifié avant de modifier la résolution IP.
 
+## Constat 3 — Énumération des comptes par l'inscription publique
+
+**Risque : moyen.** La route `POST /api/public/register` répondait `409 EMAIL_ALREADY_EXISTS` lorsqu'une adresse était déjà utilisée. Cela permettait à un tiers de vérifier l'existence d'un compte membre. Le contrôle de débit était uniquement basé sur l'adresse IP, ce qui permettait aussi de répartir les tentatives sur plusieurs adresses sources.
+
+**Correction dans cette PR :** réponse générique identique à une inscription acceptée en cas de conflit d'adresse, et deuxième limite horaire par adresse e-mail normalisée. La clé persistée est un HMAC, pas l'adresse brute. Des tests ciblent le conflit d'unicité, la réponse générique et le dépassement du quota par boîte.
+
+## Constat 4 — Révocation des sessions après réinitialisation du mot de passe
+
+**Risque : moyen, à confirmer/corriger.** Les sessions NextAuth utilisent des JWT d'une durée maximale de huit heures. La réinitialisation du mot de passe remplace le hash et consomme les jetons de réinitialisation, mais le modèle utilisateur ne comporte pas encore de version de session ou de date de changement de mot de passe vérifiée à chaque requête. Un JWT déjà émis pourrait donc rester utilisable jusqu'à son expiration si le compte reste actif et conserve son rôle.
+
+**Suite :** ajouter une révocation serveur des sessions après changement du mot de passe et tester qu'un ancien JWT ne permet plus d'accéder aux routes protégées.
+
 ## Contrôles à terminer
 
 - Vérifier chaque route `/api/internal/**` : permission côté serveur, validation stricte, erreurs et audit.
 - Vérifier les routes d'inscription, vérification d'adresse e-mail et réinitialisation du mot de passe : anti-abus, expiration, usage unique et réponses anti-énumération.
-- Vérifier les cookies/sessions, la révocation après désactivation, les en-têtes HTTP et les politiques de cache.
+- Vérifier les cookies/sessions, la révocation après désactivation et réinitialisation du mot de passe, les en-têtes HTTP et les politiques de cache.
 - Ajouter des tests d'autorisation négatifs et de sécurité des parcours sensibles.
 - Revoir les logs pour éviter l'exposition de données personnelles, de tokens ou de secrets.
 - Exécuter la CI complète et traiter chaque constat confirmé.
