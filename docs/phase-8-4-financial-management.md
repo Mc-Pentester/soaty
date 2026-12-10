@@ -30,8 +30,16 @@ La phase 8.4 complète progressivement le suivi financier de SOATY sans modifier
 - Fenêtres de 7, 30 ou 90 jours, pagination serveur de 10 tentatives par page, total exact et navigation entre toutes les pages; appels prestataire limités à cinq vérifications simultanées.
 - Aucun changement de statut, création de don/reçu, remboursement ou écriture comptable depuis cet écran.
 
-### Étapes suivantes de la phase
-- Rapports financiers enrichis, exports et états de transparence.
+### 8.4.4 — Rapports financiers et transparence (livré dans cette PR)
+- Synthèse HTG/USD distincte des dons validés, dépenses et solde net calculé.
+- Ventilation des dons par campagne et canal; ventilation des dépenses par catégorie.
+- Vue des budgets qui recoupent la période, avec enveloppe totale et dépenses imputées pendant la période.
+- Filtres de dates interprétés selon le fuseau horaire d’Haïti (`America/Port-au-Prince`).
+- Export CSV complet des sections de synthèse, campagnes, canaux, catégories de dépenses et budgets.
+- Export protégé contre l’injection de formules CSV; réponses privées sans cache.
+- Accès aligné sur `reports:read`, comme la navigation de l’espace Rapports.
+
+### Étape suivante de la phase
 - Gestion sécurisée des pièces justificatives (stockage privé, contrôle d’accès et téléchargement authentifié).
 
 ## Règles comptables et de sécurité
@@ -40,7 +48,7 @@ La phase 8.4 complète progressivement le suivi financier de SOATY sans modifier
 - Toute dépense doit porter un motif et une trace d’audit.
 - Les corrections futures devront être tracées; pas de suppression destructive.
 - Les URL de justificatifs sont des références externes HTTPS seulement dans cette première livraison. Ne pas y placer de documents publics ou sensibles; le stockage privé sera ajouté dans une étape distincte.
-- Les opérations financières restent privées et sans cache.
+- Les opérations financières restent privées et sans cache. Les rapports ne constituent pas des états bancaires certifiés : le solde est un indicateur calculé à partir des dons validés et des dépenses enregistrées, sans rapprochement automatique ni conversion entre devises.
 - La migration des bénéficiaires de la phase 8.3 et les dossiers d’enfants ne sont pas modifiés.
 
 ## Déploiement
