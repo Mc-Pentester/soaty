@@ -39,8 +39,14 @@ La phase 8.4 complète progressivement le suivi financier de SOATY sans modifier
 - Export protégé contre l’injection de formules CSV; réponses privées sans cache.
 - Accès aligné sur `reports:read`, comme la navigation de l’espace Rapports.
 
-### Étape suivante de la phase
-- Gestion sécurisée des pièces justificatives (stockage privé, contrôle d’accès et téléchargement authentifié).
+### 8.4.5 — Pièces justificatives sécurisées (implémentation livrée; configuration de production requise)
+- Stockage objet S3-compatible dans un bucket privé; clés générées côté serveur, jamais de lien public.
+- Téléversement réservé à `expenses:create`; téléchargement réservé à `expenses:read`.
+- PDF, JPEG et PNG vérifiés par signature binaire; taille limitée à 10 Mio avec lecture du corps multipart bornée.
+- Métadonnées minimales en base, empreinte SHA-256 et entrée d’audit pour chaque ajout.
+- Téléchargement via le serveur SOATY, contrôle de taille et d’intégrité, en-têtes `no-store`, `nosniff`, CSP restrictive et disposition en pièce jointe.
+- Les anciens champs URL sont conservés pour l’historique, mais ne sont plus acceptés par le formulaire ni renvoyés par l’API.
+- Configurer les variables `DOCUMENT_STORAGE_*` dans Render et un bucket privé avant les essais réels. Voir [guide de stockage sécurisé](./phase-8-4-5-secure-expense-documents.md).
 
 ## Règles comptables et de sécurité
 - Les dons ne deviennent des recettes qu’après validation; les paiements en attente/échoués ne sont jamais comptabilisés.
