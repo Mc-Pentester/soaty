@@ -1,0 +1,38 @@
+# Phase 8.3 — Bénéficiaires et programmes humanitaires
+
+## Périmètre livré
+- Dossiers familiaux avec responsable légal, téléphone, localité, taille du foyer facultative et consentement horodaté.
+- Profils bénéficiaires pseudonymisés par référence interne, tranche d'âge et genre facultatif.
+- Programmes scolaires, alimentaires, sanitaires et généraux avec cycle de vie brouillon/actif/en pause/terminé/archivé.
+- Inscriptions des bénéficiaires aux programmes.
+- Registre des aides distribuées, rattachées à une inscription et à un programme.
+- Évaluations d'impact avec indicateur, valeur initiale, valeur observée et unité.
+- Journal d'audit des créations et changements sensibles.
+
+## Protection de l'enfance et confidentialité
+- Aucun nom d'enfant, date de naissance exacte, photographie, adresse précise ou diagnostic médical n'est demandé par ces écrans.
+- Les enfants sont désignés par des références internes générées par le serveur.
+- Les informations du responsable légal sont limitées au nom, téléphone et à la localité, nécessaires au suivi.
+- Le consentement du responsable légal est obligatoire à la création du dossier familial et horodaté.
+- Les API sont internes, vérifient les permissions côté serveur à chaque requête et renvoient les réponses sensibles avec `Cache-Control: private, no-store`.
+- Aucune donnée de bénéficiaire n'est publiée sur le portail de dons.
+- La désactivation d'une famille désactive également ses bénéficiaires. Les inscriptions et distributions historiques sont conservées; aucune suppression destructive n'est proposée.
+- Les notes d'impact ne doivent contenir aucune donnée nominative ou donnée médicale d'enfant.
+
+## Permissions
+- ADMIN : gestion complète des bénéficiaires, programmes, aides et évaluations.
+- PROJECT_MANAGER : gestion opérationnelle complète des quatre domaines.
+- COLLECTOR : consultation et gestion des dossiers bénéficiaires, consultation des programmes et enregistrement/consultation des aides.
+- TREASURER : consultation des programmes et des aides, sans accès aux coordonnées des responsables légaux ni aux dossiers familiaux.
+- MEMBER : aucun accès administratif.
+
+## Règles métier
+- Une inscription ne peut être créée que pour un programme actif et un bénéficiaire/famille actifs.
+- Une inscription unique par bénéficiaire et programme.
+- Une aide ne peut être enregistrée que pour une inscription active dans un programme actif.
+- Une évaluation d'impact peut être ajoutée pour un programme actif ou terminé.
+- Les références sont générées côté serveur; les relations historiques sont protégées par des clés étrangères en suppression restrictive.
+- Les évaluations sont des mesures déclaratives; elles ne constituent pas une preuve indépendante de l'impact.
+
+## Déploiement
+La migration `20261210130000_beneficiary_program_management` doit être appliquée sur PostgreSQL avant d'utiliser ces écrans. La CI valide le schéma et le code; elle ne déploie pas la migration en production automatiquement.
