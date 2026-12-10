@@ -19,7 +19,7 @@ export default async function DonatePage({ searchParams }: { searchParams: Promi
     <div className="donation-layout">
       <section className="donation-intro"><p className="donation-eyebrow">SOVE AVNI TIMOUN YO</p><h1>{lang === "en" ? "Give hope. Build a future." : lang === "ht" ? "Bay espwa. Bati yon avni." : "Offrons de l’espoir, construisons l’avenir."}</h1><p>{lang === "en" ? "Every contribution supports children’s education, health and well-being in Haiti." : lang === "ht" ? "Chak kontribisyon soutni edikasyon, sante ak byennèt timoun ann Ayiti." : "Chaque contribution soutient l’éducation, la santé et le bien-être des enfants en Haïti."}</p></section>
       <section className="donation-panel"><h2>{lang === "en" ? "Make a donation" : lang === "ht" ? "Fè yon don" : "Faire un don"}</h2><p>{lang === "en" ? "Complete the form below." : lang === "ht" ? "Ranpli fòm ki anba a." : "Complétez le formulaire ci-dessous."}</p>
-        <DonationIntentForm campaigns={campaigns} initialCampaignId={params.campaign} language={lang} />
+        <DonationIntentForm campaigns={campaigns} initialCampaignId={params.campaign} language={lang} />\n        <p style={{ marginTop: 18, textAlign: "center" }}><Link href={"/don/recurrents?lang=" + lang} style={{ color: "#176b4b", fontWeight: 700 }}>{lang === "en" ? "Set up recurring support or sponsor a program →" : lang === "ht" ? "Mete sipò regilye oswa fè parennaj yon pwogram →" : "Mettre en place un soutien régulier ou parrainer un programme →"}</Link></p>
         
       </section>
     </div>
