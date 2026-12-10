@@ -175,6 +175,8 @@ model User {
   recordedTreasuryTransfers TreasuryTransfer[] @relation("TreasuryTransferRecorder")
   recordedTreasuryDonationAllocations TreasuryDonationAllocation[] @relation("TreasuryDonationAllocationRecorder")
   recordedTreasuryExpensePayments TreasuryExpensePayment[] @relation("TreasuryExpensePaymentRecorder")
+  createdTreasuryBankStatements TreasuryBankStatement[]
+  matchedTreasuryBankLines TreasuryBankStatementLine[]
 }
 
 model EmailVerificationToken {
@@ -593,6 +595,7 @@ model TreasuryAccount {
   incomingTransfers TreasuryTransfer[] @relation("TreasuryTransferDestination")
   donationAllocations TreasuryDonationAllocation[]
   expensePayments TreasuryExpensePayment[]
+  bankStatements TreasuryBankStatement[]
   createdAt DateTime @default(now())
   @@index([active, currency, createdAt])
 }
@@ -666,4 +669,61 @@ model TreasuryExpensePayment {
   @@index([expenseId, paidAt, createdAt])
   @@index([accountId, paidAt, createdAt])
   @@index([recordedById, createdAt])
+}
+
+
+enum TreasuryBankStatementStatus {
+  OPEN
+  RECONCILED
+}
+
+enum TreasuryBankLineDirection {
+  CREDIT
+  DEBIT
+}
+
+enum TreasuryBankMatchType {
+  ADJUSTMENT
+  TRANSFER_IN
+  TRANSFER_OUT
+  DONATION_ALLOCATION
+  EXPENSE_PAYMENT
+}
+
+model TreasuryBankStatement {
+  id String @id @default(cuid())
+  accountId String
+  account TreasuryAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  periodStart DateTime
+  periodEnd DateTime
+  openingBalanceMinor BigInt
+  closingBalanceMinor BigInt
+  status TreasuryBankStatementStatus @default(OPEN)
+  createdById String
+  createdBy User @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  lines TreasuryBankStatementLine[]
+  reconciledAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([accountId, periodStart, periodEnd])
+  @@index([status, createdAt])
+}
+
+model TreasuryBankStatementLine {
+  id String @id @default(cuid())
+  statementId String
+  statement TreasuryBankStatement @relation(fields: [statementId], references: [id], onDelete: Restrict)
+  direction TreasuryBankLineDirection
+  amountMinor BigInt
+  occurredAt DateTime
+  description String
+  reference String?
+  matchedType TreasuryBankMatchType?
+  matchedEntryId String?
+  matchedAt DateTime?
+  matchedById String?
+  matchedBy User? @relation(fields: [matchedById], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  @@unique([matchedType, matchedEntryId])
+  @@index([statementId, occurredAt])
+  @@index([matchedType, matchedEntryId])
 }

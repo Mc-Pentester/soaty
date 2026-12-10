@@ -16,6 +16,7 @@ const navigation: { href: string; label: string; permission: Permission }[] = [
   { href: "/admin/budgets", label: "Budgets", permission: "budgets:read" },
   { href: "/admin/tresorerie", label: "Trésorerie", permission: "treasury:read" },
   { href: "/admin/tresorerie/affectations", label: "Affectations et paiements", permission: "treasury:manage" },
+  { href: "/admin/tresorerie/rapprochement-bancaire", label: "Rapprochement bancaire", permission: "treasury:read" },
   { href: "/admin/rapprochement", label: "Rapprochement Tranzak", permission: "treasury:read" },
   { href: "/admin/beneficiaires", label: "Bénéficiaires", permission: "beneficiaries:read" },
   { href: "/admin/programmes-humanitaires", label: "Programmes humanitaires", permission: "programs:read" },
