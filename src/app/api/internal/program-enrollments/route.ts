@@ -14,11 +14,12 @@ function fail(e:unknown){
 }
 export async function GET(){
  try{
-  await requirePermission("programs:read");
+  const actor=await requirePermission("programs:read");
   const enrollments=await prisma.programEnrollment.findMany({orderBy:{enrolledAt:"desc"},take:300,
    select:{id:true,reference:true,status:true,enrolledAt:true,program:{select:{id:true,title:true,type:true,status:true}},
     beneficiary:{select:{id:true,reference:true,ageBand:true,family:{select:{reference:true,locality:true}}}}}});
-  return NextResponse.json({enrollments},{headers:{"Cache-Control":"private, no-store"}});
+  const visibleEnrollments=actor.role==="TREASURER"?enrollments.map(({beneficiary,...row})=>({...row,beneficiary:{reference:"Masqué",ageBand:"",family:{reference:"Masqué",locality:"Masquée"}}})):enrollments;
+  return NextResponse.json({enrollments:visibleEnrollments},{headers:{"Cache-Control":"private, no-store"}});
  }catch(e){return fail(e);}
 }
 export async function POST(request:Request){
