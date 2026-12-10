@@ -10,7 +10,7 @@ vi.mock("@/lib/prisma", () => ({
 }));
 vi.mock("bcryptjs", () => ({ compare: mocks.compare }));
 
-import { authorizeCredentials } from "@/lib/auth";
+import { authorizeCredentials, refreshSessionToken } from "@/lib/auth";
 
 function user(overrides: Record<string, unknown> = {}) {
   return {
@@ -69,5 +69,41 @@ describe("SOATY credentials authentication and email verification", () => {
       password: "valid-password",
     })).resolves.toBeNull();
     expect(mocks.compare).not.toHaveBeenCalled();
+  });
+});
+
+describe("JWT session revocation", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("invalidates a previously issued token after password reset increments the version", async () => {
+    mocks.findUnique.mockResolvedValue({ active: true, role: "MEMBER", sessionVersion: 2 });
+    const token = { sub: "user-1", role: "MEMBER" as const, sessionVersion: 1 };
+    const refreshed = await refreshSessionToken(token);
+    expect(refreshed.sub).toBeUndefined();
+    expect(refreshed.role).toBeUndefined();
+    expect(refreshed.sessionVersion).toBeUndefined();
+  });
+
+  it("invalidates a token when the account is disabled", async () => {
+    mocks.findUnique.mockResolvedValue({ active: false, role: "MEMBER", sessionVersion: 0 });
+    const refreshed = await refreshSessionToken({
+      sub: "user-1", role: "MEMBER", sessionVersion: 0,
+    });
+    expect(refreshed.sub).toBeUndefined();
+  });
+
+  it("synchronizes role changes from the database into the current token", async () => {
+    mocks.findUnique.mockResolvedValue({ active: true, role: "TREASURER", sessionVersion: 0 });
+    const refreshed = await refreshSessionToken({
+      sub: "user-1", role: "MEMBER", sessionVersion: 0,
+    });
+    expect(refreshed.sub).toBe("user-1");
+    expect(refreshed.role).toBe("TREASURER");
+  });
+
+  it("rejects legacy tokens without a session version", async () => {
+    const refreshed = await refreshSessionToken({ sub: "user-1", role: "MEMBER" });
+    expect(refreshed.sub).toBeUndefined();
+    expect(mocks.findUnique).not.toHaveBeenCalled();
   });
 });

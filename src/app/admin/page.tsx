@@ -1,13 +1,22 @@
+import { UserRole } from "@prisma/client";
 import { redirect } from "next/navigation";
-import { AuthorizationError, requirePermission } from "@/lib/authorization";
+import { AuthorizationError, requireRole } from "@/lib/authorization";
 import { hasPermission } from "@/lib/permissions";
+
+const STAFF_ROLES = [
+  UserRole.ADMIN,
+  UserRole.TREASURER,
+  UserRole.COLLECTOR,
+  UserRole.PROJECT_MANAGER,
+] as const;
 
 export default async function AdminPage() {
   try {
-    const user = await requirePermission("donors:read");
+    const user = await requireRole(STAFF_ROLES);
     const canManageUsers = hasPermission(user.role, "users:manage");
     const canManageDonors = hasPermission(user.role, "donors:manage");
     const canCreateDonors = hasPermission(user.role, "donors:create");
+    const canReadDonors = hasPermission(user.role, "donors:read");
     const canManageCampaigns = hasPermission(user.role, "campaigns:manage");
     const canReadDonations = hasPermission(user.role, "donations:read");
     const canReadReports = hasPermission(user.role, "reports:read");
@@ -23,7 +32,7 @@ export default async function AdminPage() {
           <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Créez les campagnes, fixez les objectifs en HTG ou USD et gérez leur publication.</p>
           <a href="/admin/campagnes" style={{ display: "inline-block", padding: "12px 18px", background: "var(--brand)", color: "white", borderRadius: 8, textDecoration: "none", fontWeight: 700 }}>Gérer les campagnes</a>
         </section>}
-        {(canCreateDonors || canManageDonors || hasPermission(user.role, "donors:read")) && <section style={{ marginTop: 18, padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
+        {(canCreateDonors || canManageDonors || canReadDonors) && <section style={{ marginTop: 18, padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
           <h2 style={{ marginTop: 0 }}>Donateurs</h2>
           <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>{canManageDonors ? "Consultez, recherchez et modifiez les fiches des donateurs. Chaque modification est auditée." : canCreateDonors ? "Consultez les fiches et ajoutez les donateurs rencontrés lors des collectes." : "Consultez et recherchez les fiches des donateurs."}</p>
           <a href="/admin/donateurs" style={{ display: "inline-block", padding: "12px 18px", background: "var(--brand)", color: "white", borderRadius: 8, textDecoration: "none", fontWeight: 700 }}>{canManageDonors ? "Gérer les donateurs" : canCreateDonors ? "Consulter et ajouter des donateurs" : "Consulter les donateurs"}</a>

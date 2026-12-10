@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { hash } from "bcryptjs";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { enforceRateLimit } from "@/lib/rate-limit";
+import { enforceRateLimit, enforceRateLimitByIdentifier } from "@/lib/rate-limit";
 import { readLimitedBody } from "@/lib/read-limited-body";
 import { issueEmailVerificationToken, sendEmailVerification } from "@/lib/resend";
 import { prisma } from "@/lib/prisma";
@@ -37,6 +37,26 @@ export async function POST(request: Request) {
     const body = await readLimitedBody(request, 8_192);
     if (body === null) return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
     const input = registrationSchema.parse(JSON.parse(body));
+    // A separate keyed bucket prevents one mailbox from being targeted through
+    // many source IPs. The raw email address is never stored in rate-limit rows.
+    let emailLimit: { allowed: boolean; retryAfterSeconds: number };
+    try {
+      emailLimit = await enforceRateLimitByIdentifier(
+        "public-registration-email",
+        input.email,
+        3,
+        60 * 60 * 1000,
+      );
+    } catch {
+      return NextResponse.json({ error: "RATE_LIMIT_UNAVAILABLE" }, { status: 503 });
+    }
+    if (!emailLimit.allowed) {
+      return NextResponse.json(
+        { error: "RATE_LIMITED" },
+        { status: 429, headers: { "Retry-After": String(emailLimit.retryAfterSeconds) } },
+      );
+    }
+
     const passwordHash = await hash(input.password, 12);
     const user = await prisma.$transaction(async (tx) => {
       const created = await tx.user.create({
@@ -78,7 +98,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "VALIDATION_ERROR", details: error.flatten() }, { status: 400 });
     }
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      return NextResponse.json({ error: "EMAIL_ALREADY_EXISTS" }, { status: 409 });
+      // Keep the response indistinguishable from a successful registration so the\n      // public endpoint cannot be used to enumerate existing member accounts.
+      return NextResponse.json({ message: "VERIFICATION_EMAIL_SENT" }, { status: 201 });
     }
     return NextResponse.json({ error: "REGISTRATION_FAILED" }, { status: 500 });
   }

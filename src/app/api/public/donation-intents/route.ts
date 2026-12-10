@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { readLimitedBody } from "@/lib/read-limited-body";
-import { enforceRateLimit } from "@/lib/rate-limit";
+import { enforceRateLimit, enforceRateLimitByIdentifier } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -42,6 +42,28 @@ export async function POST(request: Request) {
     const raw = JSON.parse(body);
     const input = schema.parse(raw);
     if (input.website) return NextResponse.json({ accepted: true }, { status: 202 });
+
+    // The IP bucket limits bursts from one network. These independent keyed
+    // buckets prevent rotating IPs to repeatedly target one donor contact.
+    if (input.email) {
+      const emailLimit = await enforceRateLimitByIdentifier(
+        "public-donation-intent-email", input.email, 5, 60 * 60 * 1000,
+      );
+      if (!emailLimit.allowed) return NextResponse.json(
+        { error: "RATE_LIMITED" },
+        { status: 429, headers: { "Retry-After": String(emailLimit.retryAfterSeconds) } },
+      );
+    }
+    if (input.phone) {
+      const normalizedPhone = input.phone.replace(/[^\d+]/g, "");
+      const phoneLimit = await enforceRateLimitByIdentifier(
+        "public-donation-intent-phone", normalizedPhone, 5, 60 * 60 * 1000,
+      );
+      if (!phoneLimit.allowed) return NextResponse.json(
+        { error: "RATE_LIMITED" },
+        { status: 429, headers: { "Retry-After": String(phoneLimit.retryAfterSeconds) } },
+      );
+    }
 
     const campaignId = input.campaignId || null;
     const reference = `SOATY-INT-${randomUUID().replaceAll("-", "").toUpperCase()}`;

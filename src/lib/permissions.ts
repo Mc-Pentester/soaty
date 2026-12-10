@@ -41,7 +41,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   ],
   COLLECTOR: ["campaigns:read", "donors:create", "donors:read", "donations:create", "donations:read"],
   MEMBER: [],
-  PROJECT_MANAGER: ["campaigns:manage", "campaigns:read", "campaigns:submit", "donors:read", "donations:read", "expenses:create", "expenses:read", "reports:read"],
+  PROJECT_MANAGER: ["campaigns:manage", "campaigns:read", "campaigns:submit", "donations:read", "expenses:create", "expenses:read", "reports:read"],
 };
 
 export function hasPermission(role: UserRole, permission: Permission): boolean {
