@@ -15,6 +15,10 @@ describe("role permissions", () => {
     expect(hasPermission("ADMIN", "donors:create")).toBe(true);
     expect(hasPermission("ADMIN", "donors:read")).toBe(true);
     expect(hasPermission("ADMIN", "donors:manage")).toBe(true);
+    expect(hasPermission("ADMIN", "beneficiaries:manage")).toBe(true);
+    expect(hasPermission("ADMIN", "programs:manage")).toBe(true);
+    expect(hasPermission("ADMIN", "assistance:manage")).toBe(true);
+    expect(hasPermission("ADMIN", "impact:manage")).toBe(true);
   });
 
   it("allows collectors to create and read donor records for field follow-up", () => {
@@ -27,6 +31,12 @@ describe("role permissions", () => {
     expect(hasPermission("COLLECTOR", "donations:validate")).toBe(false);
     expect(hasPermission("COLLECTOR", "expenses:manage")).toBe(false);
     expect(hasPermission("COLLECTOR", "treasury:read")).toBe(false);
+    expect(hasPermission("COLLECTOR", "beneficiaries:read")).toBe(true);
+    expect(hasPermission("COLLECTOR", "beneficiaries:manage")).toBe(true);
+    expect(hasPermission("COLLECTOR", "programs:read")).toBe(true);
+    expect(hasPermission("COLLECTOR", "programs:manage")).toBe(false);
+    expect(hasPermission("COLLECTOR", "assistance:manage")).toBe(true);
+    expect(hasPermission("COLLECTOR", "impact:read")).toBe(false);
   });
 
   it("keeps project managers out of donor contact records while preserving project access", () => {
@@ -42,6 +52,10 @@ describe("role permissions", () => {
     expect(hasPermission("PROJECT_MANAGER", "users:manage")).toBe(false);
     expect(hasPermission("PROJECT_MANAGER", "donations:read")).toBe(true);
     expect(hasPermission("PROJECT_MANAGER", "donations:validate")).toBe(false);
+    expect(hasPermission("PROJECT_MANAGER", "beneficiaries:manage")).toBe(true);
+    expect(hasPermission("PROJECT_MANAGER", "programs:manage")).toBe(true);
+    expect(hasPermission("PROJECT_MANAGER", "assistance:manage")).toBe(true);
+    expect(hasPermission("PROJECT_MANAGER", "impact:manage")).toBe(true);
   });
 
   it("allows treasurers to reconcile donations and read donor records", () => {
@@ -55,6 +69,12 @@ describe("role permissions", () => {
     expect(hasPermission("TREASURER", "donors:manage")).toBe(false);
     expect(hasPermission("TREASURER", "users:manage")).toBe(false);
     expect(hasPermission("TREASURER", "campaigns:manage")).toBe(false);
+    expect(hasPermission("TREASURER", "beneficiaries:read")).toBe(false);
+    expect(hasPermission("TREASURER", "beneficiaries:manage")).toBe(false);
+    expect(hasPermission("TREASURER", "programs:read")).toBe(true);
+    expect(hasPermission("TREASURER", "assistance:read")).toBe(true);
+    expect(hasPermission("TREASURER", "assistance:manage")).toBe(false);
+    expect(hasPermission("TREASURER", "impact:read")).toBe(false);
   });
 });
 
@@ -87,6 +107,8 @@ describe("public member permission boundaries", () => {
       "users:manage", "campaigns:manage", "campaigns:read", "campaigns:approve",
       "campaigns:publish", "donors:read", "donations:create", "donations:read",
       "donations:validate", "expenses:manage", "treasury:read", "reports:read", "audit:read",
+      "beneficiaries:read", "beneficiaries:manage", "programs:read", "programs:manage",
+      "assistance:read", "assistance:manage", "impact:read", "impact:manage",
     ] as const) {
       expect(hasPermission("MEMBER", permission)).toBe(false);
     }
