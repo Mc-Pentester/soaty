@@ -74,6 +74,7 @@ export async function POST(request: Request) {
       const created = await tx.expense.create({
         data: { description: input.description, amountMinor: input.amount, currency: input.currency, category: input.category, incurredAt, budgetId: input.budgetId ?? null },
       });
+      await tx.expenseApproval.create({ data: { expenseId: created.id, submittedById: actor.id } });
       await tx.auditLog.create({
         data: {
           action: "CREATE", entityType: "Expense", entityId: created.id, expenseId: created.id, actorId: actor.id, reason: input.reason,
