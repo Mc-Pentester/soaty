@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@prisma/client";
 
 const mocks = vi.hoisted(() => ({
-  rateLimit: vi.fn(), transaction: vi.fn(), campaignFindFirst: vi.fn(),
+  rateLimit: vi.fn(), identifierRateLimit: vi.fn(), transaction: vi.fn(), campaignFindFirst: vi.fn(),
   intentCreate: vi.fn(), auditCreate: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: { $transaction: mocks.transaction } }));
-vi.mock("@/lib/rate-limit", () => ({ enforceRateLimit: mocks.rateLimit }));
+vi.mock("@/lib/rate-limit", () => ({ enforceRateLimit: mocks.rateLimit, enforceRateLimitByIdentifier: mocks.identifierRateLimit }));
 vi.mock("@/lib/read-limited-body", () => ({ readLimitedBody: async (request: Request) => request.text() }));
 
 import { POST } from "./route";
@@ -27,6 +27,7 @@ describe("public donation intent route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.rateLimit.mockResolvedValue({ allowed: true, retryAfterSeconds: 900 });
+    mocks.identifierRateLimit.mockResolvedValue({ allowed: true, retryAfterSeconds: 3600 });
     mocks.campaignFindFirst.mockResolvedValue({ id: "campaign-1" });
     mocks.intentCreate.mockResolvedValue({ id: "intent-1", reference: "SOATY-INT-123", createdAt: new Date("2026-12-09T12:00:00Z") });
     mocks.auditCreate.mockResolvedValue({});
@@ -44,6 +45,27 @@ describe("public donation intent route", () => {
     expect(mocks.intentCreate).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({ amountMinor: 12500n, currency: "HTG" }),
     }));
+  });
+
+
+
+  it("applies an independent rate limit to a donor email", async () => {
+    mocks.identifierRateLimit.mockResolvedValueOnce({ allowed: false, retryAfterSeconds: 120 });
+    const response = await POST(request());
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("120");
+    expect(mocks.intentCreate).not.toHaveBeenCalled();
+    expect(mocks.identifierRateLimit).toHaveBeenCalledWith(
+      "public-donation-intent-email", "jean@example.test", 5, 60 * 60 * 1000,
+    );
+  });
+
+  it("normalizes a donor phone before applying its independent rate limit", async () => {
+    const response = await POST(request({ email: "", phone: "+509 (37) 00-12-34" }));
+    expect(response.status).toBe(201);
+    expect(mocks.identifierRateLimit).toHaveBeenCalledWith(
+      "public-donation-intent-phone", "+50937001234", 5, 60 * 60 * 1000,
+    );
   });
 
   it("rejects invalid amounts before writing", async () => {
