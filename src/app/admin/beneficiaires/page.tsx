@@ -21,7 +21,7 @@ export default function BeneficiariesPage(){
  <button disabled={busy} type="submit">{busy?"Enregistrement…":"Créer le dossier"}</button></form></section>
  <h2>Dossiers enregistrés</h2>{rows.map(row=><article key={row.id} style={{background:"white",padding:16,border:"1px solid #e2eae4",borderRadius:10,marginBottom:10}}>
  <strong>{row.reference}</strong> · {row.guardianName} · {row.locality}<p>{row.guardianPhone} · {row.beneficiaries.length} bénéficiaire(s) · {row.active?"Actif":"Inactif"}</p>
- {row.beneficiaries.map(b=><p key={b.id} style={{margin:"5px 0"}}>{b.reference} — {b.ageBand.replaceAll("_"," ")} — {b.active?"Actif":"Inactif"}</p>)}
+ {row.beneficiaries.map(b=><p key={b.id} style={{margin:"5px 0"}}>{b.reference} — {b.ageBand.replaceAll("_"," ")} — {b.active?"Actif":"Inactif"} <button disabled={!row.active} onClick={async()=>{const r=await fetch("/api/internal/beneficiaries",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({beneficiaryId:b.id,active:!b.active})});if(!r.ok){setError("Modification du bénéficiaire impossible.");return;}await load();}}>{b.active?"Désactiver":"Réactiver"}</button></p>)}
  <button onClick={()=>void toggle(row)}>{row.active?"Désactiver":"Réactiver"}</button></article>)}
  </main>;
 }
