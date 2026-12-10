@@ -1,7 +1,8 @@
 "use client";
 import {useCallback,useEffect,useState} from "react";
 type Program={id:string;reference:string;title:string;type:string;description:string;locality:string;status:string;_count:{enrollments:number;distributions:number;assessments:number}};
-type Family={id:string;reference:string;beneficiaries:{id:string;reference:string;active:boolean}[]};\ntype Enrollment={id:string;reference:string;status:string;program:{id:string;title:string;type:string;status:string};beneficiary:{id:string;reference:string;ageBand:string;family:{reference:string;locality:string}}};
+type Family={id:string;reference:string;beneficiaries:{id:string;reference:string;active:boolean}[]};
+type Enrollment={id:string;reference:string;status:string;program:{id:string;title:string;type:string;status:string};beneficiary:{id:string;reference:string;ageBand:string;family:{reference:string;locality:string}}};
 const field={padding:"10px 12px",border:"1px solid #ccd8cf",borderRadius:8,font:"inherit",width:"100%"} as const;
 export default function ProgramsPage(){
  const [programs,setPrograms]=useState<Program[]>([]),[families,setFamilies]=useState<Family[]>([]),[enrollments,setEnrollments]=useState<Enrollment[]>([]),[error,setError]=useState(""),[busy,setBusy]=useState(false);
