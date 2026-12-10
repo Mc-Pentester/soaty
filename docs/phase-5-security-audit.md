@@ -70,7 +70,7 @@ Cet audit est une revue de code ciblée, pas un test d'intrusion externe ni une 
 
 **Risque : à confirmer selon le modèle opérationnel.** `GET /api/internal/campaigns/[id]/report` autorise tout rôle ayant `reports:read`, notamment les responsables de projet, à consulter les contributions validées de n'importe quelle campagne en connaissant son identifiant. Le schéma actuel ne comporte pas de relation d'affectation entre un responsable de projet et une campagne; ajouter un filtre par propriétaire serait donc impossible sans définir et migrer ce modèle métier.
 
-**Décision dans cette PR :** ne pas inventer une règle d'affectation. Le constat est consigné comme risque résiduel à arbitrer avec le modèle opérationnel. Une restriction fiable nécessitera un champ ou une table d'affectation explicite, puis des tests d'accès inter-projets.
+**Correction dans cette PR :** l'accès à ce rapport est désormais réservé à `ADMIN` et `TREASURER` jusqu'à l'introduction d'un modèle explicite d'affectation des campagnes. Des tests vérifient le refus pour un utilisateur non autorisé et l'absence de session. Les responsables de projet conservent leurs permissions de gestion des campagnes, mais ne peuvent plus consulter les rapports financiers de toutes les campagnes.
 
 
 ## Constat 9 — Création abusive de demandes de dons par rotation d'adresses IP
