@@ -1,10 +1,10 @@
 "use client";
 import {useCallback,useEffect,useState} from "react";
 type Program={id:string;reference:string;title:string;type:string;description:string;locality:string;status:string;_count:{enrollments:number;distributions:number;assessments:number}};
-type Family={id:string;reference:string;beneficiaries:{id:string;reference:string;active:boolean}[]};
+type Family={id:string;reference:string;beneficiaries:{id:string;reference:string;active:boolean}[]};\ntype Enrollment={id:string;reference:string;status:string;program:{id:string;title:string;type:string;status:string};beneficiary:{id:string;reference:string;ageBand:string;family:{reference:string;locality:string}}};
 const field={padding:"10px 12px",border:"1px solid #ccd8cf",borderRadius:8,font:"inherit",width:"100%"} as const;
 export default function ProgramsPage(){
- const [programs,setPrograms]=useState<Program[]>([]),[families,setFamilies]=useState<Family[]>([]),[enrollments,setEnrollments]=useState<any[]>([]),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+ const [programs,setPrograms]=useState<Program[]>([]),[families,setFamilies]=useState<Family[]>([]),[enrollments,setEnrollments]=useState<Enrollment[]>([]),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [title,setTitle]=useState(""),[type,setType]=useState("EDUCATION"),[description,setDescription]=useState(""),[locality,setLocality]=useState(""),[programId,setProgramId]=useState(""),[beneficiaryId,setBeneficiaryId]=useState("");
  const load=useCallback(async()=>{const [p,b,e]=await Promise.all([fetch("/api/internal/programs",{cache:"no-store"}),fetch("/api/internal/beneficiaries",{cache:"no-store"}),fetch("/api/internal/program-enrollments",{cache:"no-store"})]);const [pd,bd,ed]=await Promise.all([p.json(),b.json(),e.json()]);if(!p.ok)throw Error("Accès ou chargement impossible.");setPrograms(pd.programs??[]);setFamilies(bd.families??[]);setEnrollments(ed.enrollments??[]);},[]);
  useEffect(()=>{void load().catch(e=>setError(e.message));},[load]);
