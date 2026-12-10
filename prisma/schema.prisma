@@ -266,6 +266,7 @@ model Donation {
   createdAt DateTime @default(now())
   validatedAt DateTime?
   auditEntries AuditLog[]
+  treasuryAllocations TreasuryDonationAllocation[]
   @@index([currency, createdAt])
   @@index([status, createdAt])
   @@index([campaignId, status, currency])
@@ -371,6 +372,7 @@ model Expense {
   auditEntries AuditLog[]
   documents ExpenseDocument[]
   approval ExpenseApproval?
+  treasuryPayments TreasuryExpensePayment[]
   @@index([budgetId, incurredAt])
 }
 
