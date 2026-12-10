@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 function csvCell(value: string | number) {
   const text = String(value);
-  const safe = /^[\\s]*[=+\\-@]/.test(text) ? "'" + text : text;
+  const safe = /^[\s]*[=+\-@]/.test(text) ? "'" + text : text;
   return '"' + safe.replaceAll('"', '""') + '"';
 }
 
@@ -115,7 +115,7 @@ export async function GET(request: Request) {
         ["BUDGETS", "Budget", "Cible", "Type", "Devise", "Enveloppe (unités mineures)", "Dépenses de la période (unités mineures)", "Nombre de dépenses", "Début", "Fin"].map(csvCell).join(","),
         ...byBudget.map((row) => ["", row.name, row.scope, row.scopeType, row.currency, row.allocatedMinor, row.expensesInPeriodMinor, row.expenseCountInPeriod, row.startsAt, row.endsAt].map(csvCell).join(",")),
       ];
-      return new NextResponse("\\uFEFF" + lines.join("\\r\\n"), {
+      return new NextResponse("\uFEFF" + lines.join("\r\n"), {
         headers: {
           "Content-Type": "text/csv; charset=utf-8",
           "Content-Disposition": 'attachment; filename="soaty-etat-de-transparence-financiere.csv"',
