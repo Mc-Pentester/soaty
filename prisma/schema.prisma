@@ -150,6 +150,7 @@ model User {
   auditEntries AuditLog[]
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens PasswordResetToken[]
+  uploadedExpenseDocuments ExpenseDocument[]
 }
 
 model EmailVerificationToken {
@@ -344,7 +345,24 @@ model Expense {
   incurredAt DateTime
   createdAt DateTime @default(now())
   auditEntries AuditLog[]
+  documents ExpenseDocument[]
   @@index([budgetId, incurredAt])
+}
+
+model ExpenseDocument {
+  id String @id @default(cuid())
+  expenseId String
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+  storageKey String @unique
+  originalName String
+  mimeType String
+  sizeBytes Int
+  sha256 String
+  uploadedById String
+  uploadedBy User @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  @@index([expenseId, createdAt])
+  @@index([uploadedById, createdAt])
 }
 
 model Budget {
