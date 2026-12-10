@@ -10,7 +10,7 @@ const copy = {
     name: "Nom complet", email: "Adresse e-mail", password: "Mot de passe", confirm: "Confirmer le mot de passe",
     submit: "Créer mon compte", pending: "Création…", login: "Déjà un compte ? Se connecter",
     optional: "La création d’un compte est facultative : vous pouvez faire un don sans vous inscrire.",
-    mismatch: "Les mots de passe ne correspondent pas.", short: "Le mot de passe doit contenir au moins 14 caractères.",
+    mismatch: "Les mots de passe ne correspondent pas.", short: "Le mot de passe doit contenir au moins 14 caractères.", nameInvalid: "Veuillez saisir un nom valide (2 à 120 caractères).", emailInvalid: "Veuillez saisir une adresse e-mail valide.", rateLimited: "Trop de tentatives. Attendez avant de réessayer.",
     duplicate: "Cette adresse e-mail possède déjà un compte. Connectez-vous ou demandez un nouvel e-mail de confirmation.",
     generic: "Inscription indisponible. Réessayez plus tard.",
     successTitle: "Vérifiez votre boîte e-mail.",
@@ -24,7 +24,7 @@ const copy = {
     name: "Non konplè", email: "Adrès imèl", password: "Modpas", confirm: "Konfime modpas la",
     submit: "Kreye kont mwen", pending: "Ap kreye…", login: "Ou deja gen yon kont? Konekte",
     optional: "Kreye kont pa obligatwa : ou ka fè yon don san ou pa enskri.",
-    mismatch: "Modpas yo pa menm.", short: "Modpas la dwe gen omwen 14 karaktè.",
+    mismatch: "Modpas yo pa menm.", short: "Modpas la dwe gen omwen 14 karaktè.", nameInvalid: "Tanpri antre yon non ki valab (2 a 120 karaktè).", emailInvalid: "Tanpri antre yon adrès imèl ki valab.", rateLimited: "Twòp tantativ. Tanpri tann anvan ou eseye ankò.",
     duplicate: "Adrès imèl sa a deja gen yon kont. Konekte oswa mande yon lòt imèl konfimasyon.",
     generic: "Enskripsyon an pa disponib. Eseye ankò pita.",
     successTitle: "Verifye bwat imèl ou.",
@@ -38,7 +38,7 @@ const copy = {
     name: "Full name", email: "Email address", password: "Password", confirm: "Confirm password",
     submit: "Create my account", pending: "Creating…", login: "Already have an account? Sign in",
     optional: "An account is optional: you can donate without signing up.",
-    mismatch: "The passwords do not match.", short: "Your password must contain at least 14 characters.",
+    mismatch: "The passwords do not match.", short: "Your password must contain at least 14 characters.", nameInvalid: "Enter a valid name (2–120 characters).", emailInvalid: "Enter a valid email address.", rateLimited: "Too many attempts. Please wait before trying again.",
     duplicate: "An account already exists for this email. Sign in or request another verification email.",
     generic: "Registration is unavailable. Please try again later.",
     successTitle: "Check your inbox.",
@@ -69,7 +69,7 @@ export default function RegistrationForm({ lang }: { lang: keyof typeof copy }) 
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, lang }),
       });
       if (response.ok) setResent(true);
-      else setError(t.generic);
+      else { const result = await response.json().catch(() => ({})); setError(result.error === "RATE_LIMITED" ? t.rateLimited : t.generic); }
     } catch {
       setError(t.generic);
     } finally {
@@ -92,7 +92,11 @@ export default function RegistrationForm({ lang }: { lang: keyof typeof copy }) 
       const result = await response.json();
       if (!response.ok) {
         if (result.error === "EMAIL_ALREADY_EXISTS") { setError(t.duplicate); setCanResend(true); }
-        else if (result.error === "VALIDATION_ERROR") setError(t.short);
+        else if (result.error === "RATE_LIMITED") setError(t.rateLimited);
+        else if (result.error === "VALIDATION_ERROR") {
+          const fields = result.details?.fieldErrors ?? {};
+          setError(fields.name?.length ? t.nameInvalid : fields.email?.length ? t.emailInvalid : fields.password?.length ? t.short : t.generic);
+        }
         else setError(t.generic);
         return;
       }

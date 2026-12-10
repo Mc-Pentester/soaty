@@ -1,0 +1,284 @@
+/* SOATY application-wide design system.
+   Deliberately excludes .soaty-home: the approved public homepage is a protected visual reference. */
+main:not(.soaty-home) {
+  --ui-ink: #12345a;
+  --ui-muted: #60758a;
+  --ui-primary: #1764a4;
+  --ui-primary-dark: #124b7d;
+  --ui-accent: #f39200;
+  --ui-green: #159b62;
+  --ui-paper: #f4f8fc;
+  --ui-surface: #ffffff;
+  --ui-line: #dce6ef;
+  --ui-soft: #eaf3fb;
+  color: var(--ui-ink);
+  font-family: "DM Sans", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  text-rendering: optimizeLegibility;
+}
+main:not(.soaty-home) :where(*, *::before, *::after) { box-sizing: border-box; }
+main:not(.soaty-home) :where(h1,h2,h3,h4) {
+  color: var(--ui-ink);
+  font-family: Manrope, "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -.035em;
+  line-height: 1.2;
+}
+main:not(.soaty-home) h1 { font-size: clamp(1.9rem, 4vw, 2.65rem); font-weight: 800; }
+main:not(.soaty-home) h2 { font-size: clamp(1.25rem, 2.4vw, 1.65rem); font-weight: 750; }
+main:not(.soaty-home) p { line-height: 1.7; }
+main:not(.soaty-home) a { text-underline-offset: 3px; }
+main:not(.soaty-home) a:focus-visible,
+main:not(.soaty-home) button:focus-visible,
+main:not(.soaty-home) input:focus-visible,
+main:not(.soaty-home) select:focus-visible,
+main:not(.soaty-home) textarea:focus-visible {
+  outline: 3px solid #f5b84e;
+  outline-offset: 3px;
+}
+main:not(.soaty-home) > section {
+  border-color: var(--ui-line);
+  border-radius: 18px;
+}
+main:not(.soaty-home) > section[style*="background: white"],
+main:not(.soaty-home) > section[style*="background: #fff"],
+main:not(.soaty-home) > section[style*="background: rgb(255"] {
+  box-shadow: 0 14px 38px rgba(20, 55, 86, .07);
+}
+main:not(.soaty-home) :where(input,select,textarea) {
+  max-width: 100%;
+  min-height: 46px;
+  padding: 11px 13px;
+  border: 1px solid #cbd9e6;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ui-ink);
+  font: inherit;
+  font-size: 14px;
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+main:not(.soaty-home) :where(input,select,textarea):hover { border-color: #91abc2; }
+main:not(.soaty-home) :where(input,select,textarea):focus {
+  border-color: var(--ui-primary);
+  outline: 0;
+  box-shadow: 0 0 0 4px rgba(23, 100, 164, .12);
+}
+main:not(.soaty-home) :where(input,select,textarea):disabled { background: #edf2f6; color: #718397; cursor: not-allowed; }
+main:not(.soaty-home) :where(label) { color: #344f69; font-size: 13px; font-weight: 700; }
+main:not(.soaty-home) :where(button) {
+  min-height: 44px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+}
+main:not(.soaty-home) button:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(18, 52, 90, .13); }
+main:not(.soaty-home) button:disabled { cursor: not-allowed; opacity: .62; }
+main:not(.soaty-home) :where(table) { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+main:not(.soaty-home) :where(th) {
+  padding: 13px 15px;
+  background: #edf4fa;
+  color: #34536f;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+main:not(.soaty-home) :where(td) { padding: 14px 15px; border-bottom: 1px solid #e8eef4; color: #304b64; vertical-align: middle; }
+main:not(.soaty-home) :where(tbody tr:hover) { background: #f7fafd; }
+main:not(.soaty-home) :where(form) { min-width: 0; }
+main:not(.soaty-home) :where([role="alert"]) {
+  padding: 11px 13px;
+  border: 1px solid #f2c7c4;
+  border-radius: 10px;
+  background: #fff4f2;
+  color: #a12b2b;
+}
+main:not(.soaty-home) :where([role="status"]) { overflow-wrap: anywhere; }
+main:not(.soaty-home) :where(.donation-page) { background: var(--ui-paper); }
+main:not(.soaty-home) :where(.donation-header) { border-color: var(--ui-line); }
+main:not(.soaty-home) :where(.donation-header a) { color: var(--ui-primary); }
+main:not(.soaty-home) :where(.donation-panel) {
+  border: 1px solid var(--ui-line);
+  border-radius: 20px;
+  box-shadow: 0 22px 60px rgba(20, 55, 86, .09);
+}
+main:not(.soaty-home) :where(.donation-form button,.donation-success button) {
+  min-height: 50px;
+  border-radius: 12px;
+  background: var(--ui-primary);
+}
+main:not(.soaty-home) :where(.donation-form button:hover,.donation-success button:hover) { background: var(--ui-primary-dark); }
+main:not(.soaty-home) :where(.donation-success) { border: 1px solid #c9e7d6; background: #f0faf4; }
+main:not(.soaty-home) :where(.detail-top,.detail-footer) { color: var(--ui-ink); }
+main:not(.soaty-home) :where(.detail-back,.detail-footer a) { color: var(--ui-primary); font-weight: 750; }
+main:not(.soaty-home) :where(.detail-progress,.detail-bottom) {
+  border-color: var(--ui-line);
+}
+main:not(.soaty-home) :where(.progress-track) { overflow: hidden; border-radius: 999px; background: #e5edf4; }
+main:not(.soaty-home) :where(.progress-track > span) { border-radius: inherit; background: linear-gradient(90deg, #159b62, #54b47b); }
+main:not(.soaty-home) :where(.detail-page) { background: var(--ui-paper); }
+main:not(.soaty-home) :where(.detail-art,.detail-progress,.detail-bottom) { border-radius: 18px; }
+main:not(.soaty-home) :where(.detail-copy p,.detail-note) { color: var(--ui-muted); }
+main:not(.soaty-home) :where(.brand-logo) { background-color: transparent; }
+@media (max-width: 760px) {
+  main:not(.soaty-home) { overflow-wrap: anywhere; }
+  main:not(.soaty-home) > section { border-radius: 14px; }
+  main:not(.soaty-home) :where(table) { display: block; overflow-x: auto; white-space: nowrap; }
+  main:not(.soaty-home) :where(th,td) { padding: 11px 12px; }
+  main:not(.soaty-home) :where(form) { gap: 13px; }
+  main:not(.soaty-home) :where(input,select,textarea) { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  main:not(.soaty-home) *, main:not(.soaty-home) *::before, main:not(.soaty-home) *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+
+/* Shared staff workspace navigation and stronger cross-page hierarchy. */
+.soaty-admin-shell { min-height: 100vh; background: #f4f8fc; }
+.soaty-admin-header {
+  position: relative; z-index: 4; display: flex; align-items: center; justify-content: space-between;
+  gap: 24px; padding: 14px max(24px, calc((100vw - 1200px) / 2));
+  background: #fff; border-bottom: 1px solid #dce6ef; box-shadow: 0 4px 18px rgba(18,52,90,.04);
+}
+.soaty-admin-brand { display: flex; align-items: center; gap: 12px; color: #12345a; text-decoration: none; font-weight: 850; }
+.soaty-admin-brand img { display: block; width: 150px; height: 48px; object-fit: contain; }
+.soaty-admin-brand span { padding-left: 12px; border-left: 1px solid #dce6ef; font-size: 12px; color: #60758a; }
+.soaty-admin-user { display: flex; align-items: center; gap: 14px; color: #60758a; font-size: 12px; }
+.soaty-admin-user strong { color: #12345a; }
+.soaty-admin-user a { color: #1764a4; font-weight: 750; text-decoration: none; }
+.soaty-admin-nav {
+  display: flex; align-items: center; gap: 6px; overflow-x: auto;
+  padding: 10px max(24px, calc((100vw - 1200px) / 2));
+  background: #fff; border-bottom: 1px solid #e5edf4; scrollbar-width: thin;
+}
+.soaty-admin-nav a {
+  flex: 0 0 auto; padding: 10px 13px; border-radius: 9px; color: #49647d;
+  text-decoration: none; font-size: 12px; font-weight: 750; transition: background .15s ease,color .15s ease;
+}
+.soaty-admin-nav a:hover,.soaty-admin-nav a:focus-visible { background: #eaf3fb; color: #145b96; }
+.soaty-admin-content { width: min(1200px, calc(100% - 48px)); margin: 0 auto; padding: 28px 0 64px; }
+main:not(.soaty-home) h1 { color: #12345a !important; font-family: Manrope,"DM Sans",sans-serif !important; font-size: clamp(1.9rem,4vw,2.65rem) !important; font-weight: 800 !important; letter-spacing: -.04em !important; }
+main:not(.soaty-home) h2 { color: #173f63 !important; font-family: Manrope,"DM Sans",sans-serif !important; font-weight: 750 !important; letter-spacing: -.03em !important; }
+main:not(.soaty-home) :where(input,select,textarea) {
+  min-height: 46px !important; border: 1px solid #cbd9e6 !important; border-radius: 10px !important;
+  background: #fff !important; color: #12345a !important; font-family: inherit !important;
+}
+main:not(.soaty-home) :where(input,select,textarea):focus { border-color: #1764a4 !important; box-shadow: 0 0 0 4px rgba(23,100,164,.12) !important; }
+main:not(.soaty-home) > section {
+  border: 1px solid #dce6ef !important; border-radius: 18px !important;
+  box-shadow: 0 12px 32px rgba(20,55,86,.055);
+}
+main:not(.soaty-home) button[type="submit"] {
+  min-height: 48px; border: 0 !important; border-radius: 11px !important;
+  background: #1764a4 !important; color: #fff !important; font-weight: 800 !important;
+}
+main:not(.soaty-home) button[type="submit"]:hover { background: #124b7d !important; }
+@media (max-width: 760px) {
+  .soaty-admin-header { padding: 10px 16px; gap: 10px; }
+  .soaty-admin-brand img { width: 112px; height: 40px; }
+  .soaty-admin-brand span { display: none; }
+  .soaty-admin-user { gap: 8px; font-size: 11px; }
+  .soaty-admin-nav { padding: 8px 12px; }
+  .soaty-admin-nav a { padding: 9px 11px; }
+  .soaty-admin-content { width: calc(100% - 32px); padding: 22px 0 44px; }
+}
+
+
+/* Align legacy application pages with the SOATY blue/green/orange system.
+   These aliases are scoped to app routes; .soaty-home remains untouched. */
+body:has(main:not(.soaty-home)) {
+  background: #f4f8fc;
+  color: #12345a;
+}
+main:not(.soaty-home) {
+  --brand: #1764a4;
+  --brand-dark: #124b7d;
+  --ink: #12345a;
+  --muted: #60758a;
+  --paper: #f4f8fc;
+  --line: #dce6ef;
+  --lime: #e5f1fb;
+  --cream: #f7fafd;
+}
+main:not(.soaty-home) :where(a[style*="background: #176b4b"],a[style*="background:#176b4b"]) {
+  background: #1764a4 !important;
+}
+main:not(.soaty-home) :where(a[style*="color: #176b4b"],a[style*="color:#176b4b"]) {
+  color: #1764a4 !important;
+}
+main:not(.soaty-home) :where(button[style*="background: var(--brand)"],button[style*="background:var(--brand)"]) {
+  background: #1764a4 !important;
+  color: #fff !important;
+}
+main:not(.soaty-home) :where(.donation-form button) { color: #fff !important; }
+main:not(.soaty-home) :where(section,article) { min-width: 0; }
+main:not(.soaty-home) :where(img) { max-width: 100%; }
+main:not(.soaty-home) :where(p,td,th,label) { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  main:not(.soaty-home)[style*="margin: 10vh auto"] { margin: 28px auto !important; padding: 20px !important; }
+  main:not(.soaty-home)[style*="margin: 72px auto"] { margin: 24px 16px !important; padding: 24px 18px !important; }
+  main:not(.soaty-home) :where(button,a[role="button"]) { max-width: 100%; }
+}
+
+
+/* Public account flows: sign-in, registration, email verification and donor profile. */
+main:not(.soaty-home)[style*="background: #f5f7f2"] { background: #f4f8fc !important; }
+main:not(.soaty-home) :where(section[style*="background: white"]) {
+  border-color: #dce6ef !important;
+  border-radius: 18px !important;
+  box-shadow: 0 18px 48px rgba(20,55,86,.08);
+}
+main:not(.soaty-home) :where(button[style*="#176b4b"]) {
+  background: #1764a4 !important;
+  border-color: #1764a4 !important;
+  color: #fff !important;
+}
+main:not(.soaty-home) :where(button[style*="color: #176b4b"],a[style*="color: #176b4b"]) {
+  color: #1764a4 !important;
+}
+main:not(.soaty-home) :where(h1[style*="#176b4b"],h2[style*="#176b4b"]) { color: #12345a !important; }
+main:not(.soaty-home) :where(a[style*="background: #176b4b"]) {
+  background: #1764a4 !important;
+  border-radius: 10px !important;
+}
+main:not(.soaty-home) :where(form label) { display: grid; gap: 7px; }
+main:not(.soaty-home) :where(form button[type="submit"]) { min-height: 48px; }
+@media (max-width: 600px) {
+  main:not(.soaty-home)[style*="padding: 8vh 20px"],
+  main:not(.soaty-home)[style*="padding: 10vh 20px"] { padding: 28px 16px !important; }
+  main:not(.soaty-home) :where(section[style*="padding: 30px"],section[style*="padding: 28px"]) { padding: 22px 18px !important; }
+}
+
+
+/* Shared administration navigation: active route and always-available sign out. */
+.soaty-admin-nav a.is-active {
+  background: #eaf3fb;
+  color: #145b96;
+  box-shadow: inset 0 -2px 0 #1764a4;
+}
+.soaty-admin-nav a:focus-visible,
+.soaty-admin-signout:focus-visible {
+  outline: 3px solid #f5b84e;
+  outline-offset: 3px;
+}
+.soaty-admin-signout {
+  display: block;
+  margin: 12px max(24px, calc((100vw - 1200px) / 2)) 0 auto;
+  padding: 8px 13px;
+  min-height: 40px;
+  border: 1px solid #cbd9e6;
+  border-radius: 9px;
+  background: #fff;
+  color: #1764a4;
+  cursor: pointer;
+}
+.soaty-admin-signout:hover { background: #f4f8fc; }
+@media (max-width: 760px) {
+  .soaty-admin-signout { margin: 10px 16px 0 auto; }
+}

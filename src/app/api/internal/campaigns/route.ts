@@ -46,7 +46,18 @@ export async function GET() {
       where: canReview ? {} : { status: "PUBLISHED", active: true },
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     });
-    return NextResponse.json({ campaigns: rows.map(serialize) });
+    return NextResponse.json({
+      campaigns: rows.map(serialize),
+      permissions: {
+        canManage: hasPermission(actor.role, "campaigns:manage"),
+        canSubmit: hasPermission(actor.role, "campaigns:submit"),
+        canApprove: hasPermission(actor.role, "campaigns:approve"),
+        canPublish: hasPermission(actor.role, "campaigns:publish"),
+        canSuspend: hasPermission(actor.role, "campaigns:suspend"),
+        canArchive: hasPermission(actor.role, "campaigns:archive"),
+        canFeature: hasPermission(actor.role, "campaigns:feature"),
+      },
+    });
   } catch (e) { return fail(e); }
 }
 export async function POST(request: Request) {
