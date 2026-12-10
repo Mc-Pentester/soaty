@@ -2,7 +2,7 @@ import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { enforceRateLimit, enforceRateLimitByIdentifier } from "@/lib/rate-limit";
 import { readLimitedBody } from "@/lib/read-limited-body";
-import { issuePasswordResetToken, sendPasswordResetEmail } from "@/lib/resend";
+import { hashVerificationToken, issuePasswordResetToken, sendPasswordResetEmail } from "@/lib/resend";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -32,7 +32,6 @@ export async function POST(request: Request) {
         try {
           await sendPasswordResetEmail(user.email, user.name, token, input.lang);
         } catch {
-          const { hashVerificationToken } = await import("@/lib/resend");
           await prisma.passwordResetToken.deleteMany({
             where: { userId: user.id, tokenHash: hashVerificationToken(token) },
           }).catch(() => undefined);
