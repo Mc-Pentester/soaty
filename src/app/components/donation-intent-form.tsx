@@ -33,7 +33,7 @@ export default function DonationIntentForm({ campaignId, initialCampaignId, curr
     try {
       const response = await fetch("/api/public/donation-intents", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, phone, amount, currency: selectedCurrency, campaignId: selectedCampaignId, message, website }),
+        body: JSON.stringify({ name, email, phone, amount, currency: selectedCurrency, campaignId: selectedCampaignId, message, language: language.toUpperCase(), website }),
       });
       const data = await response.json() as { reference?: string; error?: string };
       if (!response.ok) throw new Error(data.error ?? t.error);
