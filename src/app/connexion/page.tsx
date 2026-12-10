@@ -61,6 +61,7 @@ export default function ConnexionPage() {
           {pending ? "Connexion…" : "Se connecter"}
         </button>
       </form>
+      <p style={{ fontSize: 13, marginTop: 14 }}><a href="/mot-de-passe-oublie" style={{ color: "var(--brand)", fontWeight: 700 }}>Mot de passe oublié ?</a></p>
       <p style={{ color: "var(--muted)", fontSize: 13, marginTop: 22 }}>
         Vous soutenez SOATY ? <a href="/inscription" style={{ color: "var(--brand)", fontWeight: 700 }}>Créer un compte donateur</a>.
       </p>
