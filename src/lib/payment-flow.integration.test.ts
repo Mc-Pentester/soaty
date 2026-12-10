@@ -90,7 +90,7 @@ describe("complete simulated Tranzak settlement", () => {
         amountMinor: 125000n,
         channel: "MOBILE_MONEY",
       });
-      expect(settledAttempt?.donation?.finalReceiptNumber).toMatch(/^SOATY-\\d{8}-[A-F0-9]{10}$/);
+      expect(settledAttempt?.donation?.finalReceiptNumber).toMatch(/^SOATY-\d{8}-[A-F0-9]{10}$/);
       donorId = settledAttempt?.donation?.donorId ?? undefined;
 
       const outboxBeforeDelivery = await prisma.emailOutbox.findUnique({
