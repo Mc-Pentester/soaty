@@ -33,7 +33,7 @@ Base auditée : `main` après intégration de la Phase 4 (`31767030a28f22ed7f4ff
 
 **Risque : moyen, à confirmer/corriger.** Les sessions NextAuth utilisent des JWT d'une durée maximale de huit heures. La réinitialisation du mot de passe remplace le hash et consomme les jetons de réinitialisation, mais le modèle utilisateur ne comporte pas encore de version de session ou de date de changement de mot de passe vérifiée à chaque requête. Un JWT déjà émis pourrait donc rester utilisable jusqu'à son expiration si le compte reste actif et conserve son rôle.
 
-**Suite :** ajouter une révocation serveur des sessions après changement du mot de passe et tester qu'un ancien JWT ne permet plus d'accéder aux routes protégées.
+**Correction dans cette PR :** ajout de `User.sessionVersion`, incrément atomique lors de la réinitialisation, et revalidation de chaque JWT dans le callback NextAuth. Un jeton ancien, désactivé ou dont le rôle a changé est rejeté/synchronisé avant d'être remis en session. Les JWT antérieurs au déploiement, dépourvus de version, sont invalidés et nécessitent une nouvelle connexion.
 
 ## Contrôles à terminer
 

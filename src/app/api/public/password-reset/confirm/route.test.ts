@@ -32,7 +32,7 @@ describe("password reset confirmation", () => {
     expect(mocks.deleteMany).toHaveBeenNthCalledWith(1, expect.objectContaining({
       where: { id: "token-1", userId: "user-1", expiresAt: { gt: expect.any(Date) } },
     }));
-    expect(mocks.update).toHaveBeenCalledWith({ where: { id: "user-1" }, data: { passwordHash: "new-password-hash" } });
+    expect(mocks.update).toHaveBeenCalledWith({ where: { id: "user-1" }, data: { passwordHash: "new-password-hash", sessionVersion: { increment: 1 } } });
     expect(mocks.deleteMany).toHaveBeenNthCalledWith(2, { where: { userId: "user-1" } });
   });
   it("rejects expired links", async () => {

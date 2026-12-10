@@ -1,5 +1,6 @@
 import { compare } from "bcryptjs";
-import type { NextAuthOptions } from "next-auth";
+import type { NextAuthOptions, User } from "next-auth";
+import type { JWT } from "next-auth/jwt";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -16,7 +17,10 @@ export async function authorizeCredentials(rawCredentials: unknown) {
   const email = parsed.data.email.toLowerCase();
   const user = await prisma.user.findUnique({
     where: { email },
-    select: { id: true, email: true, name: true, passwordHash: true, role: true, active: true, emailVerifiedAt: true },
+    select: {
+      id: true, email: true, name: true, passwordHash: true,
+      role: true, active: true, emailVerifiedAt: true, sessionVersion: true,
+    },
   });
 
   if (!user?.active) return null;
@@ -26,7 +30,46 @@ export async function authorizeCredentials(rawCredentials: unknown) {
     throw new Error("EMAIL_NOT_VERIFIED");
   }
 
-  return { id: user.id, email: user.email, name: user.name, role: user.role };
+  return {
+    id: user.id, email: user.email, name: user.name,
+    role: user.role, sessionVersion: user.sessionVersion,
+  };
+}
+
+/**
+ * Revalidates each JWT against the current account state. A password reset
+ * increments sessionVersion, invalidating every previously issued JWT.
+ * Old tokens without a version are intentionally rejected after deployment.
+ */
+export async function refreshSessionToken(token: JWT, authenticatedUser?: User) {
+  if (authenticatedUser) {
+    token.sub = authenticatedUser.id;
+    token.role = authenticatedUser.role;
+    token.sessionVersion = authenticatedUser.sessionVersion;
+  }
+
+  if (!token.sub || typeof token.sessionVersion !== "number") {
+    delete token.sub;
+    delete token.role;
+    delete token.sessionVersion;
+    return token;
+  }
+
+  const currentUser = await prisma.user.findUnique({
+    where: { id: token.sub },
+    select: { role: true, active: true, sessionVersion: true },
+  });
+
+  if (!currentUser?.active || currentUser.sessionVersion !== token.sessionVersion) {
+    delete token.sub;
+    delete token.role;
+    delete token.sessionVersion;
+    return token;
+  }
+
+  // Keep the role in the token synchronized with the database.
+  token.role = currentUser.role;
+  return token;
 }
 
 export const authOptions: NextAuthOptions = {
@@ -46,11 +89,7 @@ export const authOptions: NextAuthOptions = {
   ],
   callbacks: {
     async jwt({ token, user }) {
-      if (user) {
-        token.sub = user.id;
-        token.role = user.role;
-      }
-      return token;
+      return refreshSessionToken(token, user);
     },
     async session({ session, token }) {
       if (session.user && token.sub && token.role) {
