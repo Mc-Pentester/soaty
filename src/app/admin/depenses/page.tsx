@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type ExpenseDocument = { id: string; originalName: string; mimeType: string; sizeBytes: number; createdAt: string };
-type Expense = { id: string; description: string; amountMinor: string; currency: "HTG" | "USD"; category: string; documents: ExpenseDocument[]; incurredAt: string; createdAt: string };
+type Expense = { id: string; description: string; amountMinor: string; currency: "HTG" | "USD"; category: string; documents: ExpenseDocument[]; approval: { status: "PENDING" | "APPROVED" | "REJECTED" } | null; incurredAt: string; createdAt: string };
 type Payload = { expenses: Expense[]; page: number; total: number; totalPages: number };
 type BudgetOption = { id: string; name: string; amountMinor: string; currency: "HTG" | "USD"; scopeName: string; startsAt: string; endsAt: string };
 const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
@@ -58,7 +58,7 @@ export default function ExpensesPage() {
       }) });
       const data = await response.json() as { expense?: Expense; error?: string };
       if (!response.ok) throw new Error(data.error === "VALIDATION_ERROR" ? "Vérifiez les champs obligatoires et le montant." : data.error ?? "Enregistrement impossible.");
-      setMessage("Dépense enregistrée et inscrite au journal d’audit."); setDescription(""); setAmount(""); setReason(""); setBudgetId(""); setPage(1); await load(1);
+      setMessage("Dépense soumise à approbation. Elle ne sera comptabilisée qu’après validation."); setDescription(""); setAmount(""); setReason(""); setBudgetId(""); setPage(1); await load(1);
     } catch (e) { setError(e instanceof Error ? e.message : "Erreur réseau."); } finally { setBusy(false); }
   }
 
@@ -89,7 +89,7 @@ export default function ExpensesPage() {
         <button type="submit" style={field}>Rechercher</button>
       </form>
       <div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{["Date", "Description", "Catégorie", "Montant", "Pièces justificatives"].map(x => <th key={x} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}</tr></thead><tbody>
+        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{["Date", "Description", "Catégorie", "Montant", "Validation", "Pièces justificatives"].map(x => <th key={x} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}</tr></thead><tbody>
           {rows.map(row => <tr key={row.id}>
             <td style={{ padding: 12 }}>{new Date(row.incurredAt).toLocaleDateString("fr-HT")}</td>
             <td style={{ padding: 12 }}>{row.description}</td>
@@ -106,7 +106,7 @@ export default function ExpensesPage() {
               </div>
             </td>
           </tr>)}
-          {rows.length === 0 && <tr><td colSpan={5} style={{ padding: 18 }}>Aucune dépense enregistrée.</td></tr>}
+          {rows.length === 0 && <tr><td colSpan={6} style={{ padding: 18 }}>Aucune dépense enregistrée.</td></tr>}
         </tbody></table>
       </div>
       <div style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "end", marginTop: 12 }}><button disabled={page <= 1} onClick={() => setPage(x => x - 1)} style={field}>Précédent</button><span>Page {page} / {totalPages}</span><button disabled={page >= totalPages} onClick={() => setPage(x => x + 1)} style={field}>Suivant</button></div>
