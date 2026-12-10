@@ -4,6 +4,7 @@ import { z } from "zod";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
 import { InvalidJsonBodyError, parseJsonBody } from "@/lib/request-json";
 import { prisma } from "@/lib/prisma";
+import { getTreasuryAccountBalance } from "@/lib/treasury-balance";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,14 +57,7 @@ export async function POST(request: Request) {
       if (!source.active || !destination.active) throw new Error("TREASURY_ACCOUNT_INACTIVE");
       if (source.currency !== destination.currency) throw new Error("TREASURY_CURRENCY_MISMATCH");
 
-      const [adjustments, incoming, outgoing] = await Promise.all([
-        tx.treasuryAdjustment.groupBy({ by: ["direction"], where: { accountId: source.id }, _sum: { amountMinor: true } }),
-        tx.treasuryTransfer.aggregate({ where: { toAccountId: source.id }, _sum: { amountMinor: true } }),
-        tx.treasuryTransfer.aggregate({ where: { fromAccountId: source.id }, _sum: { amountMinor: true } }),
-      ]);
-      const increases = adjustments.find((row) => row.direction === "INCREASE")?._sum.amountMinor ?? 0n;
-      const decreases = adjustments.find((row) => row.direction === "DECREASE")?._sum.amountMinor ?? 0n;
-      const balance = source.openingBalanceMinor + increases - decreases + (incoming._sum.amountMinor ?? 0n) - (outgoing._sum.amountMinor ?? 0n);
+      const balance = await getTreasuryAccountBalance(tx, source.id);
       if (input.amount > balance) throw new Error("INSUFFICIENT_TREASURY_BALANCE");
 
       const created = await tx.treasuryTransfer.create({
