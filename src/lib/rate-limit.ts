@@ -42,7 +42,7 @@ function identifierKey(scope: string, identifier: string) {
 async function enforceBucket(key: string, limit: number, windowMs: number) {
   const now = new Date();
   const resetAt = new Date(now.getTime() + windowMs);
-  const rows = await prisma.$queryRaw<Bucket[]>\`
+  const rows = await prisma.$queryRaw<Bucket[]>`
     INSERT INTO "RateLimitBucket" ("key", "count", "resetAt", "updatedAt")
     VALUES (${key}, 1, ${resetAt}, ${now})
     ON CONFLICT ("key") DO UPDATE SET
@@ -50,7 +50,7 @@ async function enforceBucket(key: string, limit: number, windowMs: number) {
       "resetAt" = CASE WHEN "RateLimitBucket"."resetAt" <= ${now} THEN ${resetAt} ELSE "RateLimitBucket"."resetAt" END,
       "updatedAt" = ${now}
     RETURNING "count", "resetAt"
-  \`;
+  `;
   const bucket = rows[0];
   if (!bucket) throw new Error("RATE_LIMIT_STORAGE_UNAVAILABLE");
   return {
