@@ -71,3 +71,20 @@ Cet audit est une revue de code ciblée, pas un test d'intrusion externe ni une 
 **Risque : à confirmer selon le modèle opérationnel.** `GET /api/internal/campaigns/[id]/report` autorise tout rôle ayant `reports:read`, notamment les responsables de projet, à consulter les contributions validées de n'importe quelle campagne en connaissant son identifiant. Le schéma actuel ne comporte pas de relation d'affectation entre un responsable de projet et une campagne; ajouter un filtre par propriétaire serait donc impossible sans définir et migrer ce modèle métier.
 
 **Décision dans cette PR :** ne pas inventer une règle d'affectation. Le constat est consigné comme risque résiduel à arbitrer avec le modèle opérationnel. Une restriction fiable nécessitera un champ ou une table d'affectation explicite, puis des tests d'accès inter-projets.
+
+
+## Constat 9 — Création abusive de demandes de dons par rotation d'adresses IP
+
+**Risque : moyen.** `POST /api/public/donation-intents` était protégé par un quota par adresse IP, mais une attaque répartie sur plusieurs adresses pouvait continuer à soumettre des demandes pour une même adresse e-mail ou un même téléphone.
+
+**Correction dans cette PR :** ajout de quotas horaires indépendants par e-mail et par téléphone, en plus du quota IP existant. Les téléphones sont normalisés avant calcul de la clé et le rate limiter ne conserve qu'un HMAC de l'identifiant. Des tests couvrent le dépassement du quota e-mail et la normalisation du téléphone.
+
+## Constat 10 — Rapports de campagne sans cloisonnement par responsable
+
+**Risque : élevé.** `GET /api/internal/campaigns/[id]/report` autorisait tout rôle ayant `reports:read`, notamment les responsables de projet, à consulter les contributions validées de n'importe quelle campagne en connaissant son identifiant. Le schéma actuel ne comporte pas de relation d'affectation entre un responsable de projet et une campagne.
+
+**Correction dans cette PR :** l'accès à ce rapport est désormais réservé à `ADMIN` et `TREASURER` jusqu'à l'introduction d'un modèle explicite d'affectation des campagnes. Des tests vérifient le refus pour un utilisateur non autorisé et la réponse 401 sans session. Les responsables de projet conservent leurs autres permissions de gestion des campagnes.
+
+## Revue complémentaire des routes publiques de paiement et de compte
+
+Les routes de demande de réinitialisation et de renvoi de vérification appliquent des réponses génériques et des quotas IP + e-mail. La validation d'e-mail ne consomme pas de jeton sur GET afin de ne pas être déclenchée par les scanners de liens; le POST consomme le jeton de façon transactionnelle. La route de statut de paiement ne renvoie aucune coordonnée personnelle; les références de paiement sont générées avec `randomUUID` dans le checkout. Le retour Tranzak vérifie la signature et revalide la transaction auprès du fournisseur avant toute redirection de confirmation.
