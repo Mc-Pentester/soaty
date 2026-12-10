@@ -35,14 +35,25 @@ export async function GET() {
       take: 200,
       include: { adjustments: { orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }], take: 20 } },
     });
+    const totals = accounts.length ? await prisma.treasuryAdjustment.groupBy({
+      by: ["accountId", "direction"],
+      where: { accountId: { in: accounts.map((account) => account.id) } },
+      _sum: { amountMinor: true },
+    }) : [];
+    const totalsByAccount = new Map<string, { increases: bigint; decreases: bigint }>();
+    for (const row of totals) {
+      const current = totalsByAccount.get(row.accountId) ?? { increases: 0n, decreases: 0n };
+      if (row.direction === "INCREASE") current.increases = row._sum.amountMinor ?? 0n;
+      else current.decreases = row._sum.amountMinor ?? 0n;
+      totalsByAccount.set(row.accountId, current);
+    }
     return NextResponse.json({
       accounts: accounts.map((account) => {
-        const increases = account.adjustments.filter((entry) => entry.direction === "INCREASE").reduce((sum, entry) => sum + entry.amountMinor, 0n);
-        const decreases = account.adjustments.filter((entry) => entry.direction === "DECREASE").reduce((sum, entry) => sum + entry.amountMinor, 0n);
+        const totals = totalsByAccount.get(account.id) ?? { increases: 0n, decreases: 0n };
         return {
           id: account.id, name: account.name, type: account.type, currency: account.currency,
           openingBalanceMinor: account.openingBalanceMinor.toString(),
-          balanceMinor: (account.openingBalanceMinor + increases - decreases).toString(),
+          balanceMinor: (account.openingBalanceMinor + totals.increases - totals.decreases).toString(),
           active: account.active, createdAt: account.createdAt.toISOString(),
           recentAdjustments: account.adjustments.map((entry) => ({
             id: entry.id, direction: entry.direction, amountMinor: entry.amountMinor.toString(),
