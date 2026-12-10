@@ -89,16 +89,22 @@ export default function ExpensesPage() {
       </form>
       <div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
         <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{["Date", "Description", "Catégorie", "Montant", "Pièces justificatives"].map(x => <th key={x} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}</tr></thead><tbody>
-<td style={{ padding: 12, minWidth: 230 }}>
-            <div style={{ display: "grid", gap: 6 }}>
-              {row.documents.map(document => <a key={document.id} href={"/api/internal/expense-documents/" + encodeURIComponent(document.id)} download style={{ overflowWrap: "anywhere" }}>{document.originalName}</a>)}
-              {row.documents.length === 0 && <span>—</span>}
-              <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--brand)", cursor: uploadBusyId === row.id ? "wait" : "pointer" }}>
-                {uploadBusyId === row.id ? "Téléversement…" : "Ajouter un justificatif"}
-                <input type="file" accept="application/pdf,image/jpeg,image/png" disabled={uploadBusyId !== null} onChange={async e => { const input = e.currentTarget; const file = input.files?.[0]; if (file) await uploadDocument(row.id, file); input.value = ""; }} style={{ maxWidth: 150, fontSize: 11 }} />
-              </label>
-            </div>
-          </td>
+          {rows.map(row => <tr key={row.id}>
+            <td style={{ padding: 12 }}>{new Date(row.incurredAt).toLocaleDateString("fr-HT")}</td>
+            <td style={{ padding: 12 }}>{row.description}</td>
+            <td style={{ padding: 12 }}>{row.category}</td>
+            <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(row.amountMinor, row.currency)}</td>
+            <td style={{ padding: 12, minWidth: 230 }}>
+              <div style={{ display: "grid", gap: 6 }}>
+                {row.documents.map(document => <a key={document.id} href={"/api/internal/expense-documents/" + encodeURIComponent(document.id)} download style={{ overflowWrap: "anywhere" }}>{document.originalName}</a>)}
+                {row.documents.length === 0 && <span>—</span>}
+                <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--brand)", cursor: uploadBusyId === row.id ? "wait" : "pointer" }}>
+                  {uploadBusyId === row.id ? "Téléversement…" : "Ajouter un justificatif"}
+                  <input type="file" accept="application/pdf,image/jpeg,image/png" disabled={uploadBusyId !== null} onChange={async e => { const input = e.currentTarget; const file = input.files?.[0]; if (file) await uploadDocument(row.id, file); input.value = ""; }} style={{ maxWidth: 150, fontSize: 11 }} />
+                </label>
+              </div>
+            </td>
+          </tr>)}
           {rows.length === 0 && <tr><td colSpan={5} style={{ padding: 18 }}>Aucune dépense enregistrée.</td></tr>}
         </tbody></table>
       </div>
