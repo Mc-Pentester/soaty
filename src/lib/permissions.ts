@@ -27,6 +27,7 @@ export type Permission =
   | "budgets:read"
   | "budgets:create"
   | "treasury:read"
+  | "treasury:manage"
   | "reports:read"
   | "audit:read"
   | "beneficiaries:read"
@@ -46,7 +47,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     "donations:create", "donations:read", "donations:validate", "donation-intents:read", "donation-intents:manage",
     "recurring-donations:read", "recurring-donations:manage",
     "expenses:create", "expenses:read", "expenses:manage", "expenses:approve", "budgets:read", "budgets:create",
-    "treasury:read", "reports:read", "audit:read",
+    "treasury:read", "treasury:manage", "reports:read", "audit:read",
     "beneficiaries:read", "beneficiaries:manage", "programs:read", "programs:manage",
     "assistance:read", "assistance:manage", "impact:read", "impact:manage",
   ],
@@ -55,7 +56,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     "donors:read", "donations:read", "donations:validate", "donation-intents:read", "donation-intents:manage",
     "recurring-donations:read", "recurring-donations:manage",
     "expenses:create", "expenses:read", "expenses:manage", "expenses:approve", "budgets:read", "budgets:create",
-    "treasury:read", "reports:read", "audit:read",
+    "treasury:read", "treasury:manage", "reports:read", "audit:read",
     "programs:read", "assistance:read",
   ],
   COLLECTOR: ["campaigns:read", "donors:create", "donors:read", "donations:create", "donations:read", "beneficiaries:read", "beneficiaries:manage", "programs:read", "assistance:read", "assistance:manage"],
