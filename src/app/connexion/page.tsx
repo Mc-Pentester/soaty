@@ -18,7 +18,7 @@ export default function ConnexionPage() {
       const requestedCallback = new URLSearchParams(window.location.search).get("callbackUrl");
       const callbackUrl = requestedCallback && requestedCallback.startsWith("/") && !requestedCallback.startsWith("//") && !requestedCallback.includes("\\")
         ? requestedCallback
-        : "/admin";
+        : "/espace";
       const result = await signIn("credentials", {
         email,
         password,
