@@ -75,6 +75,17 @@ enum ExpenseApprovalStatus {
   REJECTED
 }
 
+enum TreasuryAccountType {
+  CASH
+  BANK
+  MOBILE_MONEY
+}
+
+enum TreasuryAdjustmentDirection {
+  INCREASE
+  DECREASE
+}
+
 enum DonationLanguage {
   FR
   HT
@@ -159,6 +170,8 @@ model User {
   uploadedExpenseDocuments ExpenseDocument[]
   submittedExpenseApprovals ExpenseApproval[] @relation("ExpenseApprovalSubmitter")
   decidedExpenseApprovals ExpenseApproval[] @relation("ExpenseApprovalDecider")
+  createdTreasuryAccounts TreasuryAccount[] @relation("TreasuryAccountCreator")
+  recordedTreasuryAdjustments TreasuryAdjustment[] @relation("TreasuryAdjustmentRecorder")
 }
 
 model EmailVerificationToken {
@@ -558,4 +571,35 @@ model ExpenseApproval {
   @@index([status, createdAt])
   @@index([submittedById, createdAt])
   @@index([decidedById, decidedAt])
+}
+
+
+model TreasuryAccount {
+  id String @id @default(cuid())
+  name String
+  type TreasuryAccountType
+  currency Currency
+  openingBalanceMinor BigInt
+  active Boolean @default(true)
+  createdById String
+  createdBy User @relation("TreasuryAccountCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  adjustments TreasuryAdjustment[]
+  createdAt DateTime @default(now())
+  @@index([active, currency, createdAt])
+}
+
+model TreasuryAdjustment {
+  id String @id @default(cuid())
+  accountId String
+  account TreasuryAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  direction TreasuryAdjustmentDirection
+  amountMinor BigInt
+  occurredAt DateTime
+  reason String
+  reference String?
+  recordedById String
+  recordedBy User @relation("TreasuryAdjustmentRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  @@index([accountId, occurredAt, createdAt])
+  @@index([recordedById, createdAt])
 }
