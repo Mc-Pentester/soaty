@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
-import { AuthorizationError, requirePermission } from "@/lib/authorization";
+import { AuthorizationError, requireRole } from "@/lib/authorization";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   try {
-    await requirePermission("reports:read");
+    // Campaign-level financial reports are restricted until the data model can
+    // express which campaigns belong to each project manager.
+    await requireRole(["ADMIN", "TREASURER"]);
     const { id } = await context.params;
     const campaign = await prisma.campaign.findUnique({
       where: { id },
