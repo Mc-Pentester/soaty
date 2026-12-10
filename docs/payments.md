@@ -17,7 +17,7 @@ Le retour du navigateur n'est jamais une preuve de paiement. Seule une confirmat
 
 Après la validation serveur d'un paiement, le règlement crée dans la même transaction PostgreSQL un événement d'outbox si le donateur a fourni une adresse e-mail. L'événement contient le numéro de reçu, le montant, la devise et la campagne; aucun e-mail n'est créé pour un paiement non validé. Le worker `GET /api/cron/payment-email-outbox` envoie un e-mail Resend avec le reçu PDF en pièce jointe. Il utilise des verrous PostgreSQL (`SKIP LOCKED`), une clé d'idempotence Resend, des reprises avec délai exponentiel et un état terminal après huit tentatives.
 
-Configurer `PAYMENT_EMAIL_OUTBOX_SECRET` avec une valeur aléatoire d'au moins 32 caractères et appeler périodiquement `GET /api/cron/payment-email-outbox` (par exemple toutes les minutes) avec `Authorization: Bearer <PAYMENT_EMAIL_OUTBOX_SECRET>`. Configurer également `RESEND_API_KEY`, `RESEND_FROM_EMAIL` et un domaine d'envoi vérifié. Surveiller les événements en état `FAILED` dans la table `EmailOutbox`; ils nécessitent une intervention.
+Configurer `PAYMENT_EMAIL_OUTBOX_SECRET` avec une valeur aléatoire d'au moins 32 caractères. Le workflow GitHub Actions `.github/workflows/payment-email-outbox.yml` appelle automatiquement `GET /api/cron/payment-email-outbox` toutes les 5 minutes; configurer les secrets de dépôt `SOATY_BASE_URL` (URL publique de l'application) et `PAYMENT_EMAIL_OUTBOX_SECRET`. Le workflow peut aussi être lancé manuellement. Configurer côté hébergeur `RESEND_API_KEY`, `RESEND_FROM_EMAIL` et un domaine d'envoi vérifié. Surveiller les événements en état `FAILED` dans la table `EmailOutbox`; ils nécessitent une intervention.
 
 ## Activation production
 
