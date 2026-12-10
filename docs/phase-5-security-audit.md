@@ -47,3 +47,10 @@ Base auditée : `main` après intégration de la Phase 4 (`31767030a28f22ed7f4ff
 ## Limites
 
 Cet audit est une revue de code ciblée, pas un test d'intrusion externe ni une certification. Aucun secret de production, compte marchand ou système en ligne n'a été testé. La page d'accueil approuvée et son CSS ne font pas partie des fichiers modifiés.
+
+
+## Constat 5 — Accès trop large au rapport financier consolidé
+
+**Risque : élevé.** La route `GET /api/internal/reports/financial` vérifiait `reports:read`, permission également accordée au rôle `PROJECT_MANAGER`. Or cette route expose les totaux globaux des dons validés, les dépenses, les soldes HTG/USD, les dons en attente et les répartitions par canal et campagne. Cela dépasse le périmètre de lecture des opérations de projet.
+
+**Correction dans cette PR :** la route exige désormais `treasury:read`, permission accordée uniquement à `ADMIN` et `TREASURER`. Les tests de matrice de rôles verrouillent cette frontière. L'accès aux rapports de campagne reste soumis à la permission distincte `reports:read` et fera l'objet d'un contrôle de portée métier dédié.

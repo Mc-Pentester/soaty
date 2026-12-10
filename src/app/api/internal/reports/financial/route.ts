@@ -14,7 +14,7 @@ function csvCell(value: string | number) {
 
 export async function GET(request: Request) {
   try {
-    await requirePermission("reports:read");
+    await requirePermission("treasury:read");
     const params = new URL(request.url).searchParams;
     const fromValue = params.get("from");
     const toValue = params.get("to");

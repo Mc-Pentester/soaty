@@ -92,3 +92,14 @@ describe("public member permission boundaries", () => {
     }
   });
 });
+
+
+describe("organization-wide financial report access", () => {
+  it("restricts consolidated financial data to administrators and treasurers", () => {
+    expect(hasPermission("ADMIN", "treasury:read")).toBe(true);
+    expect(hasPermission("TREASURER", "treasury:read")).toBe(true);
+    expect(hasPermission("PROJECT_MANAGER", "treasury:read")).toBe(false);
+    expect(hasPermission("COLLECTOR", "treasury:read")).toBe(false);
+    expect(hasPermission("MEMBER", "treasury:read")).toBe(false);
+  });
+});
