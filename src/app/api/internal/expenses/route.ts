@@ -20,6 +20,7 @@ const schema = z.object({
   category: z.string().trim().min(2).max(60),
   incurredAt: z.string().datetime({ offset: true }),
   documentUrl: z.string().url().max(2048).refine((value) => value.startsWith("https://"), "HTTPS_REQUIRED").nullable().optional(),
+  budgetId: z.string().min(1).max(64).nullable().optional(),
   reason: z.string().trim().min(3).max(500),
 });
 function fail(error: unknown) {
@@ -28,7 +29,7 @@ function fail(error: unknown) {
   if (error instanceof z.ZodError) return NextResponse.json({ error: "VALIDATION_ERROR", details: error.flatten() }, { status: 400 });
   return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
 }
-const serialize = (expense: { id: string; description: string; amountMinor: bigint; currency: Currency; category: string; documentUrl: string | null; incurredAt: Date; createdAt: Date }) => ({ ...expense, amountMinor: expense.amountMinor.toString() });
+const serialize = (expense: { id: string; description: string; amountMinor: bigint; currency: Currency; category: string; documentUrl: string | null; budgetId?: string | null; incurredAt: Date; createdAt: Date }) => ({ ...expense, amountMinor: expense.amountMinor.toString() });
 
 export async function GET(request: Request) {
   try {
@@ -64,17 +65,28 @@ export async function POST(request: Request) {
     const actor = await requirePermission("expenses:create");
     const input = schema.parse(await parseJsonBody(request));
     const expense = await prisma.$transaction(async (tx) => {
+      const incurredAt = new Date(input.incurredAt);
+      if (input.budgetId) {
+        const budget = await tx.budget.findUnique({ where: { id: input.budgetId } });
+        if (!budget) throw new Error("BUDGET_NOT_FOUND");
+        if (budget.currency !== input.currency) throw new Error("BUDGET_CURRENCY_MISMATCH");
+        if (incurredAt < budget.startsAt || incurredAt >= budget.endsAt) throw new Error("EXPENSE_OUTSIDE_BUDGET_PERIOD");
+      }
       const created = await tx.expense.create({
-        data: { description: input.description, amountMinor: input.amount, currency: input.currency, category: input.category, incurredAt: new Date(input.incurredAt), documentUrl: input.documentUrl ?? null },
+        data: { description: input.description, amountMinor: input.amount, currency: input.currency, category: input.category, incurredAt, documentUrl: input.documentUrl ?? null, budgetId: input.budgetId ?? null },
       });
       await tx.auditLog.create({
         data: {
           action: "CREATE", entityType: "Expense", entityId: created.id, expenseId: created.id, actorId: actor.id, reason: input.reason,
-          after: { description: created.description, amountMinor: created.amountMinor.toString(), currency: created.currency, category: created.category, incurredAt: created.incurredAt.toISOString(), hasDocument: Boolean(created.documentUrl) },
+          after: { description: created.description, amountMinor: created.amountMinor.toString(), currency: created.currency, category: created.category, budgetId: created.budgetId, incurredAt: created.incurredAt.toISOString(), hasDocument: Boolean(created.documentUrl) },
         },
       });
       return created;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return NextResponse.json({ expense: serialize(expense) }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
-  } catch (error) { return fail(error); }
+  } catch (error) {
+    if (error instanceof Error && error.message === "BUDGET_NOT_FOUND") return NextResponse.json({ error: "BUDGET_NOT_FOUND" }, { status: 404 });
+    if (error instanceof Error && ["BUDGET_CURRENCY_MISMATCH", "EXPENSE_OUTSIDE_BUDGET_PERIOD"].includes(error.message)) return NextResponse.json({ error: error.message }, { status: 400 });
+    return fail(error);
+  }
 }
