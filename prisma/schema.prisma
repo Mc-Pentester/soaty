@@ -18,7 +18,7 @@ enum UserRole {
   COLLECTOR
   PROJECT_MANAGER
   MEMBER
-
+}
 
 enum CampaignStatus {
   DRAFT
