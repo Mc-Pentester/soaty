@@ -69,6 +69,12 @@ enum AuditAction {
   CANCEL
 }
 
+enum ExpenseApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum DonationLanguage {
   FR
   HT
@@ -151,6 +157,8 @@ model User {
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens PasswordResetToken[]
   uploadedExpenseDocuments ExpenseDocument[]
+  submittedExpenseApprovals ExpenseApproval[] @relation("ExpenseApprovalSubmitter")
+  decidedExpenseApprovals ExpenseApproval[] @relation("ExpenseApprovalDecider")
 }
 
 model EmailVerificationToken {
@@ -346,6 +354,7 @@ model Expense {
   createdAt DateTime @default(now())
   auditEntries AuditLog[]
   documents ExpenseDocument[]
+  approval ExpenseApproval?
   @@index([budgetId, incurredAt])
 }
 
@@ -531,4 +540,22 @@ model ImpactAssessment {
   recordedById String?
   createdAt DateTime @default(now())
   @@index([programId, assessedAt])
+}
+
+
+model ExpenseApproval {
+  id String @id @default(cuid())
+  expenseId String @unique
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+  status ExpenseApprovalStatus @default(PENDING)
+  submittedById String?
+  submittedBy User? @relation("ExpenseApprovalSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
+  decidedById String?
+  decidedBy User? @relation("ExpenseApprovalDecider", fields: [decidedById], references: [id], onDelete: Restrict)
+  decisionReason String?
+  decidedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([status, createdAt])
+  @@index([submittedById, createdAt])
+  @@index([decidedById, decidedAt])
 }
