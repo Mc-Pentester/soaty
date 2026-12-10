@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { hashVerificationToken } from "@/lib/resend";
 import { readLimitedBody } from "@/lib/read-limited-body";
 import { prisma } from "@/lib/prisma";
@@ -26,17 +27,23 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const body = await readLimitedBody(request, 2_048);
-  if (body === null) return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
-
-  let input: z.infer<typeof schema>;
   try {
-    input = schema.parse(JSON.parse(body));
-  } catch {
-    return NextResponse.json({ error: "INVALID_TOKEN" }, { status: 400 });
-  }
+    const limit = await enforceRateLimit(request, "public-email-verification", 5, 60 * 60 * 1000);
+    if (!limit.allowed) return NextResponse.json(
+      { error: "RATE_LIMITED" },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } },
+    );
 
-  try {
+    const body = await readLimitedBody(request, 2_048);
+    if (body === null) return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
+
+    let input: z.infer<typeof schema>;
+    try {
+      input = schema.parse(JSON.parse(body));
+    } catch {
+      return NextResponse.json({ error: "INVALID_TOKEN" }, { status: 400 });
+    }
+
     const record = await prisma.emailVerificationToken.findUnique({
       where: { tokenHash: hashVerificationToken(input.token) },
       select: { id: true, userId: true, expiresAt: true },
