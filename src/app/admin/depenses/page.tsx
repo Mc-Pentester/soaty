@@ -95,6 +95,7 @@ export default function ExpensesPage() {
             <td style={{ padding: 12 }}>{row.description}</td>
             <td style={{ padding: 12 }}>{row.category}</td>
             <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(row.amountMinor, row.currency)}</td>
+            <td style={{ padding: 12, whiteSpace: "nowrap" }}>{row.approval?.status === "APPROVED" ? "Approuvée" : row.approval?.status === "REJECTED" ? "Rejetée" : "En attente"}</td>
             <td style={{ padding: 12, minWidth: 230 }}>
               <div style={{ display: "grid", gap: 6 }}>
                 {row.documents.map(document => <a key={document.id} href={"/api/internal/expense-documents/" + encodeURIComponent(document.id)} download style={{ overflowWrap: "anywhere" }}>{document.originalName}</a>)}
