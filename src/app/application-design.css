@@ -225,3 +225,32 @@ main:not(.soaty-home) :where(p,td,th,label) { overflow-wrap: anywhere; }
   main:not(.soaty-home)[style*="margin: 72px auto"] { margin: 24px 16px !important; padding: 24px 18px !important; }
   main:not(.soaty-home) :where(button,a[role="button"]) { max-width: 100%; }
 }
+
+
+/* Public account flows: sign-in, registration, email verification and donor profile. */
+main:not(.soaty-home)[style*="background: #f5f7f2"] { background: #f4f8fc !important; }
+main:not(.soaty-home) :where(section[style*="background: white"]) {
+  border-color: #dce6ef !important;
+  border-radius: 18px !important;
+  box-shadow: 0 18px 48px rgba(20,55,86,.08);
+}
+main:not(.soaty-home) :where(button[style*="#176b4b"]) {
+  background: #1764a4 !important;
+  border-color: #1764a4 !important;
+  color: #fff !important;
+}
+main:not(.soaty-home) :where(button[style*="color: #176b4b"],a[style*="color: #176b4b"]) {
+  color: #1764a4 !important;
+}
+main:not(.soaty-home) :where(h1[style*="#176b4b"],h2[style*="#176b4b"]) { color: #12345a !important; }
+main:not(.soaty-home) :where(a[style*="background: #176b4b"]) {
+  background: #1764a4 !important;
+  border-radius: 10px !important;
+}
+main:not(.soaty-home) :where(form label) { display: grid; gap: 7px; }
+main:not(.soaty-home) :where(form button[type="submit"]) { min-height: 48px; }
+@media (max-width: 600px) {
+  main:not(.soaty-home)[style*="padding: 8vh 20px"],
+  main:not(.soaty-home)[style*="padding: 10vh 20px"] { padding: 28px 16px !important; }
+  main:not(.soaty-home) :where(section[style*="padding: 30px"],section[style*="padding: 28px"]) { padding: 22px 18px !important; }
+}
