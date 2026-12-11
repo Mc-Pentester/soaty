@@ -13,10 +13,21 @@ function parseMoney(raw: string): string {
   return amount.toFixed(2);
 }
 function parseDate(raw: string): string {
-  const value = raw.trim(); let date: Date;
-  if (/^\d{8}$/.test(value)) date = new Date(Date.UTC(Number(value.slice(0,4)), Number(value.slice(4,6))-1, Number(value.slice(6,8)), 12));
-  else if (/^\d{4}-\d{2}-\d{2}$/.test(value)) date = new Date(value + "T12:00:00.000Z");
-  else date = new Date(value);
+  const value = raw.trim();
+  let date: Date;
+  const compact = /^(\\d{4})(\\d{2})(\\d{2})$/.exec(value);
+  const iso = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(value);
+  const parts = compact ?? iso;
+  if (parts) {
+    const year = Number(parts[1]), month = Number(parts[2]), day = Number(parts[3]);
+    date = new Date(Date.UTC(year, month - 1, day, 12));
+    // Date.UTC normalizes invalid calendar dates; reject them before importing.
+    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+      throw new Error("INVALID_DATE");
+    }
+  } else {
+    date = new Date(value);
+  }
   if (!Number.isFinite(date.getTime())) throw new Error("INVALID_DATE");
   return date.toISOString();
 }

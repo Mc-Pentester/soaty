@@ -21,6 +21,12 @@ describe("bank statement import",()=>{
   const rows=parseOfxBankStatement("<OFX><BANKTRANLIST><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261203120000<TRNAMT>-45.25<FITID>TX-1<NAME>Bank fee<STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20261204120000<TRNAMT>100.00<FITID>TX-2<MEMO>Donation</BANKTRANLIST></OFX>");
   expect(rows.map(r=>[r.direction,r.amount,r.reference])).toEqual([["DEBIT","45.25","TX-1"],["CREDIT","100.00","TX-2"]]);
  });
+ it("rejects impossible calendar dates and accepts leap days",()=>{
+  expect(()=>parseCsvBankStatement("date,description,amount\\n2026-02-31,Invalid,10.00")).toThrow("INVALID_DATE");
+  expect(()=>parseCsvBankStatement("date,description,amount\\n2026-13-01,Invalid,10.00")).toThrow("INVALID_DATE");
+  expect(parseCsvBankStatement("date,description,amount\\n2024-02-29,Leap day,10.00")[0].occurredAt).toBe("2024-02-29T12:00:00.000Z");
+  expect(()=>parseOfxBankStatement("<OFX><STMTTRN><DTPOSTED>20260231120000<TRNAMT>10.00<NAME>Invalid</STMTTRN></OFX>")).toThrow("INVALID_DATE");
+ });
  it("rejects invalid and oversized imports",()=>{
   expect(()=>parseBankStatement("date,description\n2026-01-01,x","CSV")).toThrow("CSV_REQUIRED_COLUMNS_MISSING");
   expect(()=>parseBankStatement("x".repeat(2_000_001),"OFX")).toThrow("IMPORT_FILE_TOO_LARGE");
