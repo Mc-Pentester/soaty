@@ -6,6 +6,12 @@ export function resolveUiLanguage(value: string | null | undefined): UiLanguage 
   return UI_LANGUAGES.includes(value as UiLanguage) ? (value as UiLanguage) : "fr";
 }
 
-export function isNavigationItemActive(pathname: string, href: string): boolean {
-  return pathname === href || (href !== "/admin" && pathname.startsWith(`${href}/`));
+export function isNavigationItemActive(pathname: string, href: string, navigationHrefs: string[] = []): boolean {
+  if (pathname === href) return true;
+  if (href === "/admin" || !pathname.startsWith(`${href}/`)) return false;
+  return !navigationHrefs.some((candidate) =>
+    candidate !== href &&
+    candidate.length > href.length &&
+    (pathname === candidate || pathname.startsWith(`${candidate}/`))
+  );
 }

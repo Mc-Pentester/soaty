@@ -9,12 +9,13 @@ type NavigationItem = { href: string; label: string };
 
 export default function AdminNavigation({ items }: { items: NavigationItem[] }) {
   const pathname = usePathname();
+  const navigationHrefs = items.map((item) => item.href);
 
   return (
     <>
       <nav className="soaty-admin-nav" aria-label="Navigation de l’administration">
         {items.map((item) => {
-          const active = isNavigationItemActive(pathname, item.href);
+          const active = isNavigationItemActive(pathname, item.href, navigationHrefs);
           return (
             <Link
               key={item.href}

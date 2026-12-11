@@ -14,19 +14,26 @@ describe("UI language selection", () => {
 });
 
 describe("administration navigation state", () => {
+  const hrefs = ["/admin", "/admin/tresorerie", "/admin/tresorerie/affectations", "/admin/dons"];
+
   it("marks an exact route as active", () => {
-    expect(isNavigationItemActive("/admin/dons", "/admin/dons")).toBe(true);
+    expect(isNavigationItemActive("/admin/dons", "/admin/dons", hrefs)).toBe(true);
   });
 
-  it("keeps a parent section active on its nested routes", () => {
-    expect(isNavigationItemActive("/admin/tresorerie/affectations", "/admin/tresorerie")).toBe(true);
+  it("keeps a parent section active on nested routes without a more specific item", () => {
+    expect(isNavigationItemActive("/admin/tresorerie/controles-physiques", "/admin/tresorerie", hrefs)).toBe(true);
+  });
+
+  it("marks only the most specific navigation item as the current page", () => {
+    expect(isNavigationItemActive("/admin/tresorerie/affectations", "/admin/tresorerie", hrefs)).toBe(false);
+    expect(isNavigationItemActive("/admin/tresorerie/affectations", "/admin/tresorerie/affectations", hrefs)).toBe(true);
   });
 
   it("does not mark the dashboard active on every administration route", () => {
-    expect(isNavigationItemActive("/admin/dons", "/admin")).toBe(false);
+    expect(isNavigationItemActive("/admin/dons", "/admin", hrefs)).toBe(false);
   });
 
   it("does not confuse sibling route prefixes", () => {
-    expect(isNavigationItemActive("/admin/donateurs-archives", "/admin/donateurs")).toBe(false);
+    expect(isNavigationItemActive("/admin/donateurs-archives", "/admin/donateurs", hrefs)).toBe(false);
   });
 });
