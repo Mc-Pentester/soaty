@@ -32,25 +32,48 @@ function askHidden(question) {
 }
 
 async function main() {
+  const remoteMode = process.env.GITHUB_ACTIONS === "true";
   console.log("\nSOATY — provisionnement initial du superadministrateur de plateforme\n");
-  const email = (await ask("Adresse courriel : ")).toLowerCase();
+
+  let email, name, password, confirmation, verifiedCurrentPassword;
+  if (remoteMode) {
+    if (process.env.SOATY_TARGET_ENVIRONMENT !== "non-production") {
+      throw new Error("Cible refusée : le provisionnement distant est limité à l'environnement non-production.");
+    }
+    if (process.env.SUPERADMIN_BOOTSTRAP_CONFIRMATION !== "CREATE_INITIAL_SUPERADMIN") {
+      throw new Error("Confirmation explicite du provisionnement absente ou invalide.");
+    }
+    email = (process.env.SUPERADMIN_EMAIL ?? "").trim().toLowerCase();
+    name = (process.env.SUPERADMIN_NAME ?? "").trim();
+    password = process.env.SUPERADMIN_PASSWORD ?? "";
+    confirmation = password;
+    if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL est absent.");
+    if (name.length < 2 || name.length > 120) throw new Error("SUPERADMIN_NAME doit contenir entre 2 et 120 caractères.");
+    if (password.length < 14 || password.length > 128) throw new Error("SUPERADMIN_PASSWORD doit contenir entre 14 et 128 caractères.");
+  } else {
+    email = (await ask("Adresse courriel : ")).toLowerCase();
+  }
+
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw new Error("Adresse courriel invalide.");
 
   const existing = await prisma.user.findUnique({
     where: { email }, select: { id: true, name: true, role: true, active: true, passwordHash: true },
   });
-  let name = existing?.name ?? "";
   let passwordHash;
-  let verifiedCurrentPassword;
+  if (remoteMode && existing) {
+    throw new Error("Ce compte existe déjà. Le workflow distant ne peut ni promouvoir ni modifier un compte existant.");
+  }
   if (existing) {
     if (existing.role !== UserRole.ADMIN || !existing.active) throw new Error("Ce compte existe mais ne peut pas être promu. Utilisez un compte ADMIN actif.");
     verifiedCurrentPassword = await askHidden("Mot de passe actuel du compte ADMIN (saisie masquée) : ");
     if (!(await compare(verifiedCurrentPassword, existing.passwordHash))) throw new Error("Authentification du compte existant refusée.");
   } else {
-    name = await ask("Nom complet : ");
-    if (name.length < 2 || name.length > 120) throw new Error("Le nom doit contenir entre 2 et 120 caractères.");
-    const password = await askHidden("Nouveau mot de passe (14 caractères minimum, saisie masquée) : ");
-    const confirmation = await askHidden("Confirmer le mot de passe : ");
+    if (!remoteMode) {
+      name = await ask("Nom complet : ");
+      if (name.length < 2 || name.length > 120) throw new Error("Le nom doit contenir entre 2 et 120 caractères.");
+      password = await askHidden("Nouveau mot de passe (14 caractères minimum, saisie masquée) : ");
+      confirmation = await askHidden("Confirmer le mot de passe : ");
+    }
     if (password.length < 14 || password.length > 128) throw new Error("Le mot de passe doit contenir entre 14 et 128 caractères.");
     if (password !== confirmation) throw new Error("Les mots de passe ne correspondent pas.");
     passwordHash = await hash(password, 12);
@@ -81,7 +104,7 @@ async function main() {
       await tx.auditLog.create({
         data: { action: "CREATE", entityType: "User", entityId: created.id,
           after: { email, name, role: UserRole.SUPERADMIN, active: true },
-          reason: "Bootstrap initial du superadministrateur via CLI" },
+          reason: remoteMode ? "Bootstrap initial distant en environnement non-production" : "Bootstrap initial du superadministrateur via CLI" },
       });
     }
   }, { isolationLevel: "Serializable" });
