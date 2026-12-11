@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
 import { prisma } from "@/lib/prisma";
 import { inspectTreasuryIntegrity } from "@/lib/treasury-integrity";
+import { capBankStatementLines, TREASURY_INTEGRITY_SCAN_LIMIT } from "@/lib/treasury-integrity-scan";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-const SCAN_LIMIT = 1000;
+const SCAN_LIMIT = TREASURY_INTEGRITY_SCAN_LIMIT;
 
 export async function GET() {
   try {
@@ -17,9 +18,10 @@ export async function GET() {
       prisma.treasuryDonationAllocation.findMany({ take: SCAN_LIMIT, orderBy: { id: "asc" }, include: { account: { select: { currency: true } }, donation: { select: { amountMinor: true, currency: true, status: true } } } }),
       prisma.treasuryExpensePayment.findMany({ take: SCAN_LIMIT, orderBy: { id: "asc" }, include: { account: { select: { currency: true } }, expense: { select: { amountMinor: true, currency: true, approval: { select: { status: true } } } } } }),
       prisma.treasuryCashCount.findMany({ take: SCAN_LIMIT, orderBy: { id: "asc" }, include: { resolution: { include: { adjustment: { select: { accountId: true, direction: true, amountMinor: true, occurredAt: true } } } } } }),
-      prisma.treasuryBankStatement.findMany({ take: SCAN_LIMIT, orderBy: { id: "asc" }, include: { lines: { select: { direction: true, amountMinor: true, matchedEntryId: true, matchedType: true, matchedAt: true, matchedById: true } } } }),
+      prisma.treasuryBankStatement.findMany({ take: SCAN_LIMIT, orderBy: { id: "asc" }, include: { lines: { take: SCAN_LIMIT + 1, orderBy: { id: "asc" }, select: { direction: true, amountMinor: true, matchedEntryId: true, matchedType: true, matchedAt: true, matchedById: true } } } }),
     ]);
 
+    const cappedStatements = capBankStatementLines(statements);
     const report = inspectTreasuryIntegrity({
       accounts,
       adjustments,
@@ -39,12 +41,12 @@ export async function GET() {
         countedBalanceMinor: row.countedBalanceMinor, differenceMinor: row.differenceMinor, countedAt: row.countedAt,
         resolution: row.resolution ? { status: row.resolution.status, adjustment: row.resolution.adjustment } : null,
       })),
-      bankStatements: statements.map(row => ({
+      bankStatements: cappedStatements.statements.map(row => ({
         id: row.id, status: row.status, openingBalanceMinor: row.openingBalanceMinor,
         closingBalanceMinor: row.closingBalanceMinor, lines: row.lines,
       })),
     });
-    const truncated = [accounts, adjustments, transfers, allocations, payments, counts, statements].some(rows => rows.length === SCAN_LIMIT);
+    const truncated = cappedStatements.truncated || [accounts, adjustments, transfers, allocations, payments, counts, statements].some(rows => rows.length === SCAN_LIMIT);
     return NextResponse.json({
       ...report,
       summary: { ...report.summary, healthy: report.summary.healthy && !truncated },
