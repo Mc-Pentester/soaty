@@ -81,8 +81,9 @@ describe("public donation intent route", () => {
     const query = mocks.campaignFindFirst.mock.calls[0][0] as {
       where: { AND: Array<{ OR: Array<Record<string, unknown>> }> };
     };
-    const startCondition = query.where.AND[0].OR.find(condition => "startsAt" in condition);
-    expect(startCondition).toEqual({ startsAt: { lte: expect.any(Date) } });
+    const startConditions = query.where.AND[0].OR;
+    expect(startConditions).toContainEqual({ startsAt: null });
+    expect(startConditions).toContainEqual({ startsAt: { lte: expect.any(Date) } });
   });
 
   it("rejects unavailable campaigns", async () => {
