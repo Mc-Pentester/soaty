@@ -46,11 +46,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Install dependencies
+      - name: Install application dependencies
         run: npm install --package-lock=false --no-audit --no-fund --legacy-peer-deps
       - name: Generate Prisma client
         run: npx prisma generate
-      - name: Apply pending migrations to the protected non-production database
-        run: npx prisma migrate deploy
       - name: Create the initial SUPERADMIN
         run: npm run superadmin:create
