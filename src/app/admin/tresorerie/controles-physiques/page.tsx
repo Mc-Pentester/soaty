@@ -56,9 +56,12 @@ export default function PhysicalTreasuryControlsPage() {
     setBusy(true); setError(""); setMessage("");
     try {
       const now = new Date();
-      const countedAt = countDate === now.toISOString().slice(0, 10)
+      const countedAt = countDate === localDateValue(now)
         ? now.toISOString()
-        : new Date(countDate + "T23:59:59.999Z").toISOString();
+        : (() => {
+            const [year, month, day] = countDate.split("-").map(Number);
+            return new Date(year, month - 1, day, 23, 59, 59, 999).toISOString();
+          })();
       const response = await fetch("/api/internal/treasury/cash-counts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
