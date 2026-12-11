@@ -14,7 +14,7 @@ type Commitment = {
   nextDueAt: string; createdAt: string; campaign: { id: string; title: string } | null;
 };
 const style = { padding: "9px 11px", border: "1px solid #cbd5ce", borderRadius: 7, background: "white", font: "inherit" };
-const money = (minor: string, currency: string) => new Intl.NumberFormat(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
+const money = (minor: string, currency: string, lang: ReturnType<typeof resolveUiLanguage>) => new Intl.NumberFormat(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
 const frequencyLabel = (frequency: Commitment["frequency"]) => frequency === "MONTHLY" ? "Mensuel" : frequency === "QUARTERLY" ? "Trimestriel" : "Annuel";
 
 export default function RecurringCommitmentsPage() {
@@ -59,7 +59,7 @@ export default function RecurringCommitmentsPage() {
     <section style={{ display: "grid", gap: 12, marginTop: 20 }}>
       {rows.map(row => <article key={row.id} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 16, padding: 18, background: "white", border: "1px solid #e2eae4", borderRadius: 10 }}>
         <div>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "baseline" }}><strong>{row.name}</strong><strong>{money(row.amountMinor, row.currency)} / {frequencyLabel(row.frequency).toLowerCase()}</strong><span style={{ fontSize: 12, color: "var(--muted)" }}>{row.reference}</span></div>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "baseline" }}><strong>{row.name}</strong><strong>{money(row.amountMinor, row.currency, lang)} / {frequencyLabel(row.frequency).toLowerCase()}</strong><span style={{ fontSize: 12, color: "var(--muted)" }}>{row.reference}</span></div>
           <p style={{ margin: "8px 0", fontSize: 13 }}>{row.email ?? "—"} · {row.phone ?? "—"}</p>
           <p style={{ margin: "4px 0", fontSize: 13 }}>Type : {row.purpose === "PROGRAM_SPONSORSHIP" ? "Parrainage de programme" : "Soutien général"} · {row.campaign?.title ?? "SOATY"}</p>
           <p style={{ margin: "4px 0", fontSize: 12, color: "var(--muted)" }}>Première échéance à organiser : {new Date(row.nextDueAt).toLocaleDateString(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT")} · Statut : {row.status === "ACTIVE" ? "Actif" : row.status === "PAUSED" ? "En pause" : "Annulé"}</p>

@@ -47,7 +47,7 @@ const resultStyle: Record<ReconciliationRow["result"], { background: string; col
   REVIEW: { background: "#fdebea", color: "#9f251d" },
   UNAVAILABLE: { background: "#edf0f2", color: "#48545d" },
 };
-const money = (minor: string, currency: "HTG" | "USD") =>
+const money = (minor: string, currency: "HTG" | "USD", lang: ReturnType<typeof resolveUiLanguage>) =>
   new Intl.NumberFormat(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
 
 export default function TranzakReconciliationPage() {
@@ -145,7 +145,7 @@ export default function TranzakReconciliationPage() {
               {data.rows.map(row => <tr key={row.attemptId}>
                 <td style={{ padding: 12, borderBottom: "1px solid #edf1ee", fontFamily: "monospace", fontSize: 12 }}>{row.reference}</td>
                 <td style={{ padding: 12, borderBottom: "1px solid #edf1ee", whiteSpace: "nowrap" }}>{new Date(row.createdAt).toLocaleDateString(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT")}</td>
-                <td style={{ padding: 12, borderBottom: "1px solid #edf1ee", whiteSpace: "nowrap" }}>{money(row.amountMinor, row.currency)}</td>
+                <td style={{ padding: 12, borderBottom: "1px solid #edf1ee", whiteSpace: "nowrap" }}>{money(row.amountMinor, row.currency, lang)}</td>
                 <td style={{ padding: 12, borderBottom: "1px solid #edf1ee" }}>{row.localStatus}{row.donationStatus ? " / don " + row.donationStatus : " / sans don"}</td>
                 <td style={{ padding: 12, borderBottom: "1px solid #edf1ee" }}>{row.providerStatus ?? "—"}</td>
                 <td style={{ padding: 12, borderBottom: "1px solid #edf1ee" }}>

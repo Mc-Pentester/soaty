@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
 
 type Intent = { id: string; name: string; email: string | null; phone: string | null; amountMinor: string; currency: "HTG" | "USD"; message: string | null; status: "OPEN" | "CONTACTED" | "CLOSED" | "PAID"; createdAt: string; campaign: { id: string; title: string } | null };
-const money = (minor: string, currency: string) => new Intl.NumberFormat(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
+const money = (minor: string, currency: string, lang: ReturnType<typeof resolveUiLanguage>) => new Intl.NumberFormat(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
 const style = { padding: "9px 11px", border: "1px solid #cbd5ce", borderRadius: 7, background: "white", font: "inherit" };
 
 export default function DonationIntentsPage() {
@@ -50,7 +50,7 @@ export default function DonationIntentsPage() {
     </section>
     <section style={{ marginTop: 14, display: "grid", gap: 12 }}>
       {rows.map(row => <article key={row.id} style={{ background: "white", border: "1px solid #e2eae4", borderRadius: 10, padding: 18, display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 16 }}>
-        <div><div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "baseline" }}><strong>{row.name}</strong><strong>{money(row.amountMinor, row.currency)}</strong><span style={{ color: "var(--muted)", fontSize: 12 }}>{new Date(row.createdAt).toLocaleString("fr-HT")}</span></div>
+        <div><div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "baseline" }}><strong>{row.name}</strong><strong>{money(row.amountMinor, row.currency, lang)}</strong><span style={{ color: "var(--muted)", fontSize: 12 }}>{new Date(row.createdAt).toLocaleString("fr-HT")}</span></div>
           <p style={{ margin: "8px 0", fontSize: 13 }}>{row.email ?? "—"} · {row.phone ?? "—"}</p><p style={{ margin: "4px 0", fontSize: 12, color: "var(--muted)" }}>Campagne : {row.campaign?.title ?? t("Fonds général")}</p>
           {row.message && <p style={{ margin: "8px 0 0", fontSize: 13, whiteSpace: "pre-wrap" }}>{row.message}</p>}
         </div>

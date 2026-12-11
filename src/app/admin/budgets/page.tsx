@@ -10,8 +10,8 @@ type Budget = {
   startsAt: string; endsAt: string; scopeName: string; scopeType: "CAMPAIGN" | "PROGRAM"; expenseCount: number;
 };
 const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
-const money = (minor: string, currency: string) => new Intl.NumberFormat(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
-const dateValue = (value: string) => new Date(value).toLocaleDateString(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT");
+const money = (minor: string, currency: string, lang: ReturnType<typeof resolveUiLanguage>) => new Intl.NumberFormat(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
+const dateValue = (value: string, lang: ReturnType<typeof resolveUiLanguage>) => new Date(value).toLocaleDateString(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT");
 
 export default function BudgetsPage() {
   const searchParams = useSearchParams();
@@ -120,10 +120,10 @@ export default function BudgetsPage() {
               return <tr key={budget.id}>
                 <td style={{ padding: 12 }}><strong>{budget.scopeName}</strong><div style={{ color: "var(--muted)", fontSize: 12 }}>{budget.scopeType === "CAMPAIGN" ? "Campagne" : "Programme"} · {budget.name}</div></td>
                 <td style={{ padding: 12 }}>{budget.currency}</td>
-                <td style={{ padding: 12, whiteSpace: "nowrap" }}>{dateValue(budget.startsAt)} – {dateValue(budget.endsAt)}</td>
-                <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(budget.amountMinor, budget.currency)}</td>
-                <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(budget.actualMinor, budget.currency)}<div style={{ color: "var(--muted)", fontSize: 12 }}>{ratio}% utilisé</div></td>
-                <td style={{ padding: 12, whiteSpace: "nowrap", color: remaining < 0 ? "#9f251d" : "inherit" }}>{money(String(remaining), budget.currency)}</td>
+                <td style={{ padding: 12, whiteSpace: "nowrap" }}>{dateValue(budget.startsAt, lang)} – {dateValue(budget.endsAt, lang)}</td>
+                <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(budget.amountMinor, budget.currency, lang)}</td>
+                <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(budget.actualMinor, budget.currency, lang)}<div style={{ color: "var(--muted)", fontSize: 12 }}>{ratio}% utilisé</div></td>
+                <td style={{ padding: 12, whiteSpace: "nowrap", color: remaining < 0 ? "#9f251d" : "inherit" }}>{money(String(remaining), budget.currency, lang)}</td>
                 <td style={{ padding: 12 }}>{budget.expenseCount}</td>
               </tr>;
             })}
