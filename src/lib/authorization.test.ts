@@ -11,7 +11,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: { user: { findUnique: mocks.findUnique } },
 }));
 
-import { AuthorizationError, requireRole } from "@/lib/authorization";
+import { AuthorizationError, requireRole, requireSuperadmin } from "@/lib/authorization";
 
 describe("database-backed staff authorization", () => {
   beforeEach(() => {
@@ -21,6 +21,13 @@ describe("database-backed staff authorization", () => {
       id: "staff-1", email: "staff@example.test", name: "Staff",
       role: "ADMIN", active: true,
     });
+  });
+
+  it("allows only the SUPERADMIN role through the platform guard", async () => {
+    mocks.findUnique.mockResolvedValue({ id: "staff-1", email: "staff@example.test", name: "Staff", role: "SUPERADMIN", active: true });
+    await expect(requireSuperadmin()).resolves.toMatchObject({ role: "SUPERADMIN" });
+    mocks.findUnique.mockResolvedValue({ id: "staff-1", email: "staff@example.test", name: "Staff", role: "ADMIN", active: true });
+    await expect(requireSuperadmin()).rejects.toBeInstanceOf(AuthorizationError);
   });
 
   it("rejects requests without an authenticated session", async () => {

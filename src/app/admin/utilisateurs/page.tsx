@@ -6,11 +6,11 @@ import { adminFormText } from "@/lib/admin-form-language";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { signOut } from "next-auth/react";
 
-type Role = "ADMIN" | "TREASURER" | "COLLECTOR" | "PROJECT_MANAGER";
+type Role = "TREASURER" | "COLLECTOR" | "PROJECT_MANAGER";
 type User = { id: string; email: string; name: string; role: Role; active: boolean; createdAt: string };
 type UsersResponse = { users: User[]; page: number; pageSize: number; total: number; totalPages: number };
 const roles: { value: Role; label: string }[] = [
-  { value: "ADMIN", label: "Administrateur" }, { value: "TREASURER", label: "Trésorier" },
+  { value: "TREASURER", label: "Trésorier" },
   { value: "COLLECTOR", label: "Collecteur" }, { value: "PROJECT_MANAGER", label: "Responsable de projet" },
 ];
 const fieldStyle = { width: "100%", padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", boxSizing: "border-box" as const };

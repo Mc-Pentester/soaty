@@ -1,5 +1,5 @@
 import { getServerSession } from "next-auth";
-import type { UserRole } from "@prisma/client";
+import { UserRole } from "@prisma/client";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { hasPermission, type Permission } from "@/lib/permissions";
@@ -44,4 +44,10 @@ export async function requireRole(roles: readonly UserRole[]) {
 
   if (!user?.active || !roles.includes(user.role)) throw new AuthorizationError();
   return user;
+}
+
+
+/** Platform-only authorization; SUPERADMIN is not an operational staff role. */
+export async function requireSuperadmin() {
+  return requireRole([UserRole.SUPERADMIN]);
 }

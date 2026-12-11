@@ -8,5 +8,5 @@ export default withAuth({
 });
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/internal/:path*"],
+  matcher: ["/admin/:path*", "/api/internal/:path*", "/superadmin/:path*", "/api/platform/:path*"],
 };
