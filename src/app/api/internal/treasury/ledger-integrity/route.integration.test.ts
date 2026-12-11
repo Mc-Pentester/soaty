@@ -25,7 +25,7 @@ integrationSuite("treasury ledger integrity PostgreSQL integration", () => {
     await prisma.$disconnect();
   });
 
-  it("returns a read-only integrity report without creating financial entries", async () => {
+  it("returns a complete read-only integrity report without creating financial entries", async () => {
     await prisma.user.create({
       data: {
         id: actorId,
@@ -63,6 +63,8 @@ integrationSuite("treasury ledger integrity PostgreSQL integration", () => {
     expect(response.status).toBe(200);
     expect(payload.readOnly).toBe(true);
     expect(payload.truncated).toBe(false);
+    expect(payload.complete).toBe(true);
+    expect(payload.summary.healthy).toBe(true);
     expect(payload.scanned.accounts).toBeGreaterThanOrEqual(1);
     expect(payload.findings).toBeInstanceOf(Array);
 
