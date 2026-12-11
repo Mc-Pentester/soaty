@@ -48,7 +48,13 @@ export async function GET() {
       })),
     });
     const truncated = [accounts, adjustments, transfers, allocations, payments, counts, statements].some(rows => rows.length === SCAN_LIMIT);
-    return NextResponse.json({ ...report, truncated, scanLimitPerCollection: SCAN_LIMIT }, {
+    return NextResponse.json({
+      ...report,
+      summary: { ...report.summary, healthy: report.summary.healthy && !truncated },
+      complete: !truncated,
+      truncated,
+      scanLimitPerCollection: SCAN_LIMIT,
+    }, {
       headers: { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
     });
   } catch (error) {
