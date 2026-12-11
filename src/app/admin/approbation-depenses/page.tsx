@@ -36,7 +36,7 @@ export default function ExpenseApprovalsPage() {
   const load = useCallback(async () => {
     const response = await fetch("/api/internal/expense-approvals", { cache: "no-store" });
     const data = await response.json() as { approvals?: Approval[]; error?: string };
-    if (!response.ok) throw new Error(t(data.error === "FORBIDDEN" ? "Accès réservé aux administrateurs et trésoriers." : data.error ?? "Chargement impossible."));
+    if (!response.ok) throw new Error(t(data.error === "FORBIDDEN" ? "Accès réservé aux administrateurs et trésoriers." : "Chargement impossible."));
     setRows(data.approvals ?? []);
   }, [t]);
 
