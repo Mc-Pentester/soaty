@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Account = { id: string; name: string; type: "CASH" | "BANK" | "MOBILE_MONEY"; currency: "HTG" | "USD"; active: boolean };
 type CashCount = {
@@ -158,7 +158,7 @@ export default function PhysicalTreasuryControlsPage() {
             <thead><tr>{["Date", "Compte", "Solde théorique", "Solde compté", "Écart", "Enregistré par", "Observations"].map(label => <th key={label} style={{ padding: 8, borderBottom: "1px solid #e2eae4", fontSize: 12, whiteSpace: "nowrap" }}>{label}</th>)}</tr></thead>
             <tbody>{counts.map(count => {
               const variance = BigInt(count.differenceMinor);
-              return <><tr key={count.id}>
+              return <Fragment key={count.id}><tr>
                 <td style={{ padding: 8, whiteSpace: "nowrap" }}>{date(count.countedAt)}</td>
                 <td style={{ padding: 8 }}>{count.account.name} · {count.account.currency}</td>
                 <td style={{ padding: 8, whiteSpace: "nowrap" }}>{money(count.expectedBalanceMinor, count.account.currency)}</td>
@@ -186,7 +186,7 @@ export default function PhysicalTreasuryControlsPage() {
                     <small style={{ gridColumn: "1 / -1", color: "var(--muted)" }}>Sans référence, l'écart est clôturé comme justifié sans mouvement. Avec une référence, le système vérifie que l'ajustement du même compte correspond exactement au montant et au sens de l'écart. Aucun ajustement n'est créé ici.</small>
                   </form>}
                 </td>
-              </tr></>;
+              </tr></Fragment>;
             })}</tbody>
           </table>
         </div>}
