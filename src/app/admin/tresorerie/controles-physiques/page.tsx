@@ -1,12 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Account = { id: string; name: string; type: "CASH" | "BANK" | "MOBILE_MONEY"; currency: "HTG" | "USD"; active: boolean };
 type CashCount = {
   id: string; countedAt: string; expectedBalanceMinor: string; countedBalanceMinor: string; differenceMinor: string; reason: string;
   account: { id: string; name: string; type: "CASH" | "MOBILE_MONEY"; currency: "HTG" | "USD" };
   recordedBy: { id: string; name: string };
+  resolution: null | {
+    id: string; status: "EXPLAINED_NO_ADJUSTMENT" | "ADJUSTMENT_RECORDED"; explanation: string; reviewedAt: string;
+    reviewedBy: { id: string; name: string };
+    adjustment: null | { reference: string | null; direction: "INCREASE" | "DECREASE"; amountMinor: string };
+  };
 };
 const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
 const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
@@ -50,6 +55,37 @@ export default function PhysicalTreasuryControlsPage() {
     setCounts(countData.counts ?? []);
   }, []);
   useEffect(() => { void load().catch(e => setError(e instanceof Error ? e.message : "Erreur réseau.")); }, [load]);
+
+  async function resolveCount(event: FormEvent<HTMLFormElement>, countId: string) {
+    event.preventDefault();
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const form = new FormData(event.currentTarget);
+      const explanation = String(form.get("explanation") ?? "");
+      const adjustmentReference = String(form.get("adjustmentReference") ?? "").trim();
+      const response = await fetch(`/api/internal/treasury/cash-counts/${encodeURIComponent(countId)}/resolution`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ explanation, ...(adjustmentReference ? { adjustmentReference } : {}) }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        const messages: Record<string, string> = {
+          CASH_COUNT_ALREADY_RESOLVED: "Cet écart a déjà été traité.",
+          CASH_COUNT_ADJUSTMENT_NOT_FOUND: "Aucun ajustement ne correspond à cette référence pour ce compte.",
+          CASH_COUNT_ADJUSTMENT_REFERENCE_AMBIGUOUS: "Cette référence désigne plusieurs ajustements sur ce compte.",
+          CASH_COUNT_ADJUSTMENT_MISMATCH: "L'ajustement doit correspondre exactement au sens et au montant de l'écart, et être daté après le comptage.",
+          CASH_COUNT_HAS_NO_VARIANCE: "Ce comptage ne présente aucun écart.",
+          FORBIDDEN: "Votre rôle ne permet pas cette opération.",
+        };
+        throw new Error(messages[data.error ?? ""] ?? data.error ?? "Traitement impossible.");
+      }
+      setMessage(data.resolution.status === "ADJUSTMENT_RECORDED"
+        ? "Écart traité et relié à l'ajustement explicite correspondant."
+        : "Écart justifié et clôturé sans mouvement comptable.");
+      await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Erreur réseau."); }
+    finally { setBusy(false); }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -122,7 +158,7 @@ export default function PhysicalTreasuryControlsPage() {
             <thead><tr>{["Date", "Compte", "Solde théorique", "Solde compté", "Écart", "Enregistré par", "Observations"].map(label => <th key={label} style={{ padding: 8, borderBottom: "1px solid #e2eae4", fontSize: 12, whiteSpace: "nowrap" }}>{label}</th>)}</tr></thead>
             <tbody>{counts.map(count => {
               const variance = BigInt(count.differenceMinor);
-              return <tr key={count.id}>
+              return <Fragment key={count.id}><tr>
                 <td style={{ padding: 8, whiteSpace: "nowrap" }}>{date(count.countedAt)}</td>
                 <td style={{ padding: 8 }}>{count.account.name} · {count.account.currency}</td>
                 <td style={{ padding: 8, whiteSpace: "nowrap" }}>{money(count.expectedBalanceMinor, count.account.currency)}</td>
@@ -130,7 +166,27 @@ export default function PhysicalTreasuryControlsPage() {
                 <td style={{ padding: 8, whiteSpace: "nowrap", fontWeight: 700, color: variance === 0n ? "#247a43" : "#a13c22" }}>{variance > 0n ? "+" : ""}{money(count.differenceMinor, count.account.currency)}</td>
                 <td style={{ padding: 8 }}>{count.recordedBy.name}</td>
                 <td style={{ padding: 8, minWidth: 180 }}>{count.reason}</td>
-              </tr>;
+              </tr>
+              {variance !== 0n && <tr key={count.id + "-resolution"}>
+                <td colSpan={7} style={{ padding: 12, background: "#f8faf8", borderBottom: "1px solid #e2eae4" }}>
+                  {count.resolution ? <div>
+                    <strong>{count.resolution.status === "ADJUSTMENT_RECORDED" ? "Ajustement enregistré" : "Écart justifié sans ajustement"}</strong>
+                    <p style={{ margin: "6px 0" }}>{count.resolution.explanation}</p>
+                    <small style={{ color: "var(--muted)" }}>Traité par {count.resolution.reviewedBy.name} · {date(count.resolution.reviewedAt)}
+                      {count.resolution.adjustment ? ` · Référence ${count.resolution.adjustment.reference ?? "non renseignée"} · ${count.resolution.adjustment.direction === "INCREASE" ? "Augmentation" : "Diminution"} ${money(count.resolution.adjustment.amountMinor, count.account.currency)}` : ""}
+                    </small>
+                  </div> : <form onSubmit={event => resolveCount(event, count.id)} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 10, alignItems: "end" }}>
+                    <label style={{ display: "grid", gap: 5 }}>Décision / justification (10 à 1 000 caractères)
+                      <textarea name="explanation" required minLength={10} maxLength={1000} style={{ ...field, minHeight: 64 }} placeholder="Résultat de l'enquête, pièces vérifiées et décision retenue."/>
+                    </label>
+                    <label style={{ display: "grid", gap: 5 }}>Référence de l'ajustement existant (facultatif)
+                      <input name="adjustmentReference" maxLength={100} style={field} placeholder="À renseigner après l'ajustement explicite"/>
+                    </label>
+                    <button type="submit" disabled={busy} style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "Enregistrement…" : "Clôturer l'écart"}</button>
+                    <small style={{ gridColumn: "1 / -1", color: "var(--muted)" }}>Sans référence, l'écart est clôturé comme justifié sans mouvement. Avec une référence, le système vérifie que l'ajustement du même compte correspond exactement au montant et au sens de l'écart. Aucun ajustement n'est créé ici.</small>
+                  </form>}
+                </td>
+              </tr>}</Fragment>;
             })}</tbody>
           </table>
         </div>}

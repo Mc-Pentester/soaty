@@ -37,6 +37,7 @@ export async function GET() {
       include: {
         account: { select: { id: true, name: true, type: true, currency: true } },
         recordedBy: { select: { id: true, name: true } },
+        resolution: { include: { reviewedBy: { select: { id: true, name: true } }, adjustment: { select: { id: true, reference: true, direction: true, amountMinor: true, occurredAt: true } } } },
       },
     });
     return NextResponse.json({
@@ -47,6 +48,11 @@ export async function GET() {
         differenceMinor: count.differenceMinor.toString(),
         countedAt: count.countedAt.toISOString(),
         createdAt: count.createdAt.toISOString(),
+        resolution: count.resolution ? {
+          ...count.resolution,
+          adjustment: count.resolution.adjustment ? { ...count.resolution.adjustment, amountMinor: count.resolution.adjustment.amountMinor.toString(), occurredAt: count.resolution.adjustment.occurredAt.toISOString() } : null,
+          reviewedAt: count.resolution.reviewedAt.toISOString(), createdAt: count.resolution.createdAt.toISOString(),
+        } : null,
       })),
     }, { headers: { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } });
   } catch (error) { return fail(error); }
