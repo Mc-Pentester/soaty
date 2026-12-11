@@ -86,6 +86,11 @@ enum TreasuryAdjustmentDirection {
   DECREASE
 }
 
+enum TreasuryCashCountResolutionStatus {
+  EXPLAINED_NO_ADJUSTMENT
+  ADJUSTMENT_RECORDED
+}
+
 enum DonationLanguage {
   FR
   HT
@@ -178,6 +183,7 @@ model User {
   createdTreasuryBankStatements TreasuryBankStatement[]
   matchedTreasuryBankLines TreasuryBankStatementLine[]
   recordedTreasuryCashCounts TreasuryCashCount[]
+  reviewedTreasuryCashCountResolutions TreasuryCashCountResolution[]
 }
 
 model EmailVerificationToken {
@@ -613,6 +619,7 @@ model TreasuryAdjustment {
   reference String?
   recordedById String
   recordedBy User @relation("TreasuryAdjustmentRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+  cashCountResolution TreasuryCashCountResolution?
   createdAt DateTime @default(now())
   @@index([accountId, occurredAt, createdAt])
   @@index([recordedById, createdAt])
@@ -742,7 +749,25 @@ model TreasuryCashCount {
   reason String
   recordedById String
   recordedBy User @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+  resolution TreasuryCashCountResolution?
   createdAt DateTime @default(now())
   @@index([accountId, countedAt, createdAt])
   @@index([recordedById, createdAt])
+}
+
+
+model TreasuryCashCountResolution {
+  id String @id @default(cuid())
+  cashCountId String @unique
+  cashCount TreasuryCashCount @relation(fields: [cashCountId], references: [id], onDelete: Restrict)
+  status TreasuryCashCountResolutionStatus
+  explanation String
+  adjustmentId String? @unique
+  adjustment TreasuryAdjustment? @relation(fields: [adjustmentId], references: [id], onDelete: Restrict)
+  reviewedById String
+  reviewedBy User @relation(fields: [reviewedById], references: [id], onDelete: Restrict)
+  reviewedAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  @@index([status, reviewedAt])
+  @@index([reviewedById, reviewedAt])
 }
