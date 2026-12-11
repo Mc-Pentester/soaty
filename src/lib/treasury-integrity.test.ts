@@ -109,4 +109,68 @@ describe("treasury integrity inspection", () => {
     expect(report.findings.map(row => row.code)).toContain("CASH_COUNT_DIFFERENCE_MISMATCH");
     expect(report.findings.map(row => row.code)).toContain("CASH_COUNT_ADJUSTMENT_MISMATCH");
   });
+
+  it("rejects cross-currency and self transfers without applying either to balances", () => {
+    const report = inspectTreasuryIntegrity({
+      ...base,
+      accounts: [...base.accounts, { id: "usd", name: "USD", currency: "USD", openingBalanceMinor: 0n, active: true }],
+      transfers: [
+        { id: "cross-currency", fromAccountId: "cash", toAccountId: "usd", amountMinor: 500n },
+        { id: "self-transfer", fromAccountId: "cash", toAccountId: "cash", amountMinor: 500n },
+      ],
+    });
+
+    expect(report.findings.filter(row => row.code === "INVALID_TRANSFER")).toHaveLength(2);
+    expect(report.findings.map(row => row.code)).not.toContain("NEGATIVE_TREASURY_BALANCE");
+  });
+
+  it("accepts a correctly linked adjustment recorded after its cash count", () => {
+    const report = inspectTreasuryIntegrity({
+      ...base,
+      cashCounts: [{
+        id: "count-valid",
+        accountId: "cash",
+        expectedBalanceMinor: 5_000n,
+        countedBalanceMinor: 7_000n,
+        differenceMinor: 2_000n,
+        countedAt: new Date("2026-12-10T10:00:00.000Z"),
+        resolution: {
+          status: "ADJUSTMENT_RECORDED",
+          adjustment: {
+            accountId: "cash",
+            direction: "INCREASE",
+            amountMinor: 2_000n,
+            occurredAt: new Date("2026-12-10T11:00:00.000Z"),
+          },
+        },
+      }],
+    });
+
+    expect(report.findings.map(row => row.code)).not.toContain("CASH_COUNT_ADJUSTMENT_MISMATCH");
+  });
+
+  it("detects a closing balance mismatch when all reconciled bank lines are fully matched", () => {
+    const report = inspectTreasuryIntegrity({
+      ...base,
+      bankStatements: [{
+        id: "bank-balanced-metadata",
+        status: "RECONCILED",
+        openingBalanceMinor: 1_000n,
+        closingBalanceMinor: 1_600n,
+        lines: [{
+          direction: "CREDIT",
+          amountMinor: 700n,
+          matchedType: "ADJUSTMENT",
+          matchedEntryId: "adjustment-1",
+          matchedAt: new Date("2026-12-10T12:00:00.000Z"),
+          matchedById: "user-1",
+        }],
+      }],
+    });
+
+    expect(report.findings.map(row => row.code)).not.toContain("INCOMPLETE_BANK_LINE_MATCH_METADATA");
+    expect(report.findings.map(row => row.code)).not.toContain("RECONCILED_STATEMENT_HAS_UNMATCHED_LINES");
+    expect(report.findings.map(row => row.code)).toContain("BANK_STATEMENT_BALANCE_MISMATCH");
+  });
+
 });
