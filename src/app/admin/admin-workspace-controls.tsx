@@ -22,7 +22,7 @@ export default function AdminWorkspaceControls({ items }: { items: WorkspaceNavi
   return (
     <section className="soaty-admin-workspace-controls" aria-label={copy.current}>
       <div className="soaty-admin-workspace-controls-top">
-        <Link href={withUiLanguage("/admin", lang, currentSearch)}>{copy.back}</Link>
+        <Link href={withUiLanguage("/admin", lang)}>{copy.back}</Link>
         <label>
           <span>{copy.language}</span>
           <select value={lang} onChange={(event) => window.location.assign(withUiLanguage(pathname, resolveUiLanguage(event.target.value), currentSearch))}>
@@ -36,7 +36,7 @@ export default function AdminWorkspaceControls({ items }: { items: WorkspaceNavi
         <div className="soaty-admin-related-workspaces">
           <span>{copy.related}</span>
           <nav aria-label={copy.related}>
-            {related.map((item) => <Link key={item.href} href={withUiLanguage(item.href, lang, currentSearch)}>{item.label}</Link>)}
+            {related.map((item) => <Link key={item.href} href={withUiLanguage(item.href, lang)}>{item.label}</Link>)}
           </nav>
         </div>
       )}

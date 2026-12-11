@@ -15,7 +15,6 @@ export default function AdminNavigation({ items }: { items: NavigationItem[] }) 
   const lang = resolveUiLanguage(searchParams.get("lang"));
   const copy = getAdminWorkspaceCopy(lang);
   const navigationHrefs = items.map((item) => item.href);
-  const currentSearch = searchParams.toString();
 
   return (
     <>
@@ -23,7 +22,7 @@ export default function AdminNavigation({ items }: { items: NavigationItem[] }) 
         {items.map((item) => {
           const active = isNavigationItemActive(pathname, item.href, navigationHrefs);
           return (
-            <Link key={item.href} href={withUiLanguage(item.href, lang, currentSearch)}
+            <Link key={item.href} href={withUiLanguage(item.href, lang)}
               aria-current={active ? "page" : undefined} className={active ? "is-active" : undefined}>
               {getAdminModuleLabel(item.href, lang, item.label)}
             </Link>
