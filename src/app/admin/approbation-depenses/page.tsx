@@ -25,7 +25,7 @@ const money = (minor: string, currency: string, locale: string) => new Intl.Numb
 export default function ExpenseApprovalsPage() {
   const searchParams = useSearchParams();
   const lang = resolveUiLanguage(searchParams.get("lang"));
-  const t = (value: string) => adminFormText(lang, value);
+  const t = useCallback((value: string) => adminFormText(lang, value), [lang]);
 
   const [rows, setRows] = useState<Approval[]>([]);
   const [reasons, setReasons] = useState<Record<string, string>>({});
@@ -38,9 +38,9 @@ export default function ExpenseApprovalsPage() {
     const data = await response.json() as { approvals?: Approval[]; error?: string };
     if (!response.ok) throw new Error(t(data.error === "FORBIDDEN" ? "Accès réservé aux administrateurs et trésoriers." : data.error ?? "Chargement impossible."));
     setRows(data.approvals ?? []);
-  }, []);
+  }, [t]);
 
-  useEffect(() => { void load().catch(e => setError(e instanceof Error ? t(e.message) : t("Erreur réseau."))); }, [load]);
+  useEffect(() => { void load().catch(e => setError(e instanceof Error ? e.message : t("Erreur réseau."))); }, [load, t]);
 
   async function decide(expenseId: string, decision: "APPROVE" | "REJECT") {
     const reason = (reasons[expenseId] ?? "").trim();
@@ -54,16 +54,16 @@ export default function ExpenseApprovalsPage() {
       const data = await response.json() as { error?: string };
       if (!response.ok) {
         const messages: Record<string, string> = {
-          SELF_APPROVAL_FORBIDDEN: t("Une personne ne peut pas approuver sa propre dépense."),
-          EXPENSE_DOCUMENT_REQUIRED: t("Ajoutez d’abord un justificatif privé à cette dépense."),
-          APPROVAL_ALREADY_DECIDED: t("Cette demande a déjà été traitée."),
+          SELF_APPROVAL_FORBIDDEN: "Une personne ne peut pas approuver sa propre dépense.",
+          EXPENSE_DOCUMENT_REQUIRED: "Ajoutez d’abord un justificatif privé à cette dépense.",
+          APPROVAL_ALREADY_DECIDED: "Cette demande a déjà été traitée.",
         };
-        throw new Error(t(messages[data.error ?? ""] ?? data.error ?? "Décision impossible."));
+        throw new Error(t(messages[data.error ?? ""] ?? "Décision impossible."));
       }
       setMessage(decision === "APPROVE" ? t("Dépense approuvée et comptabilisée.") : t("Dépense rejetée; elle reste exclue des rapports financiers."));
       setReasons(current => ({ ...current, [expenseId]: "" }));
       await load();
-    } catch (e) { setError(e instanceof Error ? t(e.message) : t("Erreur réseau.")); }
+    } catch (e) { setError(e instanceof Error ? e.message : t("Erreur réseau.")); }
     finally { setBusyId(""); }
   }
 
@@ -78,12 +78,12 @@ export default function ExpenseApprovalsPage() {
     <section style={{ display: "grid", gap: 14, marginTop: 20 }}>
       {rows.map(row => <article key={row.id} style={{ padding: 20, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-          <div><h2 style={{ margin: "0 0 6px", fontSize: 20 }}>{row.expense.description}</h2><p style={{ margin: 0, color: "var(--muted)" }}>{row.expense.category} · {new Date(row.expense.incurredAt).toLocaleDateString(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT")} · Demande du {new Date(row.createdAt).toLocaleDateString(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT")}</p></div>
+          <div><h2 style={{ margin: "0 0 6px", fontSize: 20 }}>{row.expense.description}</h2><p style={{ margin: 0, color: "var(--muted)" }}>{row.expense.category} · {new Date(row.expense.incurredAt).toLocaleDateString(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT")} · {t("Demande du")} {new Date(row.createdAt).toLocaleDateString(localeFor(lang))}</p></div>
           <strong style={{ fontSize: 21, whiteSpace: "nowrap" }}>{money(row.expense.amountMinor, row.expense.currency, localeFor(lang))}</strong>
         </div>
         <p style={{ marginBottom: 8 }}>{t("Soumise par :")} <strong>{row.submittedBy?.name ?? t("Compte historique")}</strong>{row.expense.budget ? " · " + t("Budget :") + " " + row.expense.budget.name : " · " + t("Sans imputation budgétaire")}</p>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", margin: "12px 0" }}>
-          {row.expense.documents.map(doc => <a key={doc.id} href={"/api/internal/expense-documents/" + encodeURIComponent(doc.id)} style={{ color: "var(--brand)", overflowWrap: "anywhere" }}>{doc.originalName} ({Math.ceil(doc.sizeBytes / 1024)} Ko)</a>)}
+          {row.expense.documents.map(doc => <a key={doc.id} href={"/api/internal/expense-documents/" + encodeURIComponent(doc.id)} style={{ color: "var(--brand)", overflowWrap: "anywhere" }}>{doc.originalName} ({Math.ceil(doc.sizeBytes / 1024)} {t("Ko")})</a>)}
           {row.expense.documents.length === 0 && <span style={{ color: "#9f251d" }}>{t("Justificatif manquant — approbation bloquée.")}</span>}
         </div>
         <label style={{ display: "grid", gap: 6, marginTop: 14 }}>{t("Motif de décision")}<textarea value={reasons[row.expense.id] ?? ""} onChange={e => setReasons(current => ({ ...current, [row.expense.id]: e.target.value }))} required minLength={3} maxLength={500} placeholder={t("Vérification du justificatif et justification de la décision…")} style={{ ...field, minHeight: 72 }} /></label>
