@@ -9,6 +9,7 @@ vi.mock("@/lib/authorization", async () => {
   return { ...actual, requirePermission: vi.fn(async () => ({ id: actorId })) };
 });
 
+import { requirePermission } from "@/lib/authorization";
 import { GET } from "./route";
 
 const integrationSuite = process.env.DATABASE_URL ? describe : describe.skip;
@@ -34,7 +35,7 @@ integrationSuite("treasury ledger integrity PostgreSQL integration", () => {
     await prisma.$disconnect();
   });
 
-  it("returns a complete read-only report without mutating any treasury or audit records", async () => {
+  it("returns a complete read-only report containing its fixtures without mutating treasury or audit records", async () => {
     await prisma.user.create({
       data: {
         id: actorId,
@@ -105,6 +106,19 @@ integrationSuite("treasury ledger integrity PostgreSQL integration", () => {
       prisma.auditLog.count({ where: { actorId, entityType: "TreasuryIntegrityReport" } }),
     ]);
 
+    const [accountTotal, cashCountTotal, bankStatementTotal, accountFixture, cashCountFixture, statementFixture] = await Promise.all([
+      prisma.treasuryAccount.count(),
+      prisma.treasuryCashCount.count(),
+      prisma.treasuryBankStatement.count(),
+      prisma.treasuryAccount.findUnique({ where: { id: accountId }, select: { id: true } }),
+      prisma.treasuryCashCount.findUnique({ where: { id: cashCountId }, select: { id: true } }),
+      prisma.treasuryBankStatement.findUnique({ where: { id: statementId }, select: { id: true } }),
+    ]);
+
+    expect(accountFixture?.id).toBe(accountId);
+    expect(cashCountFixture?.id).toBe(cashCountId);
+    expect(statementFixture?.id).toBe(statementId);
+
     const before = await snapshot();
     const response = await GET();
     const payload = await response.json();
@@ -117,10 +131,13 @@ integrationSuite("treasury ledger integrity PostgreSQL integration", () => {
     expect(payload.truncated).toBe(false);
     expect(payload.complete).toBe(true);
     expect(payload.summary.healthy).toBe(true);
-    expect(payload.scanned.accounts).toBeGreaterThanOrEqual(1);
-    expect(payload.scanned.cashCounts).toBeGreaterThanOrEqual(1);
-    expect(payload.scanned.bankStatements).toBeGreaterThanOrEqual(1);
-    expect(payload.findings).toBeInstanceOf(Array);
+    // A complete scan plus exact database totals proves the fixtures were not omitted by the scan limit.
+    expect(payload.scanned.accounts).toBe(accountTotal);
+    expect(payload.scanned.cashCounts).toBe(cashCountTotal);
+    expect(payload.scanned.bankStatements).toBe(bankStatementTotal);
+    expect(payload.findings).toEqual([]);
+    // The route must request the permission; authorization itself remains covered by authorization tests.
+    expect(requirePermission).toHaveBeenCalledWith("treasury:read");
 
     const after = await snapshot();
     expect(after).toEqual(before);
