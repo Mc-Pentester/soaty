@@ -46,3 +46,34 @@ describe("treasury balance", () => {
     })).toBe(2_000n);
   });
 });
+
+
+describe("historical treasury balance inputs", () => {
+  it("keeps currency movements in integer minor units and records signed variances", () => {
+    const expected = calculateTreasuryBalanceMinor({
+      openingBalanceMinor: 20_000n,
+      adjustmentIncreasesMinor: 1_500n,
+      adjustmentDecreasesMinor: 500n,
+      transfersIncomingMinor: 2_000n,
+      transfersOutgoingMinor: 3_000n,
+      donationAllocationsMinor: 8_000n,
+      expensePaymentsMinor: 4_000n,
+    });
+    expect(expected).toBe(24_000n);
+    expect(22_500n - expected).toBe(-1_500n);
+    expect(25_000n - expected).toBe(1_000n);
+  });
+
+  it("does not mix HTG and USD values when calculating separate account balances", () => {
+    const htg = calculateTreasuryBalanceMinor({
+      openingBalanceMinor: 10_000n, adjustmentIncreasesMinor: 0n, adjustmentDecreasesMinor: 0n,
+      transfersIncomingMinor: 0n, transfersOutgoingMinor: 0n, donationAllocationsMinor: 2_500n,
+    });
+    const usd = calculateTreasuryBalanceMinor({
+      openingBalanceMinor: 5_000n, adjustmentIncreasesMinor: 0n, adjustmentDecreasesMinor: 0n,
+      transfersIncomingMinor: 0n, transfersOutgoingMinor: 0n, donationAllocationsMinor: 0n,
+    });
+    expect(htg).toBe(12_500n);
+    expect(usd).toBe(5_000n);
+  });
+});
