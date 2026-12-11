@@ -15,8 +15,8 @@ function parseMoney(raw: string): string {
 function parseDate(raw: string): string {
   const value = raw.trim();
   let date: Date;
-  const compact = /^(\\d{4})(\\d{2})(\\d{2})$/.exec(value);
-  const iso = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(value);
+  const compact = /^(\d{4})(\d{2})(\d{2})$/.exec(value);
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   const parts = compact ?? iso;
   if (parts) {
     const year = Number(parts[1]), month = Number(parts[2]), day = Number(parts[3]);
