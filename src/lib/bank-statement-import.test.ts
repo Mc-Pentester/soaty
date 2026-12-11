@@ -17,7 +17,10 @@ describe("bank statement import", () => {
     const rows = parseOfxBankStatement('<OFX><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261203120000<TRNAMT>-45.25<FITID>TX-1<NAME>Bank fee</STMTTRN><STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20261204120000<TRNAMT>100.00<FITID>TX-2<MEMO>Donation</STMTTRN></OFX>');
     expect(rows.map(r => [r.direction,r.amount,r.reference])).toEqual([["DEBIT","45.25","TX-1"],["CREDIT","100.00","TX-2"]]);
   });
-  it("parses common OFX SGML transactions without closing STMTTRN tags", () => {\n    const rows = parseOfxBankStatement("<OFX><BANKTRANLIST><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261203120000<TRNAMT>-45.25<FITID>TX-1<NAME>Bank fee<STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20261204120000<TRNAMT>100.00<FITID>TX-2<MEMO>Donation</BANKTRANLIST></OFX>");\n    expect(rows.map(r => [r.direction,r.amount,r.reference])).toEqual([["DEBIT","45.25","TX-1"],["CREDIT","100.00","TX-2"]]);\n  });\n  it("rejects malformed or oversized imports", () => {
+  it("parses common OFX SGML transactions without closing STMTTRN tags", () => {
+    const rows = parseOfxBankStatement("<OFX><BANKTRANLIST><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261203120000<TRNAMT>-45.25<FITID>TX-1<NAME>Bank fee<STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20261204120000<TRNAMT>100.00<FITID>TX-2<MEMO>Donation</BANKTRANLIST></OFX>");
+    expect(rows.map(r => [r.direction,r.amount,r.reference])).toEqual([["DEBIT","45.25","TX-1"],["CREDIT","100.00","TX-2"]]);
+  });
     expect(() => parseBankStatement("date,description\n2026-01-01,x","CSV")).toThrow("CSV_REQUIRED_COLUMNS_MISSING");
     expect(() => parseBankStatement("x".repeat(2_000_001),"OFX")).toThrow("IMPORT_FILE_TOO_LARGE");
   });
