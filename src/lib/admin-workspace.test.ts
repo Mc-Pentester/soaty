@@ -31,6 +31,7 @@ describe("role-aware administration workspace", () => {
   it("shows treasury operations to treasurers but not user administration", () => {
     const hrefs = getAdminModulesForRole("TREASURER").map((module) => module.href);
     expect(hrefs).toContain("/admin/tresorerie");
+    expect(hrefs).toContain("/admin/tresorerie/controles-physiques");
     expect(hrefs).toContain("/admin/approbation-depenses");
     expect(hrefs).toContain("/admin/rapports");
     expect(hrefs).not.toContain("/admin/utilisateurs");

@@ -4,7 +4,7 @@ import { DonationStatus } from "@prisma/client";
 import { AuthorizationError, requireRole } from "@/lib/authorization";
 import { prisma } from "@/lib/prisma";
 import SignOutButton from "./sign-out-button";
-import { resolveUiLanguage, type UiLanguage } from "@/lib/ui-language";
+import { getSignOutLabel, resolveUiLanguage, type UiLanguage } from "@/lib/ui-language";
 
 const locales: Record<UiLanguage, string> = { fr: "fr-HT", ht: "ht-HT", en: "en-US" };
 const languageNames: Record<UiLanguage, string> = { fr: "FR", ht: "Kreyòl", en: "EN" };
@@ -142,7 +142,7 @@ export default async function ComptePage({
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", marginTop: 28 }}>
             <Link href="/" style={{ display: "inline-block", padding: "12px 16px", borderRadius: 7, background: "#176b4b", color: "white", fontWeight: 700, textDecoration: "none" }}>{t.campaigns}</Link>
-            <SignOutButton />
+            <SignOutButton label={getSignOutLabel(lang)} />
           </div>
         </section>
       </main>

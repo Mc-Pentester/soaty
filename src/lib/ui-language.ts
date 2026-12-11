@@ -15,3 +15,8 @@ export function isNavigationItemActive(pathname: string, href: string, navigatio
     (pathname === candidate || pathname.startsWith(`${candidate}/`))
   );
 }
+
+
+export function getSignOutLabel(language: UiLanguage): string {
+  return { fr: "Déconnexion", ht: "Dekonekte", en: "Sign out" }[language];
+}

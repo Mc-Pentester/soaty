@@ -22,6 +22,7 @@ export const ADMIN_MODULES: readonly AdminModule[] = [
   { href: "/admin/approbation-depenses", label: "Approbation des dépenses", description: "Examinez les dépenses soumises à votre approbation.", permission: "expenses:approve", group: "Finances" },
   { href: "/admin/budgets", label: "Budgets", description: "Consultez les budgets et les enveloppes de projet.", permission: "budgets:read", group: "Finances" },
   { href: "/admin/tresorerie", label: "Trésorerie", description: "Consultez les soldes et mouvements de trésorerie.", permission: "treasury:read", group: "Finances" },
+  { href: "/admin/tresorerie/controles-physiques", label: "Contrôles physiques", description: "Enregistrez les comptages de caisses et traitez les écarts.", permission: "treasury:read", group: "Finances" },
   { href: "/admin/tresorerie/affectations", label: "Affectations et paiements", description: "Gérez les affectations et paiements autorisés.", permission: "treasury:manage", group: "Finances" },
   { href: "/admin/tresorerie/rapprochement-bancaire", label: "Rapprochement bancaire", description: "Suivez les relevés et rapprochements bancaires.", permission: "treasury:read", group: "Finances" },
   { href: "/admin/rapprochement", label: "Rapprochement Tranzak", description: "Vérifiez les transactions du prestataire de paiement.", permission: "treasury:read", group: "Finances" },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isNavigationItemActive, resolveUiLanguage } from "./ui-language";
+import { getSignOutLabel, isNavigationItemActive, resolveUiLanguage } from "./ui-language";
 
 describe("UI language selection", () => {
   it.each([
@@ -35,5 +35,14 @@ describe("administration navigation state", () => {
 
   it("does not confuse sibling route prefixes", () => {
     expect(isNavigationItemActive("/admin/donateurs-archives", "/admin/donateurs", hrefs)).toBe(false);
+  });
+});
+
+
+describe("localized sign-out label", () => {
+  it.each([
+    ["fr", "Déconnexion"], ["ht", "Dekonekte"], ["en", "Sign out"],
+  ] as const)("returns the expected label for %s", (language, label) => {
+    expect(getSignOutLabel(language)).toBe(label);
   });
 });
