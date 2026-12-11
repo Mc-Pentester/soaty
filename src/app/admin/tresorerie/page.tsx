@@ -106,6 +106,7 @@ export default function TreasuryPage() {
 
   return <main style={{ maxWidth: 1120, margin: "0 auto", padding: "32px 24px 72px" }}>
     <a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>← Espace administration</a>
+    <div style={{ marginTop: 14, display: "flex", flexWrap: "wrap", gap: 10 }}><a href="/admin/tresorerie/controles-physiques" style={{ ...field, display: "inline-block", textDecoration: "none", color: "var(--brand)", fontWeight: 700 }}>Contrôles physiques des caisses et portefeuilles →</a><a href="/admin/tresorerie/rapprochement-bancaire" style={{ ...field, display: "inline-block", textDecoration: "none", color: "var(--brand)", fontWeight: 700 }}>Rapprochement bancaire →</a></div>
     <header style={{ marginTop: 12 }}>
       <h1 style={{ fontSize: 34, margin: "8px 0" }}>Trésorerie</h1>
       <p style={{ color: "var(--muted)" }}>Suivez les caisses, comptes bancaires et portefeuilles mobiles. Les soldes sont tenus séparément par devise.</p>
