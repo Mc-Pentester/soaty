@@ -18,7 +18,7 @@ type Approval = {
   };
 };
 const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit" };
-const money = (minor: string, currency: string) => new Intl.NumberFormat(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
+const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
 
 export default function ExpenseApprovalsPage() {
   const searchParams = useSearchParams();

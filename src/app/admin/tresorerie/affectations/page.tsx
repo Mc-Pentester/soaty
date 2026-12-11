@@ -12,7 +12,7 @@ type Expense = { id: string; description: string; amountMinor: string; currency:
 type Allocation = { donation: { id: string }; amountMinor: string };
 type Payment = { expense: { id: string }; amountMinor: string };
 const field: CSSProperties = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
-const money = (minor: string, currency: string) => new Intl.NumberFormat(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
+const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
 const today = () => new Date().toISOString().slice(0, 10);
 
 export default function TreasuryPostingsPage() {

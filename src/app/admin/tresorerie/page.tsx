@@ -9,7 +9,7 @@ type Adjustment = { id: string; direction: "INCREASE" | "DECREASE"; amountMinor:
 type Transfer = { id: string; fromAccount: { id: string; name: string; currency: "HTG" | "USD" }; toAccount: { id: string; name: string; currency: "HTG" | "USD" }; amountMinor: string; occurredAt: string; reason: string; reference: string | null };
 type Account = { id: string; name: string; type: "CASH" | "BANK" | "MOBILE_MONEY"; currency: "HTG" | "USD"; openingBalanceMinor: string; balanceMinor: string; active: boolean; recentAdjustments: Adjustment[] };
 const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
-const money = (minor: string, currency: string) => new Intl.NumberFormat(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
+const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
 const accountTypes = { CASH: "Caisse", BANK: "Compte bancaire", MOBILE_MONEY: "Portefeuille mobile" };
 const errorText: Record<string, string> = {
   VALIDATION_ERROR: "Vérifiez les champs et le montant saisi.",

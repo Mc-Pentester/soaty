@@ -12,7 +12,7 @@ type Statement = { id: string; accountId: string; periodStart: string; periodEnd
 type Account = { id: string; name: string; currency: "HTG" | "USD"; type: "BANK" | "CASH" | "MOBILE_MONEY"; active: boolean };
 type Suggestion = { lineId: string; candidates: { id: string; type: string; amountMinor: string; occurredAt: string; description: string; reference: string | null; score: number }[] };
 const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
-const money = (minor: string, currency: string) => new Intl.NumberFormat(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
+const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
 const dateValue = (v: string) => new Date(v).toISOString().slice(0, 10);
 
 export default function BankReconciliationPage() {

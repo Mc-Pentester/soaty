@@ -18,7 +18,7 @@ type Report = {
   byBudget: { id: string; name: string; scope: string; scopeType: string; currency: string; allocatedMinor: string; expensesInPeriodMinor: string; expenseCountInPeriod: number; startsAt: string; endsAt: string }[];
 };
 const field = { padding: "9px 12px", border: "1px solid #cbd5ce", borderRadius: 8, background: "white" };
-const money = (minor: string, currency: string) => new Intl.NumberFormat(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
+const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
 
 export default function FinancialReportsPage() {
   const searchParams = useSearchParams();
