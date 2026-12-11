@@ -4,6 +4,7 @@ import { UserRole } from "@prisma/client";
 import { AuthorizationError, requireRole } from "@/lib/authorization";
 import { getAdminModulesForRole } from "@/lib/admin-workspace";
 import AdminNavigation from "./admin-navigation";
+import AdminWorkspaceControls from "./admin-workspace-controls";
 
 const STAFF_ROLES = [
   UserRole.ADMIN,
@@ -22,6 +23,7 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
   }
 
   const items = getAdminModulesForRole(actor.role);
+  const navigationItems = items.map(({ href, label, group }) => ({ href, label, group }));
 
   return (
     <div className="soaty-admin-shell">
@@ -35,8 +37,11 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
           <Link href="/">Voir le site</Link>
         </div>
       </header>
-      <AdminNavigation items={items.map(({ href, label }) => ({ href, label }))} />
-      <div className="soaty-admin-content">{children}</div>
+      <AdminNavigation items={navigationItems} />
+      <div className="soaty-admin-content">
+        <AdminWorkspaceControls items={navigationItems} />
+        {children}
+      </div>
     </div>
   );
 }

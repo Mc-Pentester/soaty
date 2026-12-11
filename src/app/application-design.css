@@ -358,3 +358,89 @@ main:not(.soaty-home) :where(form button[type="submit"]) { min-height: 48px; }
   .soaty-admin-module-grid { grid-template-columns: 1fr; }
   .soaty-admin-module-card { min-height: 132px; }
 }
+
+/* Phase 12: contextual task navigation shared by every staff workspace. */
+.soaty-admin-workspace-controls {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 22px;
+  padding: 14px 16px;
+  border: 1px solid #dce6ef;
+  border-radius: 14px;
+  background: #fff;
+}
+.soaty-admin-workspace-controls-top,
+.soaty-admin-related-workspaces,
+.soaty-admin-related-workspaces nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.soaty-admin-workspace-controls a {
+  color: #1764a4;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.soaty-admin-workspace-controls a:hover { text-decoration: underline; }
+.soaty-admin-workspace-controls a:focus-visible,
+.soaty-admin-workspace-controls select:focus-visible {
+  outline: 3px solid #f5b84e;
+  outline-offset: 3px;
+}
+.soaty-admin-workspace-controls label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #60758a;
+  font-size: 12px;
+  font-weight: 700;
+}
+.soaty-admin-workspace-controls select {
+  min-height: 38px !important;
+  padding: 6px 30px 6px 10px;
+  border: 1px solid #cbd9e6 !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  color: #12345a !important;
+}
+.soaty-admin-related-workspaces {
+  justify-content: flex-start;
+  padding-top: 10px;
+  border-top: 1px solid #edf2f7;
+}
+.soaty-admin-related-workspaces > span {
+  color: #60758a;
+  font-size: 11px;
+  font-weight: 800;
+}
+.soaty-admin-related-workspaces nav { justify-content: flex-start; }
+.soaty-admin-related-workspaces nav a {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid #dce6ef;
+  border-radius: 8px;
+  background: #f7fafd;
+}
+@media (max-width: 600px) {
+  .soaty-admin-workspace-controls { padding: 12px; }
+  .soaty-admin-workspace-controls-top { align-items: stretch; flex-direction: column; }
+  .soaty-admin-workspace-controls label { align-items: flex-start; flex-direction: column; }
+  .soaty-admin-workspace-controls select { width: 100%; }
+  .soaty-admin-related-workspaces { align-items: flex-start; flex-direction: column; }
+  .soaty-admin-related-workspaces nav { width: 100%; }
+  .soaty-admin-related-workspaces nav a { flex: 1 1 auto; justify-content: center; }
+  .soaty-admin-content { width: calc(100% - 24px); }
+  .soaty-admin-content main { padding-left: 0 !important; padding-right: 0 !important; }
+}
+/* Keep dense operational tables usable on touch devices without shrinking columns. */
+.soaty-admin-content main table { min-width: 620px; }
+.soaty-admin-content main :where(button, input, select, textarea, a) { scroll-margin-block: 16px; }
+.soaty-admin-content main :where(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid #f5b84e;
+  outline-offset: 2px;
+}
