@@ -13,7 +13,7 @@ const copy = {
   fr: {
     home: "Accueil", about: "À propos", actions: "Nos actions", campaigns: "Campagnes", faq: "FAQ", contact: "Contact", donate: "Faire un don",
     titleLead: "Ensemble, offrons un meilleur avenir", titleHighlight: "à nos enfants", intro: "SOATY s’engage pour l’éducation, la santé et le bien-être des enfants en Haïti.",
-    donateNow: "Faire un don maintenant", discover: "Découvrir SOATY", openCampaigns: "Campagnes ouvertes", validated: "Dons validés", currencies: "Devises suivies séparément", languages: "Langues disponibles",
+    donateNow: "Faire un don maintenant", discover: "Découvrir SOATY", openCampaigns: "Campagnes publiées", validated: "Dons validés", currencies: "Devises suivies séparément", languages: "Langues disponibles",
     campaignsTitle: "Nos Campagnes en Cours", campaignsIntro: "Ensemble, faisons la différence dès aujourd’hui.", raised: "collectés", donations: "dons enregistrés", goal: "Objectif", remaining: "Jours restants", view: "Voir la campagne",
     missionTitle: "Notre mission", missionText: "SOATY œuvre pour une enfance épanouie en Haïti, à travers l’éducation, la santé et la solidarité. Chaque don compte pour bâtir un avenir meilleur.",
     learn: "En savoir plus", education: "Éducation de qualité", health: "Santé et bien-être", solidarity: "Solidarité et inclusion", hope: "Un avenir plein d’espoir",
@@ -24,7 +24,7 @@ const copy = {
   ht: {
     home: "Akèy", about: "Sou nou", actions: "Aksyon nou yo", campaigns: "Kanpay yo", news: "Nouvèl", faq: "FAQ", contact: "Kontak", donate: "Fè yon don",
     titleLead: "Ansanm, ann ofri timoun nou yo", titleHighlight: "yon pi bon avni", intro: "SOATY angaje l pou edikasyon, sante ak byennèt timoun ann Ayiti.",
-    donateNow: "Fè yon don kounye a", discover: "Dekouvri SOATY", openCampaigns: "Kanpay ouvè", validated: "Don valide", currencies: "Lajan suiv separeman", languages: "Lang ki disponib",
+    donateNow: "Fè yon don kounye a", discover: "Dekouvri SOATY", openCampaigns: "Kanpay pibliye", validated: "Don valide", currencies: "Lajan suiv separeman", languages: "Lang ki disponib",
     campaignsTitle: "Kanpay nou yo an kou", campaignsIntro: "Ansanm, ann fè diferans lan depi jodi a.", raised: "ranmase", donations: "don anrejistre", goal: "Objektif", remaining: "Jou ki rete", view: "Gade kanpay la",
     missionTitle: "Misyon nou", missionText: "SOATY travay pou timoun ann Ayiti grandi byen, atravè edikasyon, sante ak solidarite. Chak don konte pou konstwi yon pi bon avni.",
     learn: "Aprann plis", education: "Bon kalite edikasyon", health: "Sante ak byennèt", solidarity: "Solidarite ak enklizyon", hope: "Yon avni plen espwa",
@@ -35,7 +35,7 @@ const copy = {
   en: {
     home: "Home", about: "About", actions: "Our work", campaigns: "Campaigns", news: "News", faq: "FAQ", contact: "Contact", donate: "Donate",
     titleLead: "Together, let’s offer our children", titleHighlight: "a brighter future", intro: "SOATY is committed to education, health and the well-being of children in Haiti.",
-    donateNow: "Donate now", discover: "Discover SOATY", openCampaigns: "Open campaigns", validated: "Validated donations", currencies: "Currencies tracked separately", languages: "Available languages",
+    donateNow: "Donate now", discover: "Discover SOATY", openCampaigns: "Published campaigns", validated: "Validated donations", currencies: "Currencies tracked separately", languages: "Available languages",
     campaignsTitle: "Our Current Campaigns", campaignsIntro: "Together, let’s make a difference starting today.", raised: "raised", donations: "recorded donations", goal: "Goal", remaining: "Days remaining", view: "View campaign",
     missionTitle: "Our mission", missionText: "SOATY works for children to thrive in Haiti through education, health and solidarity. Every donation counts toward building a better future.",
     learn: "Learn more", education: "Quality education", health: "Health and well-being", solidarity: "Solidarity and inclusion", hope: "A future full of hope",
