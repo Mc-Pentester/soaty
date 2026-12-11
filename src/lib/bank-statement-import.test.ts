@@ -22,9 +22,9 @@ describe("bank statement import",()=>{
   expect(rows.map(r=>[r.direction,r.amount,r.reference])).toEqual([["DEBIT","45.25","TX-1"],["CREDIT","100.00","TX-2"]]);
  });
  it("rejects impossible calendar dates and accepts leap days",()=>{
-  expect(()=>parseCsvBankStatement("date,description,amount\\n2026-02-31,Invalid,10.00")).toThrow("INVALID_DATE");
-  expect(()=>parseCsvBankStatement("date,description,amount\\n2026-13-01,Invalid,10.00")).toThrow("INVALID_DATE");
-  expect(parseCsvBankStatement("date,description,amount\\n2024-02-29,Leap day,10.00")[0].occurredAt).toBe("2024-02-29T12:00:00.000Z");
+  expect(()=>parseCsvBankStatement("date,description,amount\n2026-02-31,Invalid,10.00")).toThrow("INVALID_DATE");
+  expect(()=>parseCsvBankStatement("date,description,amount\n2026-13-01,Invalid,10.00")).toThrow("INVALID_DATE");
+  expect(parseCsvBankStatement("date,description,amount\n2024-02-29,Leap day,10.00")[0].occurredAt).toBe("2024-02-29T12:00:00.000Z");
   expect(()=>parseOfxBankStatement("<OFX><STMTTRN><DTPOSTED>20260231120000<TRNAMT>10.00<NAME>Invalid</STMTTRN></OFX>")).toThrow("INVALID_DATE");
  });
  it("rejects invalid and oversized imports",()=>{
