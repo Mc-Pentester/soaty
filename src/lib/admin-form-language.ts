@@ -56,6 +56,7 @@ const translations: Record<string, Partial<Record<UiLanguage, string>>> = {
   "Trimestriel": { ht: "Chak trimès", en: "Quarterly" },
   "Mensuel": { ht: "Chak mwa", en: "Monthly" },
   "Rejeter": { ht: "Rejte", en: "Reject" },
+  "Demande du": { ht: "Demann nan dat", en: "Requested on" },
   "Soumise par :": { ht: "Soumèt pa :", en: "Submitted by:" },
   "Rejetée": { ht: "Rejte", en: "Rejected" },
   "Fonds général": { ht: "Fon jeneral", en: "General fund" },
