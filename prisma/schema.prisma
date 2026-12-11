@@ -177,6 +177,7 @@ model User {
   recordedTreasuryExpensePayments TreasuryExpensePayment[] @relation("TreasuryExpensePaymentRecorder")
   createdTreasuryBankStatements TreasuryBankStatement[]
   matchedTreasuryBankLines TreasuryBankStatementLine[]
+  recordedTreasuryCashCounts TreasuryCashCount[]
 }
 
 model EmailVerificationToken {
@@ -596,6 +597,7 @@ model TreasuryAccount {
   donationAllocations TreasuryDonationAllocation[]
   expensePayments TreasuryExpensePayment[]
   bankStatements TreasuryBankStatement[]
+  cashCounts TreasuryCashCount[]
   createdAt DateTime @default(now())
   @@index([active, currency, createdAt])
 }
@@ -726,4 +728,21 @@ model TreasuryBankStatementLine {
   @@unique([matchedType, matchedEntryId])
   @@index([statementId, occurredAt])
   @@index([matchedType, matchedEntryId])
+}
+
+
+model TreasuryCashCount {
+  id String @id @default(cuid())
+  accountId String
+  account TreasuryAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  countedAt DateTime
+  expectedBalanceMinor BigInt
+  countedBalanceMinor BigInt
+  differenceMinor BigInt
+  reason String
+  recordedById String
+  recordedBy User @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  @@index([accountId, countedAt, createdAt])
+  @@index([recordedById, createdAt])
 }
