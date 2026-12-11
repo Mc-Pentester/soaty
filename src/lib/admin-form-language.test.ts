@@ -14,6 +14,12 @@ describe("admin business form translations", () => {
     expect(adminFormText("en", "Enregistrer la distribution")).toBe("Save distribution");
     expect(adminFormText("en", "Valeur initiale")).toBe("Baseline value");
   });
+  it("translates fundraising, donor and budget workflows in both additional languages", () => {
+    expect(adminFormText("ht", "Campagnes de collecte")).toBe("Kanpay pou ranmase lajan");
+    expect(adminFormText("en", "Gestion des donateurs")).toBe("Donor management");
+    expect(adminFormText("ht", "Créer une enveloppe budgétaire")).toBe("Kreye yon anvlòp bidjè");
+    expect(adminFormText("en", "Montant prévu")).toBe("Planned amount");
+  });
   it("falls back to French for untranslated copy", () => {
     expect(adminFormText("en", "Texte non catalogué")).toBe("Texte non catalogué");
   });
