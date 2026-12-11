@@ -18,15 +18,19 @@ Avant toute exécution :
 
 Ne jamais placer ces valeurs dans le dépôt, les paramètres de workflow, les commentaires ou les journaux. Le mot de passe doit être communiqué au titulaire par un canal sécurisé et changé après la première connexion si la politique de l'application le permet.
 
+## Préparation de la base
+
+Avant le lancement, la base non-production doit déjà être créée et mise à niveau avec les migrations applicatives validées, notamment celle qui ajoute le rôle `SUPERADMIN`. Vérifier l'URL cible et disposer d'une sauvegarde récente.
+
+**Le workflow de bootstrap ne lance aucune migration et ne modifie pas le schéma.** Cela évite qu'une opération de création de compte déclenche par surprise l'ensemble des migrations applicatives en attente. La mise à niveau du schéma doit être faite séparément, via le processus de déploiement normal et après validation.
+
 ## Exécution
 
-1. Vérifier que la base cible est bien la base distante de test/préproduction et qu'elle dispose d'une sauvegarde récente.
-2. Vérifier que les migrations sont compatibles avec cette base.
+1. Vérifier que la base cible est bien la base distante de test/préproduction.
+2. Vérifier qu'elle est à jour avec les migrations applicatives validées.
 3. Dans **Actions → Provision initial SOATY superadmin (non-production)**, lancer `Run workflow`.
 4. Saisir exactement `CREATE_INITIAL_SUPERADMIN` comme confirmation.
 5. Faire approuver l'environnement protégé, puis surveiller le résultat du job.
-
-Le workflow applique les migrations en attente avec `prisma migrate deploy`, puis exécute `npm run superadmin:create`.
 
 ## Garanties et limites
 
