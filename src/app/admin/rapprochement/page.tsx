@@ -1,5 +1,9 @@
 "use client";
 
+
+import { useSearchParams } from "next/navigation";
+import { resolveUiLanguage } from "@/lib/ui-language";
+import { adminFormText } from "@/lib/admin-form-language";
 import { useCallback, useEffect, useState } from "react";
 
 type ReconciliationRow = {
@@ -47,6 +51,10 @@ const money = (minor: string, currency: "HTG" | "USD") =>
   new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
 
 export default function TranzakReconciliationPage() {
+  const searchParams = useSearchParams();
+  const lang = resolveUiLanguage(searchParams.get("lang"));
+  const t = (value: string) => adminFormText(lang, value);
+
   const [days, setDays] = useState("30");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<ReconciliationResponse | null>(null);
@@ -80,16 +88,16 @@ export default function TranzakReconciliationPage() {
       <a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>← Espace administration</a>
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 14, flexWrap: "wrap", marginTop: 12 }}>
         <div>
-          <h1 style={{ fontSize: 34, marginBottom: 8 }}>Rapprochement Tranzak</h1>
-          <p style={{ color: "var(--muted)", marginTop: 0 }}>Comparaison des transactions du prestataire avec les paiements et dons SOATY.</p>
+          <h1 style={{ fontSize: 34, marginBottom: 8 }}>{t(t("Rapprochement Tranzak"))}</h1>
+          <p style={{ color: "var(--muted)", marginTop: 0 }}>{t(t("Comparaison des transactions du prestataire avec les paiements et dons SOATY."))}</p>
         </div>
         <button type="button" onClick={() => void load()} disabled={loading} style={{ ...fieldStyle, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>
-          {loading ? "Vérification…" : "Actualiser les vérifications"}
+          {loading ? "Vérification…" : t("Actualiser les vérifications")}
         </button>
       </header>
 
       <section style={{ padding: 16, border: "1px solid #cbd5ce", borderRadius: 12, background: "#f7faf8", marginTop: 16 }}>
-        <strong>Mode lecture seule</strong>
+        <strong>{t(t("Mode lecture seule"))}</strong>
         <p style={{ margin: "6px 0 0", color: "var(--muted)" }}>
           Cette page consulte Tranzak et compare les données. Elle ne modifie aucun paiement, ne valide aucun don, ne crée aucun reçu et ne déclenche aucun remboursement.
         </p>
@@ -98,26 +106,26 @@ export default function TranzakReconciliationPage() {
       <section style={{ display: "flex", alignItems: "end", gap: 12, flexWrap: "wrap", marginTop: 18 }}>
         <label style={{ display: "grid", gap: 5 }}>Période
           <select value={days} onChange={event => { setDays(event.target.value); setPage(1); }} style={fieldStyle}>
-            <option value="7">7 derniers jours</option>
-            <option value="30">30 derniers jours</option>
-            <option value="90">90 derniers jours</option>
+            <option value="7">{t(t("7 derniers jours"))}</option>
+            <option value="30">{t(t("30 derniers jours"))}</option>
+            <option value="90">{t(t("90 derniers jours"))}</option>
           </select>
         </label>
         {data && <span style={{ color: "var(--muted)", fontSize: 13 }}>Vérifié le {new Date(data.checkedAt).toLocaleString("fr-HT")}</span>}
       </section>
 
       {error && <p role="alert" style={{ color: "#9f251d", marginTop: 18 }}>{error}</p>}
-      {loading && !data && <p style={{ color: "var(--muted)", marginTop: 18 }}>Interrogation de Tranzak en cours…</p>}
+      {loading && !data && <p style={{ color: "var(--muted)", marginTop: 18 }}>{t(t("Interrogation de Tranzak en cours…"))}</p>}
 
       {data && <>
         <p style={{ color: "var(--muted)", fontSize: 13, marginTop: 18 }}>Les indicateurs ci-dessous concernent uniquement la page affichée. Le total de la période et la pagination couvrent toutes les transactions.</p>
         <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 12, marginTop: 12 }}>
           {([
-            ["Transactions examinées", data.total],
-            ["Concordantes", data.summary.matched],
+            [t("Transactions examinées"), data.total],
+            [t("Concordantes"), data.summary.matched],
             ["En attente", data.summary.pending],
-            ["À examiner", data.summary.review],
-            ["Non vérifiables", data.summary.unavailable],
+            [t("À examiner"), data.summary.review],
+            [t("Non vérifiables"), data.summary.unavailable],
           ] as [string, number][]).map(([label, value]) => (
             <article key={label} style={{ padding: 16, border: "1px solid #e2eae4", borderRadius: 12, background: "white" }}>
               <p style={{ color: "var(--muted)", margin: 0 }}>{label}</p>
@@ -130,7 +138,7 @@ export default function TranzakReconciliationPage() {
 
         <section style={{ overflowX: "auto", marginTop: 20, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
           <table style={{ width: "100%", minWidth: 1080, borderCollapse: "collapse", textAlign: "left" }}>
-            <thead><tr>{["Référence SOATY", "Date", "Montant", "Statut local", "Statut Tranzak", "Résultat", "Observation"].map(label =>
+            <thead><tr>{[t("Référence SOATY"), "Date", "Montant", t("Statut local"), t("Statut Tranzak"), t("Résultat"), t("Observation")].map(label =>
               <th key={label} style={{ padding: 12, borderBottom: "1px solid #e2eae4", fontSize: 13 }}>{label}</th>
             )}</tr></thead>
             <tbody>
@@ -145,7 +153,7 @@ export default function TranzakReconciliationPage() {
                 </td>
                 <td style={{ padding: 12, borderBottom: "1px solid #edf1ee", minWidth: 300 }}>{row.detail}</td>
               </tr>)}
-              {data.rows.length === 0 && <tr><td colSpan={7} style={{ padding: 20, color: "var(--muted)" }}>Aucune transaction Tranzak sur cette période.</td></tr>}
+              {data.rows.length === 0 && <tr><td colSpan={7} style={{ padding: 20, color: "var(--muted)" }}>{t(t("Aucune transaction Tranzak sur cette période."))}</td></tr>}
             </tbody>
           </table>
         </section>
