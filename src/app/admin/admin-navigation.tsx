@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
+import { isNavigationItemActive } from "@/lib/ui-language";
 
 type NavigationItem = { href: string; label: string };
 
@@ -13,7 +14,7 @@ export default function AdminNavigation({ items }: { items: NavigationItem[] }) 
     <>
       <nav className="soaty-admin-nav" aria-label="Navigation de l’administration">
         {items.map((item) => {
-          const active = pathname === item.href || (item.href !== "/admin" && pathname.startsWith(item.href + "/"));
+          const active = isNavigationItemActive(pathname, item.href);
           return (
             <Link
               key={item.href}
@@ -26,13 +27,15 @@ export default function AdminNavigation({ items }: { items: NavigationItem[] }) 
           );
         })}
       </nav>
-      <button
-        type="button"
-        className="soaty-admin-signout"
-        onClick={() => void signOut({ callbackUrl: "/connexion" })}
-      >
-        Déconnexion
-      </button>
+      <div className="soaty-admin-actions">
+        <button
+          type="button"
+          className="soaty-admin-signout"
+          onClick={() => void signOut({ callbackUrl: "/connexion" })}
+        >
+          Déconnexion
+        </button>
+      </div>
     </>
   );
 }
