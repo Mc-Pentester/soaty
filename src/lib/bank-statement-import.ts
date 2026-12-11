@@ -82,7 +82,7 @@ function ofxTag(block: string, tag: string): string {
 }
 
 export function parseOfxBankStatement(content: string): ImportedBankLine[] {
-  const blocks = content.match(/<STMTTRN>[\s\S]*?<\/STMTTRN>/gi) ?? [];
+  const blocks = content.match(/<STMTTRN\b[^>]*>[\s\S]*?(?=<STMTTRN\b|<\/BANKTRANLIST\b|<\/OFX\b|$)/gi) ?? [];
   if (!blocks.length) throw new Error("OFX_TRANSACTIONS_NOT_FOUND");
   if (blocks.length > 1000) throw new Error("IMPORT_TOO_MANY_ROWS");
   return blocks.map(block => {
