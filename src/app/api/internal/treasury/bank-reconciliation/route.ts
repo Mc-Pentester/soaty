@@ -99,7 +99,7 @@ export async function PATCH(request: Request) {
         });
         const existing = await tx.treasuryBankStatementLine.findMany({ where: { statementId: statement.id }, select: { direction: true, amountMinor: true, occurredAt: true, reference: true } });
         const existingKeys = new Set(existing.map(row => [row.reference?.toLowerCase() || row.description.trim().toLowerCase(), row.occurredAt.toISOString(), row.direction, row.amountMinor.toString()].join("|")));
-        if (rows.some(row => existingKeys.has([row.reference?.toLowerCase() ?? "", row.occurredAt.toISOString(), row.direction, row.amountMinor.toString()].join("|")))) throw new Error("DUPLICATE_IMPORT_ROW");
+        if (rows.some(row => existingKeys.has([row.reference?.toLowerCase() || row.description.trim().toLowerCase(), row.occurredAt.toISOString(), row.direction, row.amountMinor.toString()].join("|")))) throw new Error("DUPLICATE_IMPORT_ROW");
         const created = [];
         for (const row of rows) created.push(await tx.treasuryBankStatementLine.create({ data: row }));
         await tx.auditLog.create({ data: { action: "CREATE", entityType: "TreasuryBankStatementImport", entityId: statement.id, actorId: actor.id, reason: "Import contrôlé d'un relevé bancaire", after: { statementId: statement.id, importedLineCount: created.length, references: created.filter(row => row.reference).length } } });
