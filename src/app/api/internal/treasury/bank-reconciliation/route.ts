@@ -97,7 +97,7 @@ export async function PATCH(request: Request) {
           seen.add(key);
           return { statementId: statement.id, direction: row.direction, amountMinor: row.amount, occurredAt, description: row.description, reference: row.reference || null };
         });
-        const existing = await tx.treasuryBankStatementLine.findMany({ where: { statementId: statement.id }, select: { direction: true, amountMinor: true, occurredAt: true, reference: true } });
+        const existing = await tx.treasuryBankStatementLine.findMany({ where: { statementId: statement.id }, select: { direction: true, amountMinor: true, occurredAt: true, reference: true, description: true } });
         const existingKeys = new Set(existing.map(row => [row.reference?.toLowerCase() || row.description.trim().toLowerCase(), row.occurredAt.toISOString(), row.direction, row.amountMinor.toString()].join("|")));
         if (rows.some(row => existingKeys.has([row.reference?.toLowerCase() || row.description.trim().toLowerCase(), row.occurredAt.toISOString(), row.direction, row.amountMinor.toString()].join("|")))) throw new Error("DUPLICATE_IMPORT_ROW");
         const created = [];
