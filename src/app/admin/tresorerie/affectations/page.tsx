@@ -1,5 +1,9 @@
 "use client";
 
+
+import { useSearchParams } from "next/navigation";
+import { resolveUiLanguage } from "@/lib/ui-language";
+import { adminFormText } from "@/lib/admin-form-language";
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
 
 type Account = { id: string; name: string; currency: "HTG" | "USD"; balanceMinor: string; active: boolean };
@@ -12,6 +16,10 @@ const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT"
 const today = () => new Date().toISOString().slice(0, 10);
 
 export default function TreasuryPostingsPage() {
+  const searchParams = useSearchParams();
+  const lang = resolveUiLanguage(searchParams.get("lang"));
+  const t = (value: string) => adminFormText(lang, value);
+
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [donations, setDonations] = useState<Donation[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -87,38 +95,38 @@ export default function TreasuryPostingsPage() {
   return <main style={{ maxWidth: 1080, margin: "0 auto", padding: "32px 24px 72px" }}>
     <a href="/admin/tresorerie" style={{ color: "var(--muted)", textDecoration: "none" }}>← Retour à la trésorerie</a>
     <header style={{ marginTop: 12 }}>
-      <h1 style={{ fontSize: 32, margin: "8px 0" }}>Affectations et paiements</h1>
-      <p style={{ color: "var(--muted)" }}>Rattachez les dons validés aux comptes qui les détiennent et consignez les paiements réels des dépenses approuvées.</p>
+      <h1 style={{ fontSize: 32, margin: "8px 0" }}>{t(t("Affectations et paiements"))}</h1>
+      <p style={{ color: "var(--muted)" }}>{t(t("Rattachez les dons validés aux comptes qui les détiennent et consignez les paiements réels des dépenses approuvées."))}</p>
     </header>
     {message && <p role="status" style={{ padding: 12, background: "#edf7ef", borderRadius: 8 }}>{message}</p>}
     {error && <p role="alert" style={{ padding: 12, background: "#fff0ef", color: "#9f251d", borderRadius: 8 }}>{error}</p>}
     <section style={{ marginTop: 20, padding: 22, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-      <h2 style={{ marginTop: 0 }}>Affecter un don confirmé</h2>
-      <p style={{ color: "var(--muted)", fontSize: 13 }}>Seuls les dons VALIDATED sont acceptés. Une affectation peut être répartie entre plusieurs comptes, sans dépasser le montant du don.</p>
+      <h2 style={{ marginTop: 0 }}>{t(t("Affecter un don confirmé"))}</h2>
+      <p style={{ color: "var(--muted)", fontSize: 13 }}>{t(t("Seuls les dons VALIDATED sont acceptés. Une affectation peut être répartie entre plusieurs comptes, sans dépasser le montant du don."))}</p>
       <form onSubmit={e => void submit(e, "donation")} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))", gap: 12 }}>
-        <label style={{ display: "grid", gap: 6 }}>Don validé<select required value={donationId} onChange={e => setDonationId(e.target.value)} style={field}><option value="">Choisir un don…</option>{donations.map(d => <option key={d.id} value={d.id}>{d.finalReceiptNumber ?? d.receiptNumber} · {d.donor?.name ?? "Donateur"} · {money(d.amountMinor, d.currency)}</option>)}</select></label>
-        <label style={{ display: "grid", gap: 6 }}>Compte de destination<select required value={donationAccountId} onChange={e => setDonationAccountId(e.target.value)} style={field}><option value="">Choisir un compte…</option>{accounts.filter(a => a.active && (!donation || a.currency === donation.currency)).map(a => <option key={a.id} value={a.id}>{a.name} · {a.currency}</option>)}</select></label>
-        <label style={{ display: "grid", gap: 6 }}>Montant à affecter<input required type="number" min="0.01" step="0.01" value={donationAmount} onChange={e => setDonationAmount(e.target.value)} style={field} /></label>
-        <label style={{ display: "grid", gap: 6 }}>Date d’affectation<input required type="date" value={allocationDate} onChange={e => setAllocationDate(e.target.value)} style={field} /></label>
+        <label style={{ display: "grid", gap: 6 }}>{t(t("Don validé"))}<select required value={donationId} onChange={e => setDonationId(e.target.value)} style={field}><option value="">{t(t("Choisir un don…"))}</option>{donations.map(d => <option key={d.id} value={d.id}>{d.finalReceiptNumber ?? d.receiptNumber} · {d.donor?.name ?? "Donateur"} · {money(d.amountMinor, d.currency)}</option>)}</select></label>
+        <label style={{ display: "grid", gap: 6 }}>{t(t("Compte de destination"))}<select required value={donationAccountId} onChange={e => setDonationAccountId(e.target.value)} style={field}><option value="">{t(t("Choisir un compte…"))}</option>{accounts.filter(a => a.active && (!donation || a.currency === donation.currency)).map(a => <option key={a.id} value={a.id}>{a.name} · {a.currency}</option>)}</select></label>
+        <label style={{ display: "grid", gap: 6 }}>{t(t("Montant à affecter"))}<input required type="number" min="0.01" step="0.01" value={donationAmount} onChange={e => setDonationAmount(e.target.value)} style={field} /></label>
+        <label style={{ display: "grid", gap: 6 }}>{t(t("Date d’affectation"))}<input required type="date" value={allocationDate} onChange={e => setAllocationDate(e.target.value)} style={field} /></label>
         <label style={{ display: "grid", gap: 6, gridColumn: "1 / -1" }}>Motif<textarea required minLength={3} maxLength={500} value={allocationReason} onChange={e => setAllocationReason(e.target.value)} style={{ ...field, minHeight: 64 }} /></label>
         {donation && <p style={{ gridColumn: "1 / -1", margin: 0, color: "var(--muted)" }}>Montant du don : {money(donation.amountMinor, donation.currency)} · Déjà affecté (historique chargé) : {money(donationAllocated.toString(), donation.currency)} · Reste estimé : {money(donationRemaining.toString(), donation.currency)}</p>}
-        <div><button disabled={busy || !donation || !selectedDonationAccount || selectedDonationAccount.currency !== donation.currency || donationRemaining <= 0n} type="submit" style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "Enregistrement…" : "Enregistrer l’affectation"}</button></div>
+        <div><button disabled={busy || !donation || !selectedDonationAccount || selectedDonationAccount.currency !== donation.currency || donationRemaining <= 0n} type="submit" style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "Enregistrement…" : t("Enregistrer l’affectation")}</button></div>
       </form>
     </section>
     <section style={{ marginTop: 20, padding: 22, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-      <h2 style={{ marginTop: 0 }}>Enregistrer un paiement de dépense</h2>
-      <p style={{ color: "var(--muted)", fontSize: 13 }}>La dépense doit être approuvée et le compte doit disposer d’un solde suffisant. Les paiements partiels sont autorisés.</p>
+      <h2 style={{ marginTop: 0 }}>{t(t("Enregistrer un paiement de dépense"))}</h2>
+      <p style={{ color: "var(--muted)", fontSize: 13 }}>{t(t("La dépense doit être approuvée et le compte doit disposer d’un solde suffisant. Les paiements partiels sont autorisés."))}</p>
       <form onSubmit={e => void submit(e, "expense")} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))", gap: 12 }}>
-        <label style={{ display: "grid", gap: 6 }}>Dépense approuvée<select required value={expenseId} onChange={e => setExpenseId(e.target.value)} style={field}><option value="">Choisir une dépense…</option>{expenses.map(x => <option key={x.id} value={x.id}>{x.description} · {money(x.amountMinor, x.currency)}</option>)}</select></label>
-        <label style={{ display: "grid", gap: 6 }}>Compte de paiement<select required value={expenseAccountId} onChange={e => setExpenseAccountId(e.target.value)} style={field}><option value="">Choisir un compte…</option>{accounts.filter(a => a.active && (!expense || a.currency === expense.currency)).map(a => <option key={a.id} value={a.id}>{a.name} · {a.currency} ({money(a.balanceMinor, a.currency)})</option>)}</select></label>
-        <label style={{ display: "grid", gap: 6 }}>Montant payé<input required type="number" min="0.01" step="0.01" value={expenseAmount} onChange={e => setExpenseAmount(e.target.value)} style={field} /></label>
-        <label style={{ display: "grid", gap: 6 }}>Date du paiement<input required type="date" value={paymentDate} onChange={e => setPaymentDate(e.target.value)} style={field} /></label>
-        <label style={{ display: "grid", gap: 6 }}>Référence (facultative)<input maxLength={100} value={paymentReference} onChange={e => setPaymentReference(e.target.value)} style={field} /></label>
+        <label style={{ display: "grid", gap: 6 }}>{t(t("Dépense approuvée"))}<select required value={expenseId} onChange={e => setExpenseId(e.target.value)} style={field}><option value="">{t(t("Choisir une dépense…"))}</option>{expenses.map(x => <option key={x.id} value={x.id}>{x.description} · {money(x.amountMinor, x.currency)}</option>)}</select></label>
+        <label style={{ display: "grid", gap: 6 }}>{t(t("Compte de paiement"))}<select required value={expenseAccountId} onChange={e => setExpenseAccountId(e.target.value)} style={field}><option value="">{t(t("Choisir un compte…"))}</option>{accounts.filter(a => a.active && (!expense || a.currency === expense.currency)).map(a => <option key={a.id} value={a.id}>{a.name} · {a.currency} ({money(a.balanceMinor, a.currency)})</option>)}</select></label>
+        <label style={{ display: "grid", gap: 6 }}>{t(t("Montant payé"))}<input required type="number" min="0.01" step="0.01" value={expenseAmount} onChange={e => setExpenseAmount(e.target.value)} style={field} /></label>
+        <label style={{ display: "grid", gap: 6 }}>{t(t("Date du paiement"))}<input required type="date" value={paymentDate} onChange={e => setPaymentDate(e.target.value)} style={field} /></label>
+        <label style={{ display: "grid", gap: 6 }}>{t(t("Référence (facultative)"))}<input maxLength={100} value={paymentReference} onChange={e => setPaymentReference(e.target.value)} style={field} /></label>
         <label style={{ display: "grid", gap: 6, gridColumn: "1 / -1" }}>Motif<textarea required minLength={3} maxLength={500} value={paymentReason} onChange={e => setPaymentReason(e.target.value)} style={{ ...field, minHeight: 64 }} /></label>
         {expense && <p style={{ gridColumn: "1 / -1", margin: 0, color: "var(--muted)" }}>Montant approuvé : {money(expense.amountMinor, expense.currency)} · Déjà payé (historique chargé) : {money(expensePaid.toString(), expense.currency)} · Reste estimé : {money(expenseRemaining.toString(), expense.currency)}</p>}
-        <div><button disabled={busy || !expense || !selectedExpenseAccount || selectedExpenseAccount.currency !== expense.currency || expenseRemaining <= 0n} type="submit" style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "Enregistrement…" : "Enregistrer le paiement"}</button></div>
+        <div><button disabled={busy || !expense || !selectedExpenseAccount || selectedExpenseAccount.currency !== expense.currency || expenseRemaining <= 0n} type="submit" style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "Enregistrement…" : t("Enregistrer le paiement")}</button></div>
       </form>
     </section>
-    <p style={{ marginTop: 18, color: "var(--muted)", fontSize: 12 }}>Les affectations augmentent le solde de trésorerie, les paiements le diminuent. Ils ne créent ni ne modifient les dons, les approbations ou les dépenses comptables. Chaque mouvement est immuable et journalisé. Les montants déjà affectés ou payés sont estimés à partir des 100 derniers mouvements chargés ; le serveur recalcule toujours le cumul complet avant chaque écriture.</p>
+    <p style={{ marginTop: 18, color: "var(--muted)", fontSize: 12 }}>{t(t("Les affectations augmentent le solde de trésorerie, les paiements le diminuent. Ils ne créent ni ne modifient les dons, les approbations ou les dépenses comptables. Chaque mouvement est immuable et journalisé. Les montants déjà affectés ou payés sont estimés à partir des 100 derniers mouvements chargés ; le serveur recalcule toujours le cumul complet avant chaque écriture."))}</p>
   </main>;
 }

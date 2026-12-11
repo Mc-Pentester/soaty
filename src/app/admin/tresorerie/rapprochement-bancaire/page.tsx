@@ -1,5 +1,9 @@
 "use client";
 
+
+import { useSearchParams } from "next/navigation";
+import { resolveUiLanguage } from "@/lib/ui-language";
+import { adminFormText } from "@/lib/admin-form-language";
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { parseBankStatement, type ImportedBankLine } from "@/lib/bank-statement-import";
 
@@ -12,6 +16,10 @@ const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT"
 const dateValue = (v: string) => new Date(v).toISOString().slice(0, 10);
 
 export default function BankReconciliationPage() {
+  const searchParams = useSearchParams();
+  const lang = resolveUiLanguage(searchParams.get("lang"));
+  const t = (value: string) => adminFormText(lang, value);
+
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [statements, setStatements] = useState<Statement[]>([]);
   const [accountId, setAccountId] = useState("");
@@ -62,7 +70,7 @@ export default function BankReconciliationPage() {
     setError(""); setMessage("");
     try {
       const extension = file.name.toLowerCase().split(".").pop();
-      if (extension !== "csv" && extension !== "ofx") throw new Error("Format non pris en charge. Utilisez CSV ou OFX.");
+      if (extension !== "csv" && extension !== "ofx") throw new Error(t("Format non pris en charge. Utilisez CSV ou OFX."));
       const rows = parseBankStatement(await file.text(), extension.toUpperCase() as "CSV" | "OFX");
       setImportPreview(rows); setImportFileName(file.name);
       setMessage(`${rows.length} lignes détectées. Vérifiez l'aperçu avant de confirmer l'import.`);
@@ -116,29 +124,29 @@ export default function BankReconciliationPage() {
 
   return <main style={{ maxWidth: 1100, margin: "0 auto", padding: "32px 24px 72px" }}>
     <a href="/admin/tresorerie" style={{ color: "var(--muted)", textDecoration: "none" }}>← Retour à la trésorerie</a>
-    <header style={{ marginTop: 12 }}><h1 style={{ fontSize: 32, margin: "8px 0" }}>Rapprochement bancaire</h1><p style={{ color: "var(--muted)" }}>Comparez les lignes d'un relevé bancaire aux mouvements déjà inscrits dans SOATY. Ce processus ne crée ni ne modifie aucun mouvement comptable.</p></header>
+    <header style={{ marginTop: 12 }}><h1 style={{ fontSize: 32, margin: "8px 0" }}>{t(t("Rapprochement bancaire"))}</h1><p style={{ color: "var(--muted)" }}>{t(t("Comparez les lignes d'un relevé bancaire aux mouvements déjà inscrits dans SOATY. Ce processus ne crée ni ne modifie aucun mouvement comptable."))}</p></header>
     {message && <p role="status" style={{ padding: 12, background: "#edf7ef", borderRadius: 8 }}>{message}</p>}
     {error && <p role="alert" style={{ padding: 12, background: "#fff0ef", color: "#9f251d", borderRadius: 8 }}>{error}</p>}
     <section style={{ marginTop: 20, padding: 22, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-      <h2 style={{ marginTop: 0 }}>Nouveau relevé bancaire</h2>
+      <h2 style={{ marginTop: 0 }}>{t(t("Nouveau relevé bancaire"))}</h2>
       <form onSubmit={create} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
         <label style={{ display: "grid", gap: 6 }}>Compte bancaire<select required value={accountId} onChange={e=>setAccountId(e.target.value)} style={field}><option value="">Choisir…</option>{accounts.filter(a=>a.type==="BANK" && a.active).map(a=><option key={a.id} value={a.id}>{a.name} · {a.currency}</option>)}</select></label>
-        <label style={{ display: "grid", gap: 6 }}>Début de période<input required type="date" value={periodStart} onChange={e=>setPeriodStart(e.target.value)} style={field}/></label>
-        <label style={{ display: "grid", gap: 6 }}>Fin de période<input required type="date" value={periodEnd} onChange={e=>setPeriodEnd(e.target.value)} style={field}/></label>
-        <label style={{ display: "grid", gap: 6 }}>Solde initial<input required inputMode="decimal" value={openingBalance} onChange={e=>setOpeningBalance(e.target.value)} style={field}/></label>
-        <label style={{ display: "grid", gap: 6 }}>Solde final du relevé<input required inputMode="decimal" value={closingBalance} onChange={e=>setClosingBalance(e.target.value)} style={field}/></label>
-        <div style={{ alignSelf: "end" }}><button disabled={busy} style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>Créer le relevé</button></div>
+        <label style={{ display: "grid", gap: 6 }}>{t(t("Début de période"))}<input required type="date" value={periodStart} onChange={e=>setPeriodStart(e.target.value)} style={field}/></label>
+        <label style={{ display: "grid", gap: 6 }}>{t(t("Fin de période"))}<input required type="date" value={periodEnd} onChange={e=>setPeriodEnd(e.target.value)} style={field}/></label>
+        <label style={{ display: "grid", gap: 6 }}>{t(t("Solde initial"))}<input required inputMode="decimal" value={openingBalance} onChange={e=>setOpeningBalance(e.target.value)} style={field}/></label>
+        <label style={{ display: "grid", gap: 6 }}>{t(t("Solde final du relevé"))}<input required inputMode="decimal" value={closingBalance} onChange={e=>setClosingBalance(e.target.value)} style={field}/></label>
+        <div style={{ alignSelf: "end" }}><button disabled={busy} style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{t(t("Créer le relevé"))}</button></div>
       </form>
     </section>
     <section style={{ marginTop: 20, padding: 22, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-      <h2 style={{ marginTop: 0 }}>Relevés enregistrés</h2>
-      <select value={selectedId} onChange={e=>{setSelectedId(e.target.value);setImportPreview([]);setImportFileName("");}} style={{ ...field, width: "100%" }}><option value="">Sélectionner un relevé…</option>{statements.map(s=><option key={s.id} value={s.id}>{s.account.name} · {dateValue(s.periodStart)} → {dateValue(s.periodEnd)} · {s.status}</option>)}</select>
+      <h2 style={{ marginTop: 0 }}>{t(t("Relevés enregistrés"))}</h2>
+      <select value={selectedId} onChange={e=>{setSelectedId(e.target.value);setImportPreview([]);setImportFileName("");}} style={{ ...field, width: "100%" }}><option value="">{t(t("Sélectionner un relevé…"))}</option>{statements.map(s=><option key={s.id} value={s.id}>{s.account.name} · {dateValue(s.periodStart)} → {dateValue(s.periodEnd)} · {s.status}</option>)}</select>
       {selected && <>
         <p style={{ color: "var(--muted)" }}>Compte : {selected.account.name} · {selected.account.currency} · Solde initial : {money(selected.openingBalanceMinor,selected.account.currency)} · Solde final : {money(selected.closingBalanceMinor,selected.account.currency)} · {selected.lines.filter(l=>l.matchedEntryId).length}/{selected.lines.length} lignes rapprochées.</p>
         <section style={{ margin: "18px 0", padding: 16, background: "#f7faf8", border: "1px solid #dce8df", borderRadius: 10 }}>
-          <h3 style={{ marginTop: 0 }}>Importer un relevé CSV ou OFX</h3>
-          <p style={{ color: "var(--muted)", marginTop: 0 }}>Le fichier est analysé dans votre navigateur. Vérifiez les lignes détectées, puis confirmez leur ajout au relevé ouvert. Limite : 1 000 lignes et 2 Mo.</p>
-          <label style={{ display: "grid", gap: 6, maxWidth: 420 }}>Fichier bancaire (.csv ou .ofx)<input type="file" accept=".csv,.ofx,text/csv,application/x-ofx" disabled={busy || selected.status!=="OPEN"} onChange={prepareImport} style={field}/></label>
+          <h3 style={{ marginTop: 0 }}>{t(t("Importer un relevé CSV ou OFX"))}</h3>
+          <p style={{ color: "var(--muted)", marginTop: 0 }}>{t(t("Le fichier est analysé dans votre navigateur. Vérifiez les lignes détectées, puis confirmez leur ajout au relevé ouvert. Limite : 1 000 lignes et 2 Mo."))}</p>
+          <label style={{ display: "grid", gap: 6, maxWidth: 420 }}>{t(t("Fichier bancaire (.csv ou .ofx)"))}<input type="file" accept=".csv,.ofx,text/csv,application/x-ofx" disabled={busy || selected.status!=="OPEN"} onChange={prepareImport} style={field}/></label>
           {importPreview.length > 0 && <div style={{ marginTop: 12 }}>
             <p><strong>{importFileName}</strong> · {importPreview.length} lignes prêtes à importer</p>
             <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th align="left">Date</th><th align="left">Description</th><th align="right">Sens</th><th align="right">Montant</th><th align="left">Référence</th></tr></thead><tbody>{importPreview.slice(0,8).map((row,index)=><tr key={index}><td style={{ padding: 6 }}>{dateValue(row.occurredAt)}</td><td style={{ padding: 6 }}>{row.description}</td><td style={{ padding: 6, textAlign: "right" }}>{row.direction}</td><td style={{ padding: 6, textAlign: "right" }}>{row.amount}</td><td style={{ padding: 6 }}>{row.reference ?? "—"}</td></tr>)}</tbody></table></div>
@@ -147,9 +155,9 @@ export default function BankReconciliationPage() {
             <button type="button" disabled={busy} onClick={()=>{setImportPreview([]);setImportFileName("");}} style={{ ...field, marginLeft: 8 }}>Annuler</button>
           </div>}
         </section>
-        <h3>Ajouter une ligne du relevé</h3>
+        <h3>{t(t("Ajouter une ligne du relevé"))}</h3>
         <form onSubmit={addLine} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 10 }}>
-          <label style={{ display: "grid", gap: 5 }}>Sens<select value={direction} onChange={e=>setDirection(e.target.value as "CREDIT"|"DEBIT")} style={field}><option value="CREDIT">Crédit / entrée</option><option value="DEBIT">Débit / sortie</option></select></label>
+          <label style={{ display: "grid", gap: 5 }}>Sens<select value={direction} onChange={e=>setDirection(e.target.value as "CREDIT"|"DEBIT")} style={field}><option value="CREDIT">{t(t("Crédit / entrée"))}</option><option value="DEBIT">{t(t("Débit / sortie"))}</option></select></label>
           <label style={{ display: "grid", gap: 5 }}>Montant<input required inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value)} style={field}/></label>
           <label style={{ display: "grid", gap: 5 }}>Date<input required type="date" value={occurredAt} onChange={e=>setOccurredAt(e.target.value)} style={field}/></label>
           <label style={{ display: "grid", gap: 5 }}>Description<input required value={description} onChange={e=>setDescription(e.target.value)} style={field}/></label>
@@ -157,7 +165,7 @@ export default function BankReconciliationPage() {
           <div style={{ alignSelf: "end" }}><button disabled={busy || selected.status!=="OPEN"} style={{ ...field, background: "var(--brand)", color: "white", border: 0 }}>Ajouter la ligne</button></div>
         </form>
         <section style={{ margin: "18px 0", padding: 16, background: "#f7faf8", border: "1px solid #dce8df", borderRadius: 10 }}>
-          <h3 style={{ marginTop: 0 }}>Suggestions de rapprochement</h3>
+          <h3 style={{ marginTop: 0 }}>{t(t("Suggestions de rapprochement"))}</h3>
           <p style={{ color: "var(--muted)" }}>Suggestions indicatives selon le montant, le sens, la date et la référence. Elles ne rapprochent rien tant que vous ne confirmez pas manuellement.</p>
           {suggestions.filter(item=>item.candidates.length>0).map(item=><div key={item.lineId} style={{ padding: "10px 0", borderTop: "1px solid #e2eae4" }}>
             <strong>Ligne : {selected.lines.find(line=>line.id===item.lineId)?.description ?? item.lineId}</strong>
@@ -166,19 +174,19 @@ export default function BankReconciliationPage() {
               <button type="button" disabled={busy || selected.status!=="OPEN"} onClick={()=>selectSuggestion(candidate,item.lineId)} style={field}>Préparer ce rapprochement</button>
             </div>)}
           </div>)}
-          {suggestions.every(item=>item.candidates.length===0) && <p style={{ color: "var(--muted)" }}>Aucune correspondance probable trouvée pour les lignes non rapprochées.</p>}
+          {suggestions.every(item=>item.candidates.length===0) && <p style={{ color: "var(--muted)" }}>{t(t("Aucune correspondance probable trouvée pour les lignes non rapprochées."))}</p>}
         </section>
         <h3>Rapprocher une ligne</h3>
         <form onSubmit={match} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 10 }}>
-          <label style={{ display: "grid", gap: 5 }}>Ligne bancaire<select required value={lineId} onChange={e=>setLineId(e.target.value)} style={field}><option value="">Choisir une ligne non rapprochée…</option>{selected.lines.filter(l=>!l.matchedEntryId).map(l=><option key={l.id} value={l.id}>{l.direction} · {money(l.amountMinor,selected.account.currency)} · {l.description}</option>)}</select></label>
-          <label style={{ display: "grid", gap: 5 }}>Type de mouvement<select value={matchedType} onChange={e=>setMatchedType(e.target.value)} style={field}><option value="ADJUSTMENT">Ajustement</option><option value="TRANSFER_IN">Transfert entrant</option><option value="TRANSFER_OUT">Transfert sortant</option><option value="DONATION_ALLOCATION">Affectation de don</option><option value="EXPENSE_PAYMENT">Paiement de dépense</option></select></label>
+          <label style={{ display: "grid", gap: 5 }}>{t(t("Ligne bancaire"))}<select required value={lineId} onChange={e=>setLineId(e.target.value)} style={field}><option value="">Choisir une ligne non rapprochée…</option>{selected.lines.filter(l=>!l.matchedEntryId).map(l=><option key={l.id} value={l.id}>{l.direction} · {money(l.amountMinor,selected.account.currency)} · {l.description}</option>)}</select></label>
+          <label style={{ display: "grid", gap: 5 }}>{t(t("Type de mouvement"))}<select value={matchedType} onChange={e=>setMatchedType(e.target.value)} style={field}><option value="ADJUSTMENT">{t(t("Ajustement"))}</option><option value="TRANSFER_IN">{t(t("Transfert entrant"))}</option><option value="TRANSFER_OUT">{t(t("Transfert sortant"))}</option><option value="DONATION_ALLOCATION">{t(t("Affectation de don"))}</option><option value="EXPENSE_PAYMENT">{t(t("Paiement de dépense"))}</option></select></label>
           <label style={{ display: "grid", gap: 5 }}>ID du mouvement SOATY<input required value={matchedEntryId} onChange={e=>setMatchedEntryId(e.target.value)} style={field}/></label>
-          <div style={{ alignSelf: "end" }}><button disabled={busy || selected.status!=="OPEN"} style={{ ...field, background: "var(--brand)", color: "white", border: 0 }}>Rapprocher</button></div>
+          <div style={{ alignSelf: "end" }}><button disabled={busy || selected.status!=="OPEN"} style={{ ...field, background: "var(--brand)", color: "white", border: 0 }}>{t(t("Rapprocher"))}</button></div>
         </form>
-        <div style={{ overflowX: "auto", marginTop: 18 }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th align="left">Date</th><th align="left">Description</th><th align="right">Sens</th><th align="right">Montant</th><th align="left">État</th></tr></thead><tbody>{selected.lines.map(l=><tr key={l.id}><td style={{ padding: 8, borderTop: "1px solid #e5e7eb" }}>{dateValue(l.occurredAt)}</td><td style={{ padding: 8, borderTop: "1px solid #e5e7eb" }}>{l.description}</td><td style={{ padding: 8, borderTop: "1px solid #e5e7eb", textAlign: "right" }}>{l.direction}</td><td style={{ padding: 8, borderTop: "1px solid #e5e7eb", textAlign: "right" }}>{money(l.amountMinor,selected.account.currency)}</td><td style={{ padding: 8, borderTop: "1px solid #e5e7eb" }}>{l.matchedEntryId ? "Rapprochée" : "À vérifier"}</td></tr>)}</tbody></table></div>
-        <button onClick={()=>void finalize()} disabled={busy || selected.status!=="OPEN" || selected.lines.length===0 || selected.lines.some(l=>!l.matchedEntryId)} style={{ ...field, marginTop: 16, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>Clôturer le rapprochement</button>
+        <div style={{ overflowX: "auto", marginTop: 18 }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th align="left">Date</th><th align="left">Description</th><th align="right">Sens</th><th align="right">Montant</th><th align="left">{t(t("État"))}</th></tr></thead><tbody>{selected.lines.map(l=><tr key={l.id}><td style={{ padding: 8, borderTop: "1px solid #e5e7eb" }}>{dateValue(l.occurredAt)}</td><td style={{ padding: 8, borderTop: "1px solid #e5e7eb" }}>{l.description}</td><td style={{ padding: 8, borderTop: "1px solid #e5e7eb", textAlign: "right" }}>{l.direction}</td><td style={{ padding: 8, borderTop: "1px solid #e5e7eb", textAlign: "right" }}>{money(l.amountMinor,selected.account.currency)}</td><td style={{ padding: 8, borderTop: "1px solid #e5e7eb" }}>{l.matchedEntryId ? "Rapprochée" : "À vérifier"}</td></tr>)}</tbody></table></div>
+        <button onClick={()=>void finalize()} disabled={busy || selected.status!=="OPEN" || selected.lines.length===0 || selected.lines.some(l=>!l.matchedEntryId)} style={{ ...field, marginTop: 16, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{t(t("Clôturer le rapprochement"))}</button>
       </>}
     </section>
-    <p style={{ marginTop: 18, color: "var(--muted)", fontSize: 12 }}>Une ligne ne peut être rapprochée qu'une fois et avec un mouvement du même compte, du même montant, du bon sens et de la période. La clôture exige que toutes les lignes soient rapprochées et que le solde final soit arithmétiquement exact. Aucun ajustement automatique n'est créé.</p>
+    <p style={{ marginTop: 18, color: "var(--muted)", fontSize: 12 }}>{t(t("Une ligne ne peut être rapprochée qu'une fois et avec un mouvement du même compte, du même montant, du bon sens et de la période. La clôture exige que toutes les lignes soient rapprochées et que le solde final soit arithmétiquement exact. Aucun ajustement automatique n'est créé."))}</p>
   </main>;
 }

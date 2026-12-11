@@ -1,4 +1,8 @@
 "use client";
+
+import { useSearchParams } from "next/navigation";
+import { resolveUiLanguage } from "@/lib/ui-language";
+import { adminFormText } from "@/lib/admin-form-language";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { signOut } from "next-auth/react";
 
@@ -21,6 +25,10 @@ function responseError(status: number, code?: string) {
 }
 
 export default function UsersPage() {
+  const searchParams = useSearchParams();
+  const lang = resolveUiLanguage(searchParams.get("lang"));
+  const t = (value: string) => adminFormText(lang, value);
+
   const [users, setUsers] = useState<User[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -69,7 +77,7 @@ export default function UsersPage() {
       try { data = (await response.json()) as { error?: string }; } catch { /* handled by status below */ }
       if (!response.ok) throw new Error(responseError(response.status, data.error));
       setName(""); setEmail(""); setPassword(""); setRole("COLLECTOR");
-      setMessage("Compte créé. Transmettez les identifiants au membre par un canal sécurisé.");
+      setMessage(t("Compte créé. Transmettez les identifiants au membre par un canal sécurisé."));
       setPage(1);
       await loadUsers(1);
     } catch (cause) {
@@ -85,7 +93,7 @@ export default function UsersPage() {
       try { data = (await response.json()) as { error?: string }; } catch { /* handled by status below */ }
       if (!response.ok) throw new Error(responseError(response.status, data.error));
       await loadUsers(page);
-      setMessage("Modifications enregistrées.");
+      setMessage(t("Modifications enregistrées."));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Erreur réseau : impossible d’enregistrer la modification.");
     } finally { setUpdatingUserId(null); }
@@ -94,33 +102,33 @@ export default function UsersPage() {
   return <main style={{ maxWidth: 1080, margin: "0 auto", padding: "32px 24px 72px" }}>
     <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
       <div><a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>← Espace administration</a>
-        <h1 style={{ fontSize: 34, margin: "12px 0 4px" }}>Gestion des utilisateurs</h1>
-        <p style={{ color: "var(--muted)", marginTop: 0 }}>Créez les accès de l’équipe et gérez leurs rôles.</p></div>
+        <h1 style={{ fontSize: 34, margin: "12px 0 4px" }}>{t(t("Gestion des utilisateurs"))}</h1>
+        <p style={{ color: "var(--muted)", marginTop: 0 }}>{t(t("Créez les accès de l’équipe et gérez leurs rôles."))}</p></div>
       <button type="button" onClick={() => void signOut({ callbackUrl: "/connexion" })} style={{ padding: "8px 12px", border: "1px solid #cbd5ce", borderRadius: 7, background: "white", color: "var(--brand)", cursor: "pointer" }}>Déconnexion</button>
     </header>
     {message ? <p role="status" style={{ padding: 12, background: "#edf7ef", borderRadius: 8 }}>{message}</p> : null}
     {error ? <p role="alert" style={{ padding: 12, background: "#fff0ef", color: "#9f251d", borderRadius: 8 }}>{error}</p> : null}
     <section style={{ marginTop: 28, padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-      <h2 style={{ marginTop: 0 }}>Ajouter un membre</h2>
+      <h2 style={{ marginTop: 0 }}>{t(t("Ajouter un membre"))}</h2>
       <form onSubmit={createUser} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 14, alignItems: "end" }}>
-        <label style={{ display: "grid", gap: 6 }}>Nom complet<input required minLength={2} maxLength={120} value={name} onChange={(event) => setName(event.target.value)} style={fieldStyle} /></label>
-        <label style={{ display: "grid", gap: 6 }}>Courriel<input required type="email" maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} style={fieldStyle} /></label>
-        <label style={{ display: "grid", gap: 6 }}>Rôle<select value={role} onChange={(event) => setRole(event.target.value as Role)} style={fieldStyle}>{roles.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
-        <label style={{ display: "grid", gap: 6 }}>Mot de passe initial<input required type="password" minLength={14} maxLength={128} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} style={fieldStyle} /></label>
-        <button type="submit" disabled={busy} style={{ padding: 12, border: 0, borderRadius: 8, background: "var(--brand)", color: "white", fontWeight: 700, cursor: busy ? "wait" : "pointer" }}>{busy ? "Création…" : "Créer le compte"}</button>
+        <label style={{ display: "grid", gap: 6 }}>{t(t("Nom complet"))}<input required minLength={2} maxLength={120} value={name} onChange={(event) => setName(event.target.value)} style={fieldStyle} /></label>
+        <label style={{ display: "grid", gap: 6 }}>{t(t("Courriel"))}<input required type="email" maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} style={fieldStyle} /></label>
+        <label style={{ display: "grid", gap: 6 }}>{t(t("Rôle"))}<select value={role} onChange={(event) => setRole(event.target.value as Role)} style={fieldStyle}>{roles.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+        <label style={{ display: "grid", gap: 6 }}>{t(t("Mot de passe initial"))}<input required type="password" minLength={14} maxLength={128} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} style={fieldStyle} /></label>
+        <button type="submit" disabled={busy} style={{ padding: 12, border: 0, borderRadius: 8, background: "var(--brand)", color: "white", fontWeight: 700, cursor: busy ? "wait" : "pointer" }}>{busy ? "Création…" : t("Créer le compte")}</button>
       </form>
-      <p style={{ color: "var(--muted)", fontSize: 12, marginBottom: 0 }}>Le mot de passe doit contenir au moins 14 caractères. Ne le transmettez jamais dans un canal public.</p>
+      <p style={{ color: "var(--muted)", fontSize: 12, marginBottom: 0 }}>{t(t("Le mot de passe doit contenir au moins 14 caractères. Ne le transmettez jamais dans un canal public."))}</p>
     </section>
     <section style={{ marginTop: 30 }}><h2>Comptes de l’équipe ({total})</h2>
       <div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
         <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 700, textAlign: "left" }}>
-          <thead><tr>{["Membre", "Rôle", "État", "Action"].map((label) => <th key={label} style={{ padding: 14, borderBottom: "1px solid #e2eae4" }}>{label}</th>)}</tr></thead>
+          <thead><tr>{[t("Membre"), t("Rôle"), t("État"), "Action"].map((label) => <th key={label} style={{ padding: 14, borderBottom: "1px solid #e2eae4" }}>{label}</th>)}</tr></thead>
           <tbody>{users.map((user) => <tr key={user.id}>
             <td style={{ padding: 14, borderBottom: "1px solid #edf1ee" }}><strong>{user.name}</strong><br /><span style={{ color: "var(--muted)", fontSize: 13 }}>{user.email}</span></td>
             <td style={{ padding: 14, borderBottom: "1px solid #edf1ee" }}><select disabled={updatingUserId !== null} aria-label={"Rôle de " + user.name} value={user.role} onChange={(event) => void updateUser(user, { role: event.target.value as Role })} style={fieldStyle}>{roles.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></td>
-            <td style={{ padding: 14, borderBottom: "1px solid #edf1ee" }}>{user.active ? "Actif" : "Désactivé"}</td>
-            <td style={{ padding: 14, borderBottom: "1px solid #edf1ee" }}><button type="button" disabled={updatingUserId !== null} onClick={() => void updateUser(user, { active: !user.active })} style={{ padding: "8px 10px", border: "1px solid #cbd5ce", borderRadius: 7, background: "white", cursor: updatingUserId !== null ? "wait" : "pointer" }}>{updatingUserId === user.id ? "Enregistrement…" : user.active ? "Désactiver" : "Réactiver"}</button></td>
-          </tr>)}{loading ? <tr><td colSpan={4} style={{ padding: 18, color: "var(--muted)" }}>Chargement des membres…</td></tr> : null}{!loading && users.length === 0 ? <tr><td colSpan={4} style={{ padding: 18, color: "var(--muted)" }}>Aucun utilisateur à afficher.</td></tr> : null}</tbody>
+            <td style={{ padding: 14, borderBottom: "1px solid #edf1ee" }}>{user.active ? "Actif" : t("Désactivé")}</td>
+            <td style={{ padding: 14, borderBottom: "1px solid #edf1ee" }}><button type="button" disabled={updatingUserId !== null} onClick={() => void updateUser(user, { active: !user.active })} style={{ padding: "8px 10px", border: "1px solid #cbd5ce", borderRadius: 7, background: "white", cursor: updatingUserId !== null ? "wait" : "pointer" }}>{updatingUserId === user.id ? "Enregistrement…" : user.active ? t("Désactiver") : t("Réactiver")}</button></td>
+          </tr>)}{loading ? <tr><td colSpan={4} style={{ padding: 18, color: "var(--muted)" }}>{t(t("Chargement des membres…"))}</td></tr> : null}{!loading && users.length === 0 ? <tr><td colSpan={4} style={{ padding: 18, color: "var(--muted)" }}>{t(t("Aucun utilisateur à afficher."))}</td></tr> : null}</tbody>
         </table>
       </div>
       <nav aria-label="Pagination des utilisateurs" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: 14 }}>

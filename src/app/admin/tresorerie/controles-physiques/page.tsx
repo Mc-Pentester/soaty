@@ -1,5 +1,9 @@
 "use client";
 
+
+import { useSearchParams } from "next/navigation";
+import { resolveUiLanguage } from "@/lib/ui-language";
+import { adminFormText } from "@/lib/admin-form-language";
 import { Fragment, useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Account = { id: string; name: string; type: "CASH" | "BANK" | "MOBILE_MONEY"; currency: "HTG" | "USD"; active: boolean };
@@ -34,6 +38,10 @@ const errorText: Record<string, string> = {
 };
 
 export default function PhysicalTreasuryControlsPage() {
+  const searchParams = useSearchParams();
+  const lang = resolveUiLanguage(searchParams.get("lang"));
+  const t = (value: string) => adminFormText(lang, value);
+
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [counts, setCounts] = useState<CashCount[]>([]);
   const [accountId, setAccountId] = useState("");
@@ -70,18 +78,18 @@ export default function PhysicalTreasuryControlsPage() {
       const data = await response.json();
       if (!response.ok) {
         const messages: Record<string, string> = {
-          CASH_COUNT_ALREADY_RESOLVED: "Cet écart a déjà été traité.",
-          CASH_COUNT_ADJUSTMENT_NOT_FOUND: "Aucun ajustement ne correspond à cette référence pour ce compte.",
-          CASH_COUNT_ADJUSTMENT_REFERENCE_AMBIGUOUS: "Cette référence désigne plusieurs ajustements sur ce compte.",
+          CASH_COUNT_ALREADY_RESOLVED: t("Cet écart a déjà été traité."),
+          CASH_COUNT_ADJUSTMENT_NOT_FOUND: t("Aucun ajustement ne correspond à cette référence pour ce compte."),
+          CASH_COUNT_ADJUSTMENT_REFERENCE_AMBIGUOUS: t("Cette référence désigne plusieurs ajustements sur ce compte."),
           CASH_COUNT_ADJUSTMENT_MISMATCH: "L'ajustement doit correspondre exactement au sens et au montant de l'écart, et être daté après le comptage.",
-          CASH_COUNT_HAS_NO_VARIANCE: "Ce comptage ne présente aucun écart.",
+          CASH_COUNT_HAS_NO_VARIANCE: t("Ce comptage ne présente aucun écart."),
           FORBIDDEN: "Votre rôle ne permet pas cette opération.",
         };
         throw new Error(messages[data.error ?? ""] ?? data.error ?? "Traitement impossible.");
       }
       setMessage(data.resolution.status === "ADJUSTMENT_RECORDED"
-        ? "Écart traité et relié à l'ajustement explicite correspondant."
-        : "Écart justifié et clôturé sans mouvement comptable.");
+        ? t("Écart traité et relié à l'ajustement explicite correspondant.")
+        : t("Écart justifié et clôturé sans mouvement comptable."));
       await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Erreur réseau."); }
     finally { setBusy(false); }
@@ -107,7 +115,7 @@ export default function PhysicalTreasuryControlsPage() {
       if (!response.ok) throw new Error(errorText[data.error ?? ""] ?? data.error ?? "Enregistrement impossible.");
       const difference = BigInt(data.count.differenceMinor);
       setMessage(difference === 0n
-        ? "Comptage enregistré : le solde physique correspond au solde théorique."
+        ? t("Comptage enregistré : le solde physique correspond au solde théorique.")
         : "Comptage enregistré avec un écart de " + money(data.count.differenceMinor, data.count.account.currency) + ". Aucun ajustement automatique n'a été effectué.");
       setCountedBalance(""); setReason("");
       await load();
@@ -121,19 +129,19 @@ export default function PhysicalTreasuryControlsPage() {
   return <main style={{ maxWidth: 1120, margin: "0 auto", padding: "32px 24px 72px" }}>
     <a href="/admin/tresorerie" style={{ color: "var(--muted)", textDecoration: "none" }}>← Retour à la trésorerie</a>
     <header style={{ marginTop: 12 }}>
-      <h1 style={{ fontSize: 32, margin: "8px 0" }}>Contrôles physiques de trésorerie</h1>
-      <p style={{ color: "var(--muted)" }}>Comparez les espèces et soldes de portefeuilles mobiles réellement constatés aux soldes calculés à partir des mouvements enregistrés. Les comptes bancaires restent contrôlés par leurs relevés.</p>
+      <h1 style={{ fontSize: 32, margin: "8px 0" }}>{t(t("Contrôles physiques de trésorerie"))}</h1>
+      <p style={{ color: "var(--muted)" }}>{t(t("Comparez les espèces et soldes de portefeuilles mobiles réellement constatés aux soldes calculés à partir des mouvements enregistrés. Les comptes bancaires restent contrôlés par leurs relevés."))}</p>
     </header>
     {message && <p role="status" style={{ padding: 12, background: "#edf7ef", borderRadius: 8 }}>{message}</p>}
     {error && <p role="alert" style={{ padding: 12, background: "#fff0ef", color: "#9f251d", borderRadius: 8 }}>{error}</p>}
 
     <section style={{ marginTop: 20, padding: 22, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-      <h2 style={{ marginTop: 0 }}>Enregistrer un comptage</h2>
+      <h2 style={{ marginTop: 0 }}>{t(t("Enregistrer un comptage"))}</h2>
       <p style={{ color: "var(--muted)" }}>Le solde théorique est recalculé côté serveur à la date choisie, en tenant compte des ajustements, transferts, dons affectés et paiements effectués avant cette date.</p>
       <form onSubmit={submit} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
         <label style={{ display: "grid", gap: 6 }}>Compte à contrôler
           <select required value={accountId} onChange={e => setAccountId(e.target.value)} style={field}>
-            <option value="">Choisir un compte…</option>
+            <option value="">{t(t("Choisir un compte…"))}</option>
             {eligible.map(account => <option key={account.id} value={account.id}>{account.name} · {account.type === "CASH" ? "Caisse" : "Mobile money"} · {account.currency}</option>)}
           </select>
         </label>
@@ -152,10 +160,10 @@ export default function PhysicalTreasuryControlsPage() {
 
     <section style={{ marginTop: 22, padding: 22, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
       <h2 style={{ marginTop: 0 }}>Historique des contrôles ({counts.length})</h2>
-      {counts.length === 0 ? <p style={{ color: "var(--muted)" }}>Aucun comptage physique enregistré.</p> :
+      {counts.length === 0 ? <p style={{ color: "var(--muted)" }}>{t(t("Aucun comptage physique enregistré."))}</p> :
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-            <thead><tr>{["Date", "Compte", "Solde théorique", "Solde compté", "Écart", "Enregistré par", "Observations"].map(label => <th key={label} style={{ padding: 8, borderBottom: "1px solid #e2eae4", fontSize: 12, whiteSpace: "nowrap" }}>{label}</th>)}</tr></thead>
+            <thead><tr>{["Date", "Compte", t("Solde théorique"), t("Solde compté"), t("Écart"), t("Enregistré par"), "Observations"].map(label => <th key={label} style={{ padding: 8, borderBottom: "1px solid #e2eae4", fontSize: 12, whiteSpace: "nowrap" }}>{label}</th>)}</tr></thead>
             <tbody>{counts.map(count => {
               const variance = BigInt(count.differenceMinor);
               return <Fragment key={count.id}><tr>
@@ -170,7 +178,7 @@ export default function PhysicalTreasuryControlsPage() {
               {variance !== 0n && <tr key={count.id + "-resolution"}>
                 <td colSpan={7} style={{ padding: 12, background: "#f8faf8", borderBottom: "1px solid #e2eae4" }}>
                   {count.resolution ? <div>
-                    <strong>{count.resolution.status === "ADJUSTMENT_RECORDED" ? "Ajustement enregistré" : "Écart justifié sans ajustement"}</strong>
+                    <strong>{count.resolution.status === "ADJUSTMENT_RECORDED" ? t("Ajustement enregistré") : t("Écart justifié sans ajustement")}</strong>
                     <p style={{ margin: "6px 0" }}>{count.resolution.explanation}</p>
                     <small style={{ color: "var(--muted)" }}>Traité par {count.resolution.reviewedBy.name} · {date(count.resolution.reviewedAt)}
                       {count.resolution.adjustment ? ` · Référence ${count.resolution.adjustment.reference ?? "non renseignée"} · ${count.resolution.adjustment.direction === "INCREASE" ? "Augmentation" : "Diminution"} ${money(count.resolution.adjustment.amountMinor, count.account.currency)}` : ""}
@@ -182,7 +190,7 @@ export default function PhysicalTreasuryControlsPage() {
                     <label style={{ display: "grid", gap: 5 }}>Référence de l'ajustement existant (facultatif)
                       <input name="adjustmentReference" maxLength={100} style={field} placeholder="À renseigner après l'ajustement explicite"/>
                     </label>
-                    <button type="submit" disabled={busy} style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "Enregistrement…" : "Clôturer l'écart"}</button>
+                    <button type="submit" disabled={busy} style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "Enregistrement…" : t("Clôturer l'écart")}</button>
                     <small style={{ gridColumn: "1 / -1", color: "var(--muted)" }}>Sans référence, l'écart est clôturé comme justifié sans mouvement. Avec une référence, le système vérifie que l'ajustement du même compte correspond exactement au montant et au sens de l'écart. Aucun ajustement n'est créé ici.</small>
                   </form>}
                 </td>
