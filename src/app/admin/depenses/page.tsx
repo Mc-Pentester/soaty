@@ -71,39 +71,39 @@ export default function ExpensesPage() {
   }
 
   return <main style={{ maxWidth: 1120, margin: "0 auto", padding: "32px 24px 72px" }}>
-    <a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>← Espace administration</a>
+    <a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>{t(t("← Espace administration"))}</a>
     <header style={{ marginTop: 12 }}><h1 style={{ fontSize: 34, margin: "8px 0" }}>{t(t("Registre des dépenses"))}</h1><p style={{ color: "var(--muted)" }}>{t(t("Chaque dépense est conservée dans sa devise d’origine et accompagnée d’un motif. Les écritures ne peuvent pas être supprimées depuis ce registre."))}</p></header>
     {message && <p role="status" style={{ padding: 12, background: "#edf7ef", borderRadius: 8 }}>{message}</p>}
     {error && <p role="alert" style={{ padding: 12, background: "#fff0ef", color: "#9f251d", borderRadius: 8 }}>{error}</p>}
     <section style={{ marginTop: 22, padding: 22, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
       <h2 style={{ marginTop: 0 }}>{t(t("Enregistrer une dépense"))}</h2>
       <form onSubmit={create} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
-        <label style={{ display: "grid", gap: 6 }}>Description<input required minLength={3} maxLength={240} value={description} onChange={e => setDescription(e.target.value)} style={field} /></label>
-        <label style={{ display: "grid", gap: 6 }}>Montant<input required type="number" min="0.01" max="999999999999.99" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} style={field} /></label>
-        <label style={{ display: "grid", gap: 6 }}>Devise<select value={currency} onChange={e => setCurrency(e.target.value as "HTG" | "USD")} style={field}><option value="HTG">HTG — Gourde</option><option value="USD">USD — Dollar US</option></select></label>
-        <label style={{ display: "grid", gap: 6 }}>Catégorie<select value={category} onChange={e => setCategory(e.target.value)} style={field}>{categories.map(x => <option key={x}>{x}</option>)}</select></label>
+        <label style={{ display: "grid", gap: 6 }}>{t(t("Description"))}<input required minLength={3} maxLength={240} value={description} onChange={e => setDescription(e.target.value)} style={field} /></label>
+        <label style={{ display: "grid", gap: 6 }}>{t(t("Montant"))}<input required type="number" min="0.01" max="999999999999.99" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} style={field} /></label>
+        <label style={{ display: "grid", gap: 6 }}>{t(t("Devise"))}<select value={currency} onChange={e => setCurrency(e.target.value as "HTG" | "USD")} style={field}><option value="HTG">{t(t("HTG — Gourde"))}</option><option value="USD">{t(t("USD — Dollar US"))}</option></select></label>
+        <label style={{ display: "grid", gap: 6 }}>{t(t("Catégorie"))}<select value={category} onChange={e => setCategory(e.target.value)} style={field}>{categories.map(x => <option key={x}>{x}</option>)}</select></label>
         <label style={{ display: "grid", gap: 6 }}>{t(t("Date de la dépense"))}<input required type="date" value={incurredAt} onChange={e => setIncurredAt(e.target.value)} style={field} /></label>
         <label style={{ display: "grid", gap: 6 }}>{t(t("Budget à imputer (facultatif)"))}<select value={budgetId} onChange={e => setBudgetId(e.target.value)} style={field}><option value="">Aucun budget</option>{budgets.filter(item => item.currency === currency && incurredAt >= item.startsAt.slice(0, 10) && incurredAt <= item.endsAt.slice(0, 10)).map(item => <option key={item.id} value={item.id}>{item.scopeName} — {item.name}</option>)}</select></label>
         <label style={{ display: "grid", gap: 6, gridColumn: "1 / -1" }}>{t(t("Motif de la dépense"))}<textarea required minLength={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} style={{ ...field, minHeight: 76 }} /></label>
         <div><button disabled={busy} type="submit" style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "Enregistrement…" : "Enregistrer la dépense"}</button></div>
       </form>
-      <p style={{ color: "var(--muted)", fontSize: 12 }}>Les montants sont stockés en unités mineures. HTG et USD ne sont jamais additionnés entre eux. Les justificatifs sont téléversés séparément dans un espace privé (PDF, JPEG ou PNG, 10 Mo maximum).</p>
+      <p style={{ color: "var(--muted)", fontSize: 12 }}>{t(t("Les montants sont stockés en unités mineures. HTG et USD ne sont jamais additionnés entre eux. Les justificatifs sont téléversés séparément dans un espace privé (PDF, JPEG ou PNG, 10 Mo maximum)."))}</p>
     </section>
     <section style={{ marginTop: 28 }}>
       <h2>Historique ({total})</h2>
       <form onSubmit={e => { e.preventDefault(); setPage(1); setSearch(searchInput.trim()); }} style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
         <input aria-label="Rechercher une dépense" placeholder="Rechercher une description" value={searchInput} onChange={e => setSearchInput(e.target.value)} style={field} />
-        <select aria-label="Filtrer par devise" value={currencyFilter} onChange={e => { setCurrencyFilter(e.target.value); setPage(1); }} style={field}><option value="">Toutes les devises</option><option value="HTG">HTG</option><option value="USD">USD</option></select>
-        <button type="submit" style={field}>Rechercher</button>
+        <select aria-label="Filtrer par devise" value={currencyFilter} onChange={e => { setCurrencyFilter(e.target.value); setPage(1); }} style={field}><option value="">{t(t("Toutes les devises"))}</option><option value="HTG">HTG</option><option value="USD">USD</option></select>
+        <button type="submit" style={field}>{t(t("Rechercher"))}</button>
       </form>
       <div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{["Date", "Description", "Catégorie", "Montant", "Validation", t("Pièces justificatives")].map(x => <th key={x} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}</tr></thead><tbody>
+        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{[t("Date"), t("Description"), t("Catégorie"), t("Montant"), "Validation", t("Pièces justificatives")].map(x => <th key={x} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}</tr></thead><tbody>
           {rows.map(row => <tr key={row.id}>
             <td style={{ padding: 12 }}>{new Date(row.incurredAt).toLocaleDateString("fr-HT")}</td>
             <td style={{ padding: 12 }}>{row.description}</td>
             <td style={{ padding: 12 }}>{row.category}</td>
             <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(row.amountMinor, row.currency)}</td>
-            <td style={{ padding: 12, whiteSpace: "nowrap" }}>{row.approval?.status === "APPROVED" ? "Approuvée" : row.approval?.status === "REJECTED" ? "Rejetée" : "En attente"}</td>
+            <td style={{ padding: 12, whiteSpace: "nowrap" }}>{row.approval?.status === "APPROVED" ? t("Approuvée") : row.approval?.status === "REJECTED" ? t("Rejetée") : t("En attente")}</td>
             <td style={{ padding: 12, minWidth: 230 }}>
               <div style={{ display: "grid", gap: 6 }}>
                 {row.documents.map(document => <a key={document.id} href={"/api/internal/expense-documents/" + encodeURIComponent(document.id)} download style={{ overflowWrap: "anywhere" }}>{document.originalName}</a>)}
@@ -118,7 +118,7 @@ export default function ExpensesPage() {
           {rows.length === 0 && <tr><td colSpan={6} style={{ padding: 18 }}>{t(t("Aucune dépense enregistrée."))}</td></tr>}
         </tbody></table>
       </div>
-      <div style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "end", marginTop: 12 }}><button disabled={page <= 1} onClick={() => setPage(x => x - 1)} style={field}>Précédent</button><span>Page {page} / {totalPages}</span><button disabled={page >= totalPages} onClick={() => setPage(x => x + 1)} style={field}>Suivant</button></div>
+      <div style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "end", marginTop: 12 }}><button disabled={page <= 1} onClick={() => setPage(x => x - 1)} style={field}>{t(t("Précédent"))}</button><span>Page {page} / {totalPages}</span><button disabled={page >= totalPages} onClick={() => setPage(x => x + 1)} style={field}>{t(t("Suivant"))}</button></div>
     </section>
   </main>;
 }

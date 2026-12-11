@@ -51,8 +51,8 @@ export default function RecurringCommitmentsPage() {
 
   return <main style={{ maxWidth: 1120, margin: "0 auto", padding: "32px 24px 72px" }}>
     <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-      <div><a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>← Espace administration</a><h1 style={{ fontSize: 32, margin: "12px 0 4px" }}>{t(t("Engagements récurrents et parrainages"))}</h1><p style={{ color: "var(--muted)" }}>{t(t("Suivi des engagements déclarés. Une échéance n’est pas un paiement encaissé."))}</p></div>
-      <button onClick={() => void signOut({ callbackUrl: "/connexion" })} style={style}>Déconnexion</button>
+      <div><a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>{t(t("← Espace administration"))}</a><h1 style={{ fontSize: 32, margin: "12px 0 4px" }}>{t(t("Engagements récurrents et parrainages"))}</h1><p style={{ color: "var(--muted)" }}>{t(t("Suivi des engagements déclarés. Une échéance n’est pas un paiement encaissé."))}</p></div>
+      <button onClick={() => void signOut({ callbackUrl: "/connexion" })} style={style}>{t(t("Déconnexion"))}</button>
     </header>
     {message && <p role="status" style={{ padding: 12, background: "#edf7ef", borderRadius: 8 }}>{message}</p>}
     {error && <p role="alert" style={{ padding: 12, background: "#fff0ef", color: "#9f251d", borderRadius: 8 }}>{error}</p>}
@@ -67,10 +67,10 @@ export default function RecurringCommitmentsPage() {
         <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 130 }}>
           {row.status === "ACTIVE" && <button disabled={busy === row.id} onClick={() => void update(row.id, "PAUSED")} style={style}>{t(t("Mettre en pause"))}</button>}
           {row.status === "PAUSED" && <button disabled={busy === row.id} onClick={() => void update(row.id, "ACTIVE")} style={style}>{t(t("Réactiver"))}</button>}
-          {row.status !== "CANCELLED" && <button disabled={busy === row.id} onClick={() => void update(row.id, "CANCELLED")} style={{ ...style, color: "#9f251d" }}>Annuler</button>}
+          {row.status !== "CANCELLED" && <button disabled={busy === row.id} onClick={() => void update(row.id, "CANCELLED")} style={{ ...style, color: "#9f251d" }}>{t(t("Annuler"))}</button>}
         </div>
       </article>)}
-      {rows.length === 0 && <p style={{ padding: 28, background: "white", borderRadius: 8, color: "var(--muted)" }}>{t(t("Aucun engagement récurrent pour le moment."))}</p>}
+      {rows.length === 0 && <p style={{ padding: 28, background: "white", borderRadius: 8, color: "var(--muted)" }}>{t(t(t("Aucun engagement récurrent pour le moment.")))}</p>}
     </section>
   </main>;
 }

@@ -66,7 +66,7 @@ export default function ExpenseApprovalsPage() {
   }
 
   return <main style={{ maxWidth: 1120, margin: "0 auto", padding: "32px 24px 72px" }}>
-    <a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>← Espace administration</a>
+    <a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>{t(t("← Espace administration"))}</a>
     <header style={{ marginTop: 12 }}>
       <h1 style={{ fontSize: 34, margin: "8px 0" }}>{t(t("Approbation des dépenses"))}</h1>
       <p style={{ color: "var(--muted)" }}>{t(t("Chaque demande est vérifiée par un autre membre habilité. Une dépense n’entre dans les budgets et rapports qu’après approbation."))}</p>
@@ -87,7 +87,7 @@ export default function ExpenseApprovalsPage() {
         <label style={{ display: "grid", gap: 6, marginTop: 14 }}>{t(t("Motif de décision"))}<textarea value={reasons[row.expense.id] ?? ""} onChange={e => setReasons(current => ({ ...current, [row.expense.id]: e.target.value }))} required minLength={3} maxLength={500} placeholder="Vérification du justificatif et justification de la décision…" style={{ ...field, minHeight: 72 }} /></label>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
           <button type="button" disabled={busyId === row.expense.id || row.expense.documents.length === 0} onClick={() => void decide(row.expense.id, "APPROVE")} style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busyId === row.expense.id ? "Traitement…" : "Approuver"}</button>
-          <button type="button" disabled={busyId === row.expense.id} onClick={() => void decide(row.expense.id, "REJECT")} style={{ ...field, color: "#9f251d" }}>Rejeter</button>
+          <button type="button" disabled={busyId === row.expense.id} onClick={() => void decide(row.expense.id, "REJECT")} style={{ ...field, color: "#9f251d" }}>{t(t("Rejeter"))}</button>
         </div>
       </article>)}
       {rows.length === 0 && <p style={{ padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>{t(t("Aucune dépense en attente d’approbation."))}</p>}
