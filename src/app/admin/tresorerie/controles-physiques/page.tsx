@@ -186,7 +186,7 @@ export default function PhysicalTreasuryControlsPage() {
                     <small style={{ gridColumn: "1 / -1", color: "var(--muted)" }}>Sans référence, l'écart est clôturé comme justifié sans mouvement. Avec une référence, le système vérifie que l'ajustement du même compte correspond exactement au montant et au sens de l'écart. Aucun ajustement n'est créé ici.</small>
                   </form>}
                 </td>
-              </tr></Fragment>;
+              </tr>}</Fragment>;
             })}</tbody>
           </table>
         </div>}
