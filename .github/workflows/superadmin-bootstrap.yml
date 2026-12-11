@@ -1,0 +1,56 @@
+name: Provision initial SOATY superadmin (non-production)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type CREATE_INITIAL_SUPERADMIN to authorize the one-time bootstrap
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: soaty-initial-superadmin-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  provision:
+    if: ${{ inputs.confirmation == 'CREATE_INITIAL_SUPERADMIN' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: soaty-non-production
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SOATY_TARGET_ENVIRONMENT: ${{ vars.SOATY_TARGET_ENVIRONMENT }}
+      SUPERADMIN_EMAIL: ${{ secrets.SUPERADMIN_EMAIL }}
+      SUPERADMIN_NAME: ${{ secrets.SUPERADMIN_NAME }}
+      SUPERADMIN_PASSWORD: ${{ secrets.SUPERADMIN_PASSWORD }}
+      SUPERADMIN_BOOTSTRAP_CONFIRMATION: ${{ inputs.confirmation }}
+      GITHUB_ACTIONS: "true"
+    steps:
+      - name: Validate protected environment configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL" || { echo "::error::Missing soaty-non-production environment secret DATABASE_URL"; exit 1; }
+          test "$SOATY_TARGET_ENVIRONMENT" = "non-production" || { echo "::error::Set environment variable SOATY_TARGET_ENVIRONMENT=non-production"; exit 1; }
+          test -n "$SUPERADMIN_EMAIL" || { echo "::error::Missing environment secret SUPERADMIN_EMAIL"; exit 1; }
+          test -n "$SUPERADMIN_NAME" || { echo "::error::Missing environment secret SUPERADMIN_NAME"; exit 1; }
+          test -n "$SUPERADMIN_PASSWORD" || { echo "::error::Missing environment secret SUPERADMIN_PASSWORD"; exit 1; }
+          test "${#SUPERADMIN_PASSWORD}" -ge 14 || { echo "::error::SUPERADMIN_PASSWORD must contain at least 14 characters"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install --package-lock=false --no-audit --no-fund --legacy-peer-deps
+      - name: Generate Prisma client
+        run: npx prisma generate
+      - name: Apply pending migrations to the protected non-production database
+        run: npx prisma migrate deploy
+      - name: Create the initial SUPERADMIN
+        run: npm run superadmin:create
