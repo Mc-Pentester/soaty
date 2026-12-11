@@ -10,6 +10,12 @@ type CashCount = {
 };
 const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
 const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
+const localDateValue = (value: Date) => {
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, "0");
+  const day = String(value.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
 const date = (value: string) => new Date(value).toLocaleString("fr-HT", { dateStyle: "medium", timeStyle: "short" });
 const errorText: Record<string, string> = {
   VALIDATION_ERROR: "Vérifiez le montant, la date et le motif.",
@@ -26,7 +32,7 @@ export default function PhysicalTreasuryControlsPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [counts, setCounts] = useState<CashCount[]>([]);
   const [accountId, setAccountId] = useState("");
-  const [countDate, setCountDate] = useState(new Date().toISOString().slice(0, 10));
+  const [countDate, setCountDate] = useState(localDateValue(new Date()));
   const [countedBalance, setCountedBalance] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -93,7 +99,7 @@ export default function PhysicalTreasuryControlsPage() {
           </select>
         </label>
         <label style={{ display: "grid", gap: 6 }}>Date du comptage
-          <input required type="date" max={new Date().toISOString().slice(0, 10)} value={countDate} onChange={e => setCountDate(e.target.value)} style={field}/>
+          <input required type="date" max={localDateValue(new Date())} value={countDate} onChange={e => setCountDate(e.target.value)} style={field}/>
         </label>
         <label style={{ display: "grid", gap: 6 }}>Solde réellement compté ({selected?.currency ?? "devise du compte"})
           <input required type="number" min="0" max="999999999999.99" step="0.01" inputMode="decimal" value={countedBalance} onChange={e => setCountedBalance(e.target.value)} style={field}/>
