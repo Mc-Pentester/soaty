@@ -132,7 +132,7 @@ export default function BankReconciliationPage() {
     </section>
     <section style={{ marginTop: 20, padding: 22, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
       <h2 style={{ marginTop: 0 }}>Relevés enregistrés</h2>
-      <select value={selectedId} onChange={e=>setSelectedId(e.target.value)} style={{ ...field, width: "100%" }}><option value="">Sélectionner un relevé…</option>{statements.map(s=><option key={s.id} value={s.id}>{s.account.name} · {dateValue(s.periodStart)} → {dateValue(s.periodEnd)} · {s.status}</option>)}</select>
+      <select value={selectedId} onChange={e=>{setSelectedId(e.target.value);setImportPreview([]);setImportFileName("");}} style={{ ...field, width: "100%" }}><option value="">Sélectionner un relevé…</option>{statements.map(s=><option key={s.id} value={s.id}>{s.account.name} · {dateValue(s.periodStart)} → {dateValue(s.periodEnd)} · {s.status}</option>)}</select>
       {selected && <>
         <p style={{ color: "var(--muted)" }}>Compte : {selected.account.name} · {selected.account.currency} · Solde initial : {money(selected.openingBalanceMinor,selected.account.currency)} · Solde final : {money(selected.closingBalanceMinor,selected.account.currency)} · {selected.lines.filter(l=>l.matchedEntryId).length}/{selected.lines.length} lignes rapprochées.</p>
         <section style={{ margin: "18px 0", padding: 16, background: "#f7faf8", border: "1px solid #dce8df", borderRadius: 10 }}>
@@ -162,7 +162,7 @@ export default function BankReconciliationPage() {
           {suggestions.filter(item=>item.candidates.length>0).map(item=><div key={item.lineId} style={{ padding: "10px 0", borderTop: "1px solid #e2eae4" }}>
             <strong>Ligne : {selected.lines.find(line=>line.id===item.lineId)?.description ?? item.lineId}</strong>
             {item.candidates.map(candidate=><div key={candidate.type+candidate.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 8 }}>
-              <span>{candidate.type} · {money(candidate.amountMinor,selected.account.currency)} · {dateValue(candidate.occurredAt)} · {candidate.description} · {candidate.score}%</span>
+              <span>{candidate.type} · {money(candidate.amountMinor,selected.account.currency)} · {dateValue(candidate.occurredAt)} · {candidate.description} · Indice : {candidate.score}/100</span>
               <button type="button" disabled={busy || selected.status!=="OPEN"} onClick={()=>selectSuggestion(candidate,item.lineId)} style={field}>Préparer ce rapprochement</button>
             </div>)}
           </div>)}
