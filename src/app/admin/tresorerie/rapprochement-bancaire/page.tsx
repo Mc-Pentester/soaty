@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { parseBankStatement, type ImportedBankLine } from "@/lib/bank-statement-import";
 
 type Line = { id: string; direction: "CREDIT" | "DEBIT"; amountMinor: string; occurredAt: string; description: string; reference: string | null; matchedType: string | null; matchedEntryId: string | null };
 type Statement = { id: string; accountId: string; periodStart: string; periodEnd: string; openingBalanceMinor: string; closingBalanceMinor: string; status: "OPEN" | "RECONCILED"; reconciledAt: string | null; account: { id: string; name: string; currency: "HTG" | "USD" }; lines: Line[] };
 type Account = { id: string; name: string; currency: "HTG" | "USD"; type: "BANK" | "CASH" | "MOBILE_MONEY"; active: boolean };
+type Suggestion = { lineId: string; candidates: { id: string; type: string; amountMinor: string; occurredAt: string; description: string; reference: string | null; score: number }[] };
 const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
 const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
 const dateValue = (v: string) => new Date(v).toISOString().slice(0, 10);
@@ -26,6 +28,9 @@ export default function BankReconciliationPage() {
   const [lineId, setLineId] = useState("");
   const [matchedType, setMatchedType] = useState("ADJUSTMENT");
   const [matchedEntryId, setMatchedEntryId] = useState("");
+  const [importPreview, setImportPreview] = useState<ImportedBankLine[]>([]);
+  const [importFileName, setImportFileName] = useState("");
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -42,6 +47,44 @@ export default function BankReconciliationPage() {
   }, []);
   useEffect(() => { void load().catch(e => setError(e instanceof Error ? e.message : "Erreur réseau.")); }, [load]);
   const selected = statements.find(s => s.id === selectedId);
+  useEffect(() => {
+    if (!selectedId) { setSuggestions([]); return; }
+    let active = true;
+    void fetch(`/api/internal/treasury/bank-reconciliation/suggestions?statementId=${encodeURIComponent(selectedId)}`, { cache: "no-store" })
+      .then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error ?? "Suggestions indisponibles."); return data.suggestions as Suggestion[]; })
+      .then(data => { if (active) setSuggestions(data); })
+      .catch(() => { if (active) setSuggestions([]); });
+    return () => { active = false; };
+  }, [selectedId, statements]);
+
+  async function prepareImport(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]; if (!file) return;
+    setError(""); setMessage("");
+    try {
+      const extension = file.name.toLowerCase().split(".").pop();
+      if (extension !== "csv" && extension !== "ofx") throw new Error("Format non pris en charge. Utilisez CSV ou OFX.");
+      const rows = parseBankStatement(await file.text(), extension.toUpperCase() as "CSV" | "OFX");
+      setImportPreview(rows); setImportFileName(file.name);
+      setMessage(`${rows.length} lignes détectées. Vérifiez l'aperçu avant de confirmer l'import.`);
+    } catch (e) { setImportPreview([]); setImportFileName(""); setError(e instanceof Error ? e.message : "Fichier invalide."); }
+    event.target.value = "";
+  }
+
+  async function confirmImport() {
+    if (!selected || !importPreview.length) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const data = await send({ action: "import_lines", statementId: selected.id, rows: importPreview });
+      setImportPreview([]); setImportFileName("");
+      setMessage(`${data.importedCount} lignes importées et auditées. Aucun mouvement comptable n'a été créé.`);
+    } catch (e) { setError(e instanceof Error ? e.message : "Import impossible."); }
+    finally { setBusy(false); }
+  }
+
+  function selectSuggestion(line: Suggestion["candidates"][number], statementLineId: string) {
+    setLineId(statementLineId); setMatchedType(line.type); setMatchedEntryId(line.id);
+  }
+
 
   async function send(body: Record<string, unknown>, method: "POST" | "PATCH" = "PATCH") {
     const response = await fetch("/api/internal/treasury/bank-reconciliation", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -92,6 +135,18 @@ export default function BankReconciliationPage() {
       <select value={selectedId} onChange={e=>setSelectedId(e.target.value)} style={{ ...field, width: "100%" }}><option value="">Sélectionner un relevé…</option>{statements.map(s=><option key={s.id} value={s.id}>{s.account.name} · {dateValue(s.periodStart)} → {dateValue(s.periodEnd)} · {s.status}</option>)}</select>
       {selected && <>
         <p style={{ color: "var(--muted)" }}>Compte : {selected.account.name} · {selected.account.currency} · Solde initial : {money(selected.openingBalanceMinor,selected.account.currency)} · Solde final : {money(selected.closingBalanceMinor,selected.account.currency)} · {selected.lines.filter(l=>l.matchedEntryId).length}/{selected.lines.length} lignes rapprochées.</p>
+        <section style={{ margin: "18px 0", padding: 16, background: "#f7faf8", border: "1px solid #dce8df", borderRadius: 10 }}>
+          <h3 style={{ marginTop: 0 }}>Importer un relevé CSV ou OFX</h3>
+          <p style={{ color: "var(--muted)", marginTop: 0 }}>Le fichier est analysé dans votre navigateur. Vérifiez les lignes détectées, puis confirmez leur ajout au relevé ouvert. Limite : 1 000 lignes et 2 Mo.</p>
+          <label style={{ display: "grid", gap: 6, maxWidth: 420 }}>Fichier bancaire (.csv ou .ofx)<input type="file" accept=".csv,.ofx,text/csv,application/x-ofx" disabled={busy || selected.status!=="OPEN"} onChange={prepareImport} style={field}/></label>
+          {importPreview.length > 0 && <div style={{ marginTop: 12 }}>
+            <p><strong>{importFileName}</strong> · {importPreview.length} lignes prêtes à importer</p>
+            <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th align="left">Date</th><th align="left">Description</th><th align="right">Sens</th><th align="right">Montant</th><th align="left">Référence</th></tr></thead><tbody>{importPreview.slice(0,8).map((row,index)=><tr key={index}><td style={{ padding: 6 }}>{dateValue(row.occurredAt)}</td><td style={{ padding: 6 }}>{row.description}</td><td style={{ padding: 6, textAlign: "right" }}>{row.direction}</td><td style={{ padding: 6, textAlign: "right" }}>{row.amount}</td><td style={{ padding: 6 }}>{row.reference ?? "—"}</td></tr>)}</tbody></table></div>
+            {importPreview.length > 8 && <p style={{ color: "var(--muted)" }}>Aperçu des 8 premières lignes sur {importPreview.length}.</p>}
+            <button type="button" disabled={busy || selected.status!=="OPEN"} onClick={()=>void confirmImport()} style={{ ...field, marginTop: 8, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>Confirmer l'import de {importPreview.length} lignes</button>
+            <button type="button" disabled={busy} onClick={()=>{setImportPreview([]);setImportFileName("");}} style={{ ...field, marginLeft: 8 }}>Annuler</button>
+          </div>}
+        </section>
         <h3>Ajouter une ligne du relevé</h3>
         <form onSubmit={addLine} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 10 }}>
           <label style={{ display: "grid", gap: 5 }}>Sens<select value={direction} onChange={e=>setDirection(e.target.value as "CREDIT"|"DEBIT")} style={field}><option value="CREDIT">Crédit / entrée</option><option value="DEBIT">Débit / sortie</option></select></label>
@@ -101,6 +156,18 @@ export default function BankReconciliationPage() {
           <label style={{ display: "grid", gap: 5 }}>Référence<input value={reference} onChange={e=>setReference(e.target.value)} style={field}/></label>
           <div style={{ alignSelf: "end" }}><button disabled={busy || selected.status!=="OPEN"} style={{ ...field, background: "var(--brand)", color: "white", border: 0 }}>Ajouter la ligne</button></div>
         </form>
+        <section style={{ margin: "18px 0", padding: 16, background: "#f7faf8", border: "1px solid #dce8df", borderRadius: 10 }}>
+          <h3 style={{ marginTop: 0 }}>Suggestions de rapprochement</h3>
+          <p style={{ color: "var(--muted)" }}>Suggestions indicatives selon le montant, le sens, la date et la référence. Elles ne rapprochent rien tant que vous ne confirmez pas manuellement.</p>
+          {suggestions.filter(item=>item.candidates.length>0).map(item=><div key={item.lineId} style={{ padding: "10px 0", borderTop: "1px solid #e2eae4" }}>
+            <strong>Ligne : {selected.lines.find(line=>line.id===item.lineId)?.description ?? item.lineId}</strong>
+            {item.candidates.map(candidate=><div key={candidate.type+candidate.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 8 }}>
+              <span>{candidate.type} · {money(candidate.amountMinor,selected.account.currency)} · {dateValue(candidate.occurredAt)} · {candidate.description} · {candidate.score}%</span>
+              <button type="button" disabled={busy || selected.status!=="OPEN"} onClick={()=>selectSuggestion(candidate,item.lineId)} style={field}>Préparer ce rapprochement</button>
+            </div>)}
+          </div>)}
+          {suggestions.every(item=>item.candidates.length===0) && <p style={{ color: "var(--muted)" }}>Aucune correspondance probable trouvée pour les lignes non rapprochées.</p>}
+        </section>
         <h3>Rapprocher une ligne</h3>
         <form onSubmit={match} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 10 }}>
           <label style={{ display: "grid", gap: 5 }}>Ligne bancaire<select required value={lineId} onChange={e=>setLineId(e.target.value)} style={field}><option value="">Choisir une ligne non rapprochée…</option>{selected.lines.filter(l=>!l.matchedEntryId).map(l=><option key={l.id} value={l.id}>{l.direction} · {money(l.amountMinor,selected.account.currency)} · {l.description}</option>)}</select></label>
