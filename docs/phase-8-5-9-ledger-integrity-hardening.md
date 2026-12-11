@@ -17,6 +17,7 @@ Rendre le diagnostic de cohérence financière plus fiable sans écrire, corrige
 - Les métadonnées de rapprochement sont soit toutes absentes, soit toutes présentes ; un état partiel est signalé.
 - Les lignes bancaires doivent avoir un sens CREDIT/DEBIT et un montant strictement positif.
 - Les lignes invalides sont exclues du calcul du solde de clôture et signalées explicitement.
+- Chaque relevé est limité à 1 000 lignes bancaires ; une 1 001e ligne détectée rend le rapport incomplet, tronqué et non sain. Seules les 1 000 premières lignes sont auditées.
 
 ## API et sécurité
 L'endpoint reste `GET /api/internal/treasury/ledger-integrity`, protégé par `treasury:read`, privé, sans cache et en lecture seule. Les champs supplémentaires de rapprochement sont lus explicitement ; aucune mutation Prisma n'est introduite.
