@@ -74,6 +74,16 @@ describe("public donation intent route", () => {
     expect(mocks.intentCreate).not.toHaveBeenCalled();
   });
 
+  it("keeps future-start campaigns unavailable for donation intents", async () => {
+    const response = await POST(request({ campaignId: "campaign-1" }));
+    expect(response.status).toBe(201);
+    const query = mocks.campaignFindFirst.mock.calls[0][0] as {
+      where: { AND: Array<{ OR: Array<Record<string, unknown>> }> };
+    };
+    const startCondition = query.where.AND[0].OR.find(condition => "startsAt" in condition);
+    expect(startCondition).toEqual({ startsAt: { lte: expect.any(Date) } });
+  });
+
   it("rejects unavailable campaigns", async () => {
     mocks.campaignFindFirst.mockResolvedValue(null);
     const response = await POST(request({ campaignId: "campaign-1" }));
