@@ -28,7 +28,6 @@ function errorResponse(error: unknown) {
   if (error instanceof InvalidJsonBodyError) return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
   if (error instanceof z.ZodError) return NextResponse.json({ error: "VALIDATION_ERROR", details: error.flatten() }, { status: 400 });
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return NextResponse.json({ error: "EMAIL_ALREADY_EXISTS" }, { status: 409 });
-  if (error instanceof Error && error.message === "LAST_ACTIVE_ADMIN") return NextResponse.json({ error: "LAST_ACTIVE_ADMIN" }, { status: 409 });
   if (error instanceof Error && error.message === "PLATFORM_ADMIN_MANAGEMENT_REQUIRED") return NextResponse.json({ error: "PLATFORM_ADMIN_MANAGEMENT_REQUIRED" }, { status: 403 });
   if (error instanceof Error && error.message === "SELF_ROLE_CHANGE") return NextResponse.json({ error: "SELF_ROLE_CHANGE" }, { status: 409 });
   if (error instanceof Error && error.message === "PUBLIC_MEMBER_ACCOUNT") return NextResponse.json({ error: "PUBLIC_MEMBER_ACCOUNT" }, { status: 409 });
@@ -91,13 +90,6 @@ export async function PATCH(request: Request) {
       if (!existing) return null;
       if (existing.role === UserRole.MEMBER) throw new Error("PUBLIC_MEMBER_ACCOUNT");
       if (existing.role === UserRole.ADMIN || existing.role === UserRole.SUPERADMIN) throw new Error("PLATFORM_ADMIN_MANAGEMENT_REQUIRED");
-      const nextRole = input.role ?? existing.role;
-      const nextActive = input.active ?? existing.active;
-      const removesActiveAdmin = existing.role === UserRole.ADMIN && existing.active && (nextRole !== UserRole.ADMIN || !nextActive);
-      if (removesActiveAdmin) {
-        const otherActiveAdmins = await tx.user.count({ where: { role: UserRole.ADMIN, active: true, id: { not: existing.id } } });
-        if (otherActiveAdmins === 0) throw new Error("LAST_ACTIVE_ADMIN");
-      }
       const updated = await tx.user.update({
         where: { id: existing.id },
         data: {
