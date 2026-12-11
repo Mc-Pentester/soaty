@@ -20,6 +20,17 @@ describe("admin business form translations", () => {
     expect(adminFormText("ht", "Créer une enveloppe budgétaire")).toBe("Kreye yon anvlòp bidjè");
     expect(adminFormText("en", "Montant prévu")).toBe("Planned amount");
   });
+  it("translates all remaining operational module headings", () => {
+    expect(adminFormText("ht", "Gestion des dons")).toBe("Jesyon don yo");
+    expect(adminFormText("en", "Registre des dépenses")).toBe("Expense register");
+    expect(adminFormText("ht", "Approbation des dépenses")).toBe("Apwobasyon depans yo");
+    expect(adminFormText("en", "Rapports financiers et transparence")).toBe("Financial reports and transparency");
+    expect(adminFormText("ht", "Rapprochement Tranzak")).toBe("Rekonsilyasyon Tranzak");
+    expect(adminFormText("en", "Gestion des utilisateurs")).toBe("User management");
+    expect(adminFormText("ht", "Affectations et paiements")).toBe("Afektasyon ak peman");
+    expect(adminFormText("en", "Contrôles physiques de trésorerie")).toBe("Physical treasury checks");
+    expect(adminFormText("ht", "Rapprochement bancaire")).toBe("Rekonsilyasyon labank");
+  });
   it("falls back to French for untranslated copy", () => {
     expect(adminFormText("en", "Texte non catalogué")).toBe("Texte non catalogué");
   });
