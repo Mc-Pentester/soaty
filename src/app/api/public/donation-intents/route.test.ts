@@ -75,8 +75,9 @@ describe("public donation intent route", () => {
   });
 
   it("keeps future-start campaigns unavailable for donation intents", async () => {
+    mocks.campaignFindFirst.mockResolvedValue(null);
     const response = await POST(request({ campaignId: "campaign-1" }));
-    expect(response.status).toBe(201);
+    expect(response.status).toBe(409);
     const query = mocks.campaignFindFirst.mock.calls[0][0] as {
       where: { AND: Array<{ OR: Array<Record<string, unknown>> }> };
     };
