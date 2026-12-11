@@ -14,7 +14,7 @@ type Commitment = {
   nextDueAt: string; createdAt: string; campaign: { id: string; title: string } | null;
 };
 const style = { padding: "9px 11px", border: "1px solid #cbd5ce", borderRadius: 7, background: "white", font: "inherit" };
-const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
+const money = (minor: string, currency: string) => new Intl.NumberFormat(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
 const frequencyLabel = (frequency: Commitment["frequency"]) => frequency === "MONTHLY" ? "Mensuel" : frequency === "QUARTERLY" ? "Trimestriel" : "Annuel";
 
 export default function RecurringCommitmentsPage() {
@@ -51,8 +51,8 @@ export default function RecurringCommitmentsPage() {
 
   return <main style={{ maxWidth: 1120, margin: "0 auto", padding: "32px 24px 72px" }}>
     <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-      <div><a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>{t(t("← Espace administration"))}</a><h1 style={{ fontSize: 32, margin: "12px 0 4px" }}>{t(t("Engagements récurrents et parrainages"))}</h1><p style={{ color: "var(--muted)" }}>{t(t("Suivi des engagements déclarés. Une échéance n’est pas un paiement encaissé."))}</p></div>
-      <button onClick={() => void signOut({ callbackUrl: "/connexion" })} style={style}>{t(t("Déconnexion"))}</button>
+      <div><a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>{t("← Espace administration")}</a><h1 style={{ fontSize: 32, margin: "12px 0 4px" }}>{t("Engagements récurrents et parrainages")}</h1><p style={{ color: "var(--muted)" }}>{t("Suivi des engagements déclarés. Une échéance n’est pas un paiement encaissé.")}</p></div>
+      <button onClick={() => void signOut({ callbackUrl: "/connexion" })} style={style}>{t("Déconnexion")}</button>
     </header>
     {message && <p role="status" style={{ padding: 12, background: "#edf7ef", borderRadius: 8 }}>{message}</p>}
     {error && <p role="alert" style={{ padding: 12, background: "#fff0ef", color: "#9f251d", borderRadius: 8 }}>{error}</p>}
@@ -62,15 +62,15 @@ export default function RecurringCommitmentsPage() {
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "baseline" }}><strong>{row.name}</strong><strong>{money(row.amountMinor, row.currency)} / {frequencyLabel(row.frequency).toLowerCase()}</strong><span style={{ fontSize: 12, color: "var(--muted)" }}>{row.reference}</span></div>
           <p style={{ margin: "8px 0", fontSize: 13 }}>{row.email ?? "—"} · {row.phone ?? "—"}</p>
           <p style={{ margin: "4px 0", fontSize: 13 }}>Type : {row.purpose === "PROGRAM_SPONSORSHIP" ? "Parrainage de programme" : "Soutien général"} · {row.campaign?.title ?? "SOATY"}</p>
-          <p style={{ margin: "4px 0", fontSize: 12, color: "var(--muted)" }}>Première échéance à organiser : {new Date(row.nextDueAt).toLocaleDateString("fr-HT")} · Statut : {row.status === "ACTIVE" ? "Actif" : row.status === "PAUSED" ? "En pause" : "Annulé"}</p>
+          <p style={{ margin: "4px 0", fontSize: 12, color: "var(--muted)" }}>Première échéance à organiser : {new Date(row.nextDueAt).toLocaleDateString(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT")} · Statut : {row.status === "ACTIVE" ? "Actif" : row.status === "PAUSED" ? "En pause" : "Annulé"}</p>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 130 }}>
-          {row.status === "ACTIVE" && <button disabled={busy === row.id} onClick={() => void update(row.id, "PAUSED")} style={style}>{t(t("Mettre en pause"))}</button>}
-          {row.status === "PAUSED" && <button disabled={busy === row.id} onClick={() => void update(row.id, "ACTIVE")} style={style}>{t(t("Réactiver"))}</button>}
-          {row.status !== "CANCELLED" && <button disabled={busy === row.id} onClick={() => void update(row.id, "CANCELLED")} style={{ ...style, color: "#9f251d" }}>{t(t("Annuler"))}</button>}
+          {row.status === "ACTIVE" && <button disabled={busy === row.id} onClick={() => void update(row.id, "PAUSED")} style={style}>{t("Mettre en pause")}</button>}
+          {row.status === "PAUSED" && <button disabled={busy === row.id} onClick={() => void update(row.id, "ACTIVE")} style={style}>{t("Réactiver")}</button>}
+          {row.status !== "CANCELLED" && <button disabled={busy === row.id} onClick={() => void update(row.id, "CANCELLED")} style={{ ...style, color: "#9f251d" }}>{t("Annuler")}</button>}
         </div>
       </article>)}
-      {rows.length === 0 && <p style={{ padding: 28, background: "white", borderRadius: 8, color: "var(--muted)" }}>{t(t(t("Aucun engagement récurrent pour le moment.")))}</p>}
+      {rows.length === 0 && <p style={{ padding: 28, background: "white", borderRadius: 8, color: "var(--muted)" }}>{t("Aucun engagement récurrent pour le moment.")}</p>}
     </section>
   </main>;
 }

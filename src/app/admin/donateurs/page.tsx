@@ -13,7 +13,7 @@ type Donor = {
 type Result = { donors: Donor[]; page: number; total: number; totalPages: number; permissions: { canCreate: boolean; canManage: boolean } };
 const field = { width: "100%", padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", boxSizing: "border-box" as const };
 const money = (minor: string, currency: "HTG" | "USD") =>
-  new Intl.NumberFormat("fr-HT", { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(minor) / 100);
+  new Intl.NumberFormat(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(minor) / 100);
 
 function relationshipLabel(donor: Donor) {
   const summary = donor.givingSummary;
@@ -106,7 +106,7 @@ export default function DonorsPage() {
           <td style={{ padding: 14, borderBottom: "1px solid #edf1ee" }}>{d.givingSummary.validatedDonationCount}</td>
           <td style={{ padding: 14, borderBottom: "1px solid #edf1ee", whiteSpace: "nowrap" }}>{money(d.givingSummary.totalHTG, "HTG")}</td>
           <td style={{ padding: 14, borderBottom: "1px solid #edf1ee", whiteSpace: "nowrap" }}>{money(d.givingSummary.totalUSD, "USD")}</td>
-          <td style={{ padding: 14, borderBottom: "1px solid #edf1ee" }}><strong>{relationshipLabel(d)}</strong>{d.givingSummary.lastDonationAt && <><br /><span style={{ color: "var(--muted)", fontSize: 12 }}>Dernier don : {new Date(d.givingSummary.lastDonationAt).toLocaleDateString("fr-HT")}</span></>}</td>
+          <td style={{ padding: 14, borderBottom: "1px solid #edf1ee" }}><strong>{relationshipLabel(d)}</strong>{d.givingSummary.lastDonationAt && <><br /><span style={{ color: "var(--muted)", fontSize: 12 }}>Dernier don : {new Date(d.givingSummary.lastDonationAt).toLocaleDateString(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT")}</span></>}</td>
           <td style={{ padding: 14, borderBottom: "1px solid #edf1ee" }}><a href={"/admin/donateurs/" + encodeURIComponent(d.id)} style={{ color: "var(--brand)", fontWeight: 700 }}>Voir l’historique</a></td>
           {canManage && <td style={{ padding: 14, borderBottom: "1px solid #edf1ee" }}><button type="button" onClick={() => startEdit(d)} style={{ padding: "8px 10px", border: "1px solid #cbd5ce", borderRadius: 7, background: "white" }}>{t("Modifier")}</button></td>}
         </tr>)}

@@ -21,6 +21,6 @@ export default function AssistancePage(){
  <label>{t("Description")}<input required minLength={3} maxLength={500} value={description} onChange={e=>setDescription(e.target.value)} style={field}/></label>
  <label>{t("Quantité")}<input required inputMode="decimal" pattern="[0-9]+([.][0-9]{1,3})?" value={quantity} onChange={e=>setQuantity(e.target.value)} style={field}/></label>
  <label>{t("Unité")}<input required maxLength={40} value={unit} onChange={e=>setUnit(e.target.value)} style={field}/></label><button>{t("Enregistrer la distribution")}</button></form></section>
- <h2>{t("Historique")}</h2>{rows.map(r=><article key={r.id} style={{background:"white",padding:14,border:"1px solid #e2eae4",borderRadius:10,marginBottom:8}}><strong>{r.reference}</strong> · {r.program.title}<p>{r.enrollment.beneficiary.reference} · {r.enrollment.beneficiary.family.locality}</p><p>{r.type} — {r.description} — {r.quantity} {r.unit}</p><small>{new Date(r.distributedAt).toLocaleDateString("fr-HT")}</small></article>)}
+ <h2>{t("Historique")}</h2>{rows.map(r=><article key={r.id} style={{background:"white",padding:14,border:"1px solid #e2eae4",borderRadius:10,marginBottom:8}}><strong>{r.reference}</strong> · {r.program.title}<p>{r.enrollment.beneficiary.reference} · {r.enrollment.beneficiary.family.locality}</p><p>{r.type} — {r.description} — {r.quantity} {r.unit}</p><small>{new Date(r.distributedAt).toLocaleDateString(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT")}</small></article>)}
  </main>;
 }

@@ -18,7 +18,7 @@ type CashCount = {
   };
 };
 const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
-const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
+const money = (minor: string, currency: string) => new Intl.NumberFormat(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
 const localDateValue = (value: Date) => {
   const year = value.getFullYear();
   const month = String(value.getMonth() + 1).padStart(2, "0");
@@ -127,21 +127,21 @@ export default function PhysicalTreasuryControlsPage() {
   const eligible = accounts.filter(account => account.active && account.type !== "BANK");
 
   return <main style={{ maxWidth: 1120, margin: "0 auto", padding: "32px 24px 72px" }}>
-    <a href="/admin/tresorerie" style={{ color: "var(--muted)", textDecoration: "none" }}>{t(t("← Retour à la trésorerie"))}</a>
+    <a href="/admin/tresorerie" style={{ color: "var(--muted)", textDecoration: "none" }}>{t("← Retour à la trésorerie")}</a>
     <header style={{ marginTop: 12 }}>
-      <h1 style={{ fontSize: 32, margin: "8px 0" }}>{t(t("Contrôles physiques de trésorerie"))}</h1>
-      <p style={{ color: "var(--muted)" }}>{t(t("Comparez les espèces et soldes de portefeuilles mobiles réellement constatés aux soldes calculés à partir des mouvements enregistrés. Les comptes bancaires restent contrôlés par leurs relevés."))}</p>
+      <h1 style={{ fontSize: 32, margin: "8px 0" }}>{t("Contrôles physiques de trésorerie")}</h1>
+      <p style={{ color: "var(--muted)" }}>{t("Comparez les espèces et soldes de portefeuilles mobiles réellement constatés aux soldes calculés à partir des mouvements enregistrés. Les comptes bancaires restent contrôlés par leurs relevés.")}</p>
     </header>
     {message && <p role="status" style={{ padding: 12, background: "#edf7ef", borderRadius: 8 }}>{message}</p>}
     {error && <p role="alert" style={{ padding: 12, background: "#fff0ef", color: "#9f251d", borderRadius: 8 }}>{error}</p>}
 
     <section style={{ marginTop: 20, padding: 22, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-      <h2 style={{ marginTop: 0 }}>{t(t("Enregistrer un comptage"))}</h2>
-      <p style={{ color: "var(--muted)" }}>{t(t("Le solde théorique est recalculé côté serveur à la date choisie, en tenant compte des ajustements, transferts, dons affectés et paiements effectués avant cette date."))}</p>
+      <h2 style={{ marginTop: 0 }}>{t("Enregistrer un comptage")}</h2>
+      <p style={{ color: "var(--muted)" }}>{t("Le solde théorique est recalculé côté serveur à la date choisie, en tenant compte des ajustements, transferts, dons affectés et paiements effectués avant cette date.")}</p>
       <form onSubmit={submit} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
         <label style={{ display: "grid", gap: 6 }}>Compte à contrôler
           <select required value={accountId} onChange={e => setAccountId(e.target.value)} style={field}>
-            <option value="">{t(t(t("Choisir un compte…")))}</option>
+            <option value="">{t("Choisir un compte…")}</option>
             {eligible.map(account => <option key={account.id} value={account.id}>{account.name} · {account.type === "CASH" ? "Caisse" : "Mobile money"} · {account.currency}</option>)}
           </select>
         </label>
@@ -160,7 +160,7 @@ export default function PhysicalTreasuryControlsPage() {
 
     <section style={{ marginTop: 22, padding: 22, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
       <h2 style={{ marginTop: 0 }}>Historique des contrôles ({counts.length})</h2>
-      {counts.length === 0 ? <p style={{ color: "var(--muted)" }}>{t(t(t("Aucun comptage physique enregistré.")))}</p> :
+      {counts.length === 0 ? <p style={{ color: "var(--muted)" }}>{t("Aucun comptage physique enregistré.")}</p> :
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
             <thead><tr>{[t("Date"), "Compte", t("Solde théorique"), t("Solde compté"), t("Écart"), t("Enregistré par"), "Observations"].map(label => <th key={label} style={{ padding: 8, borderBottom: "1px solid #e2eae4", fontSize: 12, whiteSpace: "nowrap" }}>{label}</th>)}</tr></thead>
@@ -191,14 +191,14 @@ export default function PhysicalTreasuryControlsPage() {
                       <input name="adjustmentReference" maxLength={100} style={field} placeholder="À renseigner après l'ajustement explicite"/>
                     </label>
                     <button type="submit" disabled={busy} style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "Enregistrement…" : t("Clôturer l'écart")}</button>
-                    <small style={{ gridColumn: "1 / -1", color: "var(--muted)" }}>{t(t("Sans référence, l'écart est clôturé comme justifié sans mouvement. Avec une référence, le système vérifie que l'ajustement du même compte correspond exactement au montant et au sens de l'écart. Aucun ajustement n'est créé ici."))}</small>
+                    <small style={{ gridColumn: "1 / -1", color: "var(--muted)" }}>{t("Sans référence, l'écart est clôturé comme justifié sans mouvement. Avec une référence, le système vérifie que l'ajustement du même compte correspond exactement au montant et au sens de l'écart. Aucun ajustement n'est créé ici.")}</small>
                   </form>}
                 </td>
               </tr>}</Fragment>;
             })}</tbody>
           </table>
         </div>}
-      <p style={{ color: "var(--muted)", fontSize: 12 }}>{t(t("Les comptages sont conservés comme preuves de contrôle. Un écart doit être analysé et, si nécessaire, faire l'objet d'un ajustement explicite avec son propre motif et son audit. Aucun solde historique n'est modifié par un comptage."))}</p>
+      <p style={{ color: "var(--muted)", fontSize: 12 }}>{t("Les comptages sont conservés comme preuves de contrôle. Un écart doit être analysé et, si nécessaire, faire l'objet d'un ajustement explicite avec son propre motif et son audit. Aucun solde historique n'est modifié par un comptage.")}</p>
     </section>
   </main>;
 }

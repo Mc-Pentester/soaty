@@ -21,6 +21,6 @@ export default function ImpactPage(){
  <label>{t("Valeur actuelle")}<input required inputMode="decimal" value={currentValue} onChange={e=>setCurrentValue(e.target.value)} style={field}/></label>
  <label>{t("Unité")}<input required maxLength={40} value={unit} onChange={e=>setUnit(e.target.value)} style={field}/></label>
  <button>{t("Enregistrer l’évaluation")}</button></form></section>
- <h2>{t("Historique des évaluations")}</h2>{rows.map(r=><article key={r.id} style={{background:"white",padding:14,border:"1px solid #e2eae4",borderRadius:10,marginBottom:8}}><strong>{r.program.title}</strong> · {r.indicator}<p>Départ : {r.baselineValue??"—"} · Actuel : {r.currentValue} {r.unit}</p><small>{new Date(r.assessedAt).toLocaleDateString("fr-HT")}</small></article>)}
+ <h2>{t("Historique des évaluations")}</h2>{rows.map(r=><article key={r.id} style={{background:"white",padding:14,border:"1px solid #e2eae4",borderRadius:10,marginBottom:8}}><strong>{r.program.title}</strong> · {r.indicator}<p>Départ : {r.baselineValue??"—"} · Actuel : {r.currentValue} {r.unit}</p><small>{new Date(r.assessedAt).toLocaleDateString(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT")}</small></article>)}
  </main>;
 }

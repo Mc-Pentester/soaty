@@ -10,8 +10,8 @@ type Budget = {
   startsAt: string; endsAt: string; scopeName: string; scopeType: "CAMPAIGN" | "PROGRAM"; expenseCount: number;
 };
 const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
-const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
-const dateValue = (value: string) => new Date(value).toLocaleDateString("fr-HT");
+const money = (minor: string, currency: string) => new Intl.NumberFormat(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
+const dateValue = (value: string) => new Date(value).toLocaleDateString(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT");
 
 export default function BudgetsPage() {
   const searchParams = useSearchParams();

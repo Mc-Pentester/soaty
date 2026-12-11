@@ -48,7 +48,7 @@ const resultStyle: Record<ReconciliationRow["result"], { background: string; col
   UNAVAILABLE: { background: "#edf0f2", color: "#48545d" },
 };
 const money = (minor: string, currency: "HTG" | "USD") =>
-  new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
+  new Intl.NumberFormat(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
 
 export default function TranzakReconciliationPage() {
   const searchParams = useSearchParams();
@@ -85,11 +85,11 @@ export default function TranzakReconciliationPage() {
 
   return (
     <main style={{ maxWidth: 1240, margin: "0 auto", padding: "32px 24px 72px" }}>
-      <a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>{t(t("← Espace administration"))}</a>
+      <a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>{t("← Espace administration")}</a>
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 14, flexWrap: "wrap", marginTop: 12 }}>
         <div>
-          <h1 style={{ fontSize: 34, marginBottom: 8 }}>{t(t("Rapprochement Tranzak"))}</h1>
-          <p style={{ color: "var(--muted)", marginTop: 0 }}>{t(t("Comparaison des transactions du prestataire avec les paiements et dons SOATY."))}</p>
+          <h1 style={{ fontSize: 34, marginBottom: 8 }}>{t("Rapprochement Tranzak")}</h1>
+          <p style={{ color: "var(--muted)", marginTop: 0 }}>{t("Comparaison des transactions du prestataire avec les paiements et dons SOATY.")}</p>
         </div>
         <button type="button" onClick={() => void load()} disabled={loading} style={{ ...fieldStyle, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>
           {loading ? "Vérification…" : t("Actualiser les vérifications")}
@@ -97,7 +97,7 @@ export default function TranzakReconciliationPage() {
       </header>
 
       <section style={{ padding: 16, border: "1px solid #cbd5ce", borderRadius: 12, background: "#f7faf8", marginTop: 16 }}>
-        <strong>{t(t("Mode lecture seule"))}</strong>
+        <strong>{t("Mode lecture seule")}</strong>
         <p style={{ margin: "6px 0 0", color: "var(--muted)" }}>
           Cette page consulte Tranzak et compare les données. Elle ne modifie aucun paiement, ne valide aucun don, ne crée aucun reçu et ne déclenche aucun remboursement.
         </p>
@@ -106,16 +106,16 @@ export default function TranzakReconciliationPage() {
       <section style={{ display: "flex", alignItems: "end", gap: 12, flexWrap: "wrap", marginTop: 18 }}>
         <label style={{ display: "grid", gap: 5 }}>Période
           <select value={days} onChange={event => { setDays(event.target.value); setPage(1); }} style={fieldStyle}>
-            <option value="7">{t(t("7 derniers jours"))}</option>
-            <option value="30">{t(t("30 derniers jours"))}</option>
-            <option value="90">{t(t("90 derniers jours"))}</option>
+            <option value="7">{t("7 derniers jours")}</option>
+            <option value="30">{t("30 derniers jours")}</option>
+            <option value="90">{t("90 derniers jours")}</option>
           </select>
         </label>
         {data && <span style={{ color: "var(--muted)", fontSize: 13 }}>Vérifié le {new Date(data.checkedAt).toLocaleString("fr-HT")}</span>}
       </section>
 
       {error && <p role="alert" style={{ color: "#9f251d", marginTop: 18 }}>{error}</p>}
-      {loading && !data && <p style={{ color: "var(--muted)", marginTop: 18 }}>{t(t("Interrogation de Tranzak en cours…"))}</p>}
+      {loading && !data && <p style={{ color: "var(--muted)", marginTop: 18 }}>{t("Interrogation de Tranzak en cours…")}</p>}
 
       {data && <>
         <p style={{ color: "var(--muted)", fontSize: 13, marginTop: 18 }}>Les indicateurs ci-dessous concernent uniquement la page affichée. Le total de la période et la pagination couvrent toutes les transactions.</p>
@@ -144,7 +144,7 @@ export default function TranzakReconciliationPage() {
             <tbody>
               {data.rows.map(row => <tr key={row.attemptId}>
                 <td style={{ padding: 12, borderBottom: "1px solid #edf1ee", fontFamily: "monospace", fontSize: 12 }}>{row.reference}</td>
-                <td style={{ padding: 12, borderBottom: "1px solid #edf1ee", whiteSpace: "nowrap" }}>{new Date(row.createdAt).toLocaleDateString("fr-HT")}</td>
+                <td style={{ padding: 12, borderBottom: "1px solid #edf1ee", whiteSpace: "nowrap" }}>{new Date(row.createdAt).toLocaleDateString(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT")}</td>
                 <td style={{ padding: 12, borderBottom: "1px solid #edf1ee", whiteSpace: "nowrap" }}>{money(row.amountMinor, row.currency)}</td>
                 <td style={{ padding: 12, borderBottom: "1px solid #edf1ee" }}>{row.localStatus}{row.donationStatus ? " / don " + row.donationStatus : " / sans don"}</td>
                 <td style={{ padding: 12, borderBottom: "1px solid #edf1ee" }}>{row.providerStatus ?? "—"}</td>
@@ -153,7 +153,7 @@ export default function TranzakReconciliationPage() {
                 </td>
                 <td style={{ padding: 12, borderBottom: "1px solid #edf1ee", minWidth: 300 }}>{row.detail}</td>
               </tr>)}
-              {data.rows.length === 0 && <tr><td colSpan={7} style={{ padding: 20, color: "var(--muted)" }}>{t(t("Aucune transaction Tranzak sur cette période."))}</td></tr>}
+              {data.rows.length === 0 && <tr><td colSpan={7} style={{ padding: 20, color: "var(--muted)" }}>{t("Aucune transaction Tranzak sur cette période.")}</td></tr>}
             </tbody>
           </table>
         </section>
@@ -164,8 +164,8 @@ export default function TranzakReconciliationPage() {
             {" · Page " + data.page + " / " + Math.max(1, data.totalPages)}
           </span>
           <div style={{ display: "flex", gap: 8 }}>
-            <button type="button" onClick={() => setPage(current => Math.max(1, current - 1))} disabled={loading || !data.hasPreviousPage} style={fieldStyle}>{t(t("Précédent"))}</button>
-            <button type="button" onClick={() => setPage(current => current + 1)} disabled={loading || !data.hasNextPage} style={fieldStyle}>{t(t("Suivant"))}</button>
+            <button type="button" onClick={() => setPage(current => Math.max(1, current - 1))} disabled={loading || !data.hasPreviousPage} style={fieldStyle}>{t("Précédent")}</button>
+            <button type="button" onClick={() => setPage(current => current + 1)} disabled={loading || !data.hasNextPage} style={fieldStyle}>{t("Suivant")}</button>
           </div>
         </nav>
       </>}
