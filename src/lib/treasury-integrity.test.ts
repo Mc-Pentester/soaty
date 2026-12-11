@@ -62,13 +62,37 @@ describe("treasury integrity inspection", () => {
     expect(report.findings.map(row => row.code)).toContain("EXPENSE_OVERPAID");
   });
 
+  it("accepts a correctly linked adjustment recorded at or after the count", () => {
+    const report = inspectTreasuryIntegrity({
+      ...base,
+      cashCounts: [{
+        id: "count-valid", accountId: "cash", expectedBalanceMinor: 5_000n, countedBalanceMinor: 7_000n, differenceMinor: 2_000n,
+        countedAt: new Date("2026-12-10T10:00:00Z"),
+        resolution: { status: "ADJUSTMENT_RECORDED", adjustment: { accountId: "cash", direction: "INCREASE", amountMinor: 2_000n, occurredAt: new Date("2026-12-10T11:00:00Z") } },
+      }],
+    });
+    expect(report.findings.map(row => row.code)).not.toContain("CASH_COUNT_ADJUSTMENT_MISMATCH");
+  });
+
+  it("detects an adjustment dated before its cash count", () => {
+    const report = inspectTreasuryIntegrity({
+      ...base,
+      cashCounts: [{
+        id: "count-early", accountId: "cash", expectedBalanceMinor: 5_000n, countedBalanceMinor: 7_000n, differenceMinor: 2_000n,
+        countedAt: new Date("2026-12-10T11:00:00Z"),
+        resolution: { status: "ADJUSTMENT_RECORDED", adjustment: { accountId: "cash", direction: "INCREASE", amountMinor: 2_000n, occurredAt: new Date("2026-12-10T10:00:00Z") } },
+      }],
+    });
+    expect(report.findings.map(row => row.code)).toContain("CASH_COUNT_ADJUSTMENT_MISMATCH");
+  });
+
   it("detects cash count arithmetic and linked adjustment inconsistencies", () => {
     const report = inspectTreasuryIntegrity({
       ...base,
       cashCounts: [{
         id: "count-1", accountId: "cash", expectedBalanceMinor: 5_000n, countedBalanceMinor: 7_000n, differenceMinor: 1_000n,
         countedAt: new Date("2026-12-10T10:00:00Z"),
-        resolution: { status: "ADJUSTMENT_RECORDED", adjustment: { accountId: "cash", direction: "DECREASE", amountMinor: 2_000n, occurredAt: new Date("2026-12-10T11:00:00Z") } },
+        resolution: { status: "ADJUSTMENT_RECORDED", adjustment: { accountId: "cash", direction: "DECREASE", amountMinor: 2_000n, occurredAt: new Date("2026-12-10T09:00:00Z") } },
       }],
     });
     expect(report.findings.map(row => row.code)).toContain("CASH_COUNT_DIFFERENCE_MISMATCH");
