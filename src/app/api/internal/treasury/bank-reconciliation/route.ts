@@ -22,6 +22,7 @@ const createSchema = z.object({
 });
 const actionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("add_line"), statementId: z.string().min(1), direction: z.nativeEnum(TreasuryBankLineDirection), amount, occurredAt: z.string().datetime({ offset: true }), description: z.string().trim().min(2).max(250), reference: z.string().trim().max(100).optional() }),
+  z.object({ action: z.literal("import_lines"), statementId: z.string().min(1), rows: z.array(z.object({ direction: z.nativeEnum(TreasuryBankLineDirection), amount, occurredAt: z.string().datetime({ offset: true }), description: z.string().trim().min(2).max(250), reference: z.string().trim().max(100).optional() })).min(1).max(1000) }),
   z.object({ action: z.literal("match"), statementId: z.string().min(1), lineId: z.string().min(1), matchedType: z.nativeEnum(TreasuryBankMatchType), matchedEntryId: z.string().min(1) }),
   z.object({ action: z.literal("finalize"), statementId: z.string().min(1) }),
 ]);
@@ -86,6 +87,24 @@ export async function PATCH(request: Request) {
       const statement = await tx.treasuryBankStatement.findUnique({ where: { id: input.statementId }, include: { account: true } });
       if (!statement) throw new Error("STATEMENT_NOT_FOUND");
       if (statement.status !== TreasuryBankStatementStatus.OPEN) throw new Error("STATEMENT_ALREADY_RECONCILED");
+      if (input.action === "import_lines") {
+        const seen = new Set<string>();
+        const rows = input.rows.map(row => {
+          const occurredAt = new Date(row.occurredAt);
+          if (occurredAt < statement.periodStart || occurredAt > statement.periodEnd) throw new Error("LINE_OUTSIDE_STATEMENT_PERIOD");
+          const key = [row.reference?.toLowerCase() ?? "", occurredAt.toISOString(), row.direction, row.amount.toString()].join("|");
+          if (seen.has(key)) throw new Error("DUPLICATE_IMPORT_ROW");
+          seen.add(key);
+          return { statementId: statement.id, direction: row.direction, amountMinor: row.amount, occurredAt, description: row.description, reference: row.reference || null };
+        });
+        const existing = await tx.treasuryBankStatementLine.findMany({ where: { statementId: statement.id }, select: { direction: true, amountMinor: true, occurredAt: true, reference: true } });
+        const existingKeys = new Set(existing.map(row => [row.reference?.toLowerCase() ?? "", row.occurredAt.toISOString(), row.direction, row.amountMinor.toString()].join("|")));
+        if (rows.some(row => existingKeys.has([row.reference?.toLowerCase() ?? "", row.occurredAt.toISOString(), row.direction, row.amountMinor.toString()].join("|")))) throw new Error("DUPLICATE_IMPORT_ROW");
+        const created = [];
+        for (const row of rows) created.push(await tx.treasuryBankStatementLine.create({ data: row }));
+        await tx.auditLog.create({ data: { action: "CREATE", entityType: "TreasuryBankStatementImport", entityId: statement.id, actorId: actor.id, reason: "Import contrôlé d'un relevé bancaire", after: { statementId: statement.id, importedLineCount: created.length, references: created.filter(row => row.reference).length } } });
+        return { importedCount: created.length };
+      }
       if (input.action === "add_line") {
         const occurredAt = new Date(input.occurredAt);
         if (occurredAt < statement.periodStart || occurredAt > statement.periodEnd) throw new Error("LINE_OUTSIDE_STATEMENT_PERIOD");
@@ -135,7 +154,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error instanceof Error && error.message === "STATEMENT_NOT_FOUND") return NextResponse.json({ error: error.message }, { status: 404 });
-    if (error instanceof Error && ["STATEMENT_ALREADY_RECONCILED","LINE_OUTSIDE_STATEMENT_PERIOD","STATEMENT_LINE_ALREADY_MATCHED","LEDGER_ENTRY_NOT_FOUND_OR_DIRECTION_MISMATCH","LEDGER_ACCOUNT_MISMATCH","LEDGER_AMOUNT_MISMATCH","LEDGER_DATE_OUTSIDE_PERIOD","UNMATCHED_STATEMENT_LINES","STATEMENT_CLOSING_BALANCE_MISMATCH","LEDGER_ENTRY_ALREADY_RECONCILED"].includes(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });
+    if (error instanceof Error && ["STATEMENT_ALREADY_RECONCILED","LINE_OUTSIDE_STATEMENT_PERIOD","DUPLICATE_IMPORT_ROW","STATEMENT_LINE_ALREADY_MATCHED","LEDGER_ENTRY_NOT_FOUND_OR_DIRECTION_MISMATCH","LEDGER_ACCOUNT_MISMATCH","LEDGER_AMOUNT_MISMATCH","LEDGER_DATE_OUTSIDE_PERIOD","UNMATCHED_STATEMENT_LINES","STATEMENT_CLOSING_BALANCE_MISMATCH","LEDGER_ENTRY_ALREADY_RECONCILED"].includes(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });
     if (error instanceof Error && error.message === "STATEMENT_LINE_NOT_FOUND") return NextResponse.json({ error: error.message }, { status: 404 });
     return fail(error);
   }
