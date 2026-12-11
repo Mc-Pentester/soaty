@@ -16,7 +16,7 @@ export async function GET() {
       prisma.treasuryTransfer.findMany({ take: SCAN_LIMIT, orderBy: { id: "asc" }, select: { id: true, fromAccountId: true, toAccountId: true, amountMinor: true } }),
       prisma.treasuryDonationAllocation.findMany({ take: SCAN_LIMIT, orderBy: { id: "asc" }, include: { account: { select: { currency: true } }, donation: { select: { amountMinor: true, currency: true, status: true } } } }),
       prisma.treasuryExpensePayment.findMany({ take: SCAN_LIMIT, orderBy: { id: "asc" }, include: { account: { select: { currency: true } }, expense: { select: { amountMinor: true, currency: true, approval: { select: { status: true } } } } } }),
-      prisma.treasuryCashCount.findMany({ take: SCAN_LIMIT, orderBy: { id: "asc" }, include: { resolution: { include: { adjustment: { select: { accountId: true, direction: true, amountMinor: true, occurredAt: true } } } } }),
+      prisma.treasuryCashCount.findMany({ take: SCAN_LIMIT, orderBy: { id: "asc" }, include: { resolution: { include: { adjustment: { select: { accountId: true, direction: true, amountMinor: true, occurredAt: true } } } } } }),
       prisma.treasuryBankStatement.findMany({ take: SCAN_LIMIT, orderBy: { id: "asc" }, include: { lines: { select: { direction: true, amountMinor: true, matchedEntryId: true, matchedType: true, matchedAt: true, matchedById: true } } } }),
     ]);
 
