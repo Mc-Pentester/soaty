@@ -1,7 +1,10 @@
+import Link from "next/link";
 import { UserRole } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { AuthorizationError, requireRole } from "@/lib/authorization";
-import { hasPermission } from "@/lib/permissions";
+import { getAdminDashboardSections } from "@/lib/admin-workspace";
+import { resolveUiLanguage } from "@/lib/ui-language";
+import { getAdminModuleDescription, getAdminModuleLabel, getAdminWorkspaceCopy } from "@/lib/admin-workspace-language";
 
 const STAFF_ROLES = [
   UserRole.ADMIN,
@@ -10,61 +13,51 @@ const STAFF_ROLES = [
   UserRole.PROJECT_MANAGER,
 ] as const;
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
   try {
     const user = await requireRole(STAFF_ROLES);
-    const canManageUsers = hasPermission(user.role, "users:manage");
-    const canManageDonors = hasPermission(user.role, "donors:manage");
-    const canCreateDonors = hasPermission(user.role, "donors:create");
-    const canReadDonors = hasPermission(user.role, "donors:read");
-    const canManageCampaigns = hasPermission(user.role, "campaigns:manage");
-    const canReadDonations = hasPermission(user.role, "donations:read");
-    const canReadReports = hasPermission(user.role, "reports:read");
-    const canReadDonationIntents = hasPermission(user.role, "donation-intents:read");
-    const canReadRecurringDonations = hasPermission(user.role, "recurring-donations:read");
+    const params = await searchParams;
+    const lang = resolveUiLanguage(params.lang);
+    const copy = getAdminWorkspaceCopy(lang);
+    const sections = getAdminDashboardSections(user.role);
+    const localizedHref = (href: string) => lang === "fr" ? href : `${href}?lang=${lang}`;
+    const moduleCount = sections.reduce((count, section) => count + section.modules.length, 0);
 
     return (
-      <main style={{ maxWidth: 960, margin: "0 auto", padding: "48px 24px" }}>
-        <a href="/" style={{ fontWeight: 800, fontSize: 22, textDecoration: "none" }}>SOATY</a>
-        <h1 style={{ fontSize: 36, marginBottom: 8 }}>Espace administration</h1>
-        <p style={{ color: "var(--muted)" }}>Bienvenue, {user.name}. Accédez aux outils autorisés pour votre rôle.</p>
-        {canManageCampaigns && <section style={{ marginTop: 28, padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-          <h2 style={{ marginTop: 0 }}>Campagnes de collecte</h2>
-          <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Créez les campagnes, fixez les objectifs en HTG ou USD et gérez leur publication.</p>
-          <a href="/admin/campagnes" style={{ display: "inline-block", padding: "12px 18px", background: "var(--brand)", color: "white", borderRadius: 8, textDecoration: "none", fontWeight: 700 }}>Gérer les campagnes</a>
-        </section>}
-        {(canCreateDonors || canManageDonors || canReadDonors) && <section style={{ marginTop: 18, padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-          <h2 style={{ marginTop: 0 }}>Donateurs</h2>
-          <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>{canManageDonors ? "Consultez, recherchez et modifiez les fiches des donateurs. Chaque modification est auditée." : canCreateDonors ? "Consultez les fiches et ajoutez les donateurs rencontrés lors des collectes." : "Consultez et recherchez les fiches des donateurs."}</p>
-          <a href="/admin/donateurs" style={{ display: "inline-block", padding: "12px 18px", background: "var(--brand)", color: "white", borderRadius: 8, textDecoration: "none", fontWeight: 700 }}>{canManageDonors ? "Gérer les donateurs" : canCreateDonors ? "Consulter et ajouter des donateurs" : "Consulter les donateurs"}</a>
-        </section>}
-        {hasPermission(user.role, "beneficiaries:read") && <section style={{ marginTop: 18, padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}><h2 style={{ marginTop: 0 }}>Bénéficiaires et familles</h2><p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Dossiers pseudonymisés, consentement du responsable légal et suivi protégé des bénéficiaires.</p><a href="/admin/beneficiaires">Gérer les bénéficiaires</a></section>}
-        {hasPermission(user.role, "programs:read") && <section style={{ marginTop: 18, padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}><h2 style={{ marginTop: 0 }}>Programmes humanitaires</h2><p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Programmes scolaires, alimentaires et sanitaires, inscriptions, aides et résultats.</p><a href="/admin/programmes-humanitaires">Gérer les programmes</a></section>}
-        {canReadDonationIntents && <section style={{ marginTop: 18, padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-          <h2 style={{ marginTop: 0 }}>Demandes de contribution</h2>
-          <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Suivez les intentions envoyées depuis le portail public. Une demande n’est pas un paiement encaissé.</p>
-          <a href="/admin/intentions" style={{ display: "inline-block", padding: "12px 18px", background: "var(--brand)", color: "white", borderRadius: 8, textDecoration: "none", fontWeight: 700 }}>Suivre les demandes</a>
-        </section>}
-        {canReadRecurringDonations && <section style={{ marginTop: 18, padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-          <h2 style={{ marginTop: 0 }}>Engagements récurrents et parrainages</h2>
-          <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Suivez les engagements périodiques, les programmes parrainés et les demandes de pause ou d’annulation. Un engagement n’est pas un paiement encaissé.</p>
-          <a href="/admin/engagements-recurrents" style={{ display: "inline-block", padding: "12px 18px", background: "var(--brand)", color: "white", borderRadius: 8, textDecoration: "none", fontWeight: 700 }}>Gérer les engagements</a>
-        </section>}
-        {canReadDonations && <section style={{ marginTop: 18, padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-          <h2 style={{ marginTop: 0 }}>Registre des dons</h2>
-          <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Enregistrez les dons, consultez les reçus et suivez leur validation par la trésorerie.</p>
-          <a href="/admin/dons" style={{ display: "inline-block", padding: "12px 18px", background: "var(--brand)", color: "white", borderRadius: 8, textDecoration: "none", fontWeight: 700 }}>Gérer les dons</a>
-        </section>}
-        {canReadReports && <section style={{ marginTop: 18, padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-          <h2 style={{ marginTop: 0 }}>Rapports financiers</h2>
-          <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Consultez les dons validés, les dépenses enregistrées et les soldes séparés en HTG et USD. Les dons en attente sont exclus des recettes.</p>
-          <a href="/admin/rapports" style={{ display: "inline-block", padding: "12px 18px", background: "var(--brand)", color: "white", borderRadius: 8, textDecoration: "none", fontWeight: 700 }}>Consulter les rapports</a>
-        </section>}
-        {canManageUsers && <section style={{ marginTop: 18, padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-          <h2 style={{ marginTop: 0 }}>Équipe et autorisations</h2>
-          <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Créez les comptes des trésoriers, collecteurs et responsables de projet. Les changements sont enregistrés dans le journal d’audit.</p>
-          <a href="/admin/utilisateurs" style={{ display: "inline-block", padding: "12px 18px", background: "var(--brand)", color: "white", borderRadius: 8, textDecoration: "none", fontWeight: 700 }}>Gérer les utilisateurs</a>
-        </section>}
+      <main className="soaty-admin-dashboard">
+        <header className="soaty-admin-dashboard-heading">
+          <div>
+            <p className="soaty-admin-eyebrow">{copy.eyebrow}</p>
+            <h1>{copy.greeting}{user.name ? `, ${user.name}` : ""}</h1>
+            <p>{copy.dashboardIntro}</p>
+          </div>
+          <Link className="soaty-admin-dashboard-site-link" href={localizedHref("/")}>{copy.siteLink}</Link>
+        </header>
+
+        <section className="soaty-admin-dashboard-intro" aria-labelledby="workspace-title">
+          <div>
+            <h2 id="workspace-title">{copy.sectionsTitle}</h2>
+            <p>{copy.sectionsIntro}</p>
+          </div>
+          <span className="soaty-admin-module-count" aria-label={`${moduleCount} ${copy.accessibleSpaces}`}>
+            {moduleCount} {copy.accessibleSpaces}
+          </span>
+        </section>
+
+        {sections.map((section) => (
+          <section className="soaty-admin-module-section" key={section.group} aria-labelledby={`group-${section.group}`}>
+            <h2 id={`group-${section.group}`}>{copy.groups[section.group]}</h2>
+            <div className="soaty-admin-module-grid">
+              {section.modules.map((module) => (
+                <Link className="soaty-admin-module-card" href={localizedHref(module.href)} key={module.href}>
+                  <span className="soaty-admin-module-card-title">{getAdminModuleLabel(module.href, lang, module.label)}</span>
+                  <span className="soaty-admin-module-card-description">{getAdminModuleDescription(module.href, lang, module.description)}</span>
+                  <span className="soaty-admin-module-card-action">{copy.openSpace} <span aria-hidden="true">→</span></span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ))}
       </main>
     );
   } catch (error) {

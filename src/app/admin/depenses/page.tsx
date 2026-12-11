@@ -1,4 +1,8 @@
 "use client";
+
+import { useSearchParams } from "next/navigation";
+import { resolveUiLanguage } from "@/lib/ui-language";
+import { adminFormText } from "@/lib/admin-form-language";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type ExpenseDocument = { id: string; originalName: string; mimeType: string; sizeBytes: number; createdAt: string };
@@ -10,6 +14,10 @@ const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT"
 const categories = ["Transport", "Alimentation", "Éducation", "Santé", "Fournitures", "Logistique", "Communication", "Administration", "Autre"];
 
 export default function ExpensesPage() {
+  const searchParams = useSearchParams();
+  const lang = resolveUiLanguage(searchParams.get("lang"));
+  const t = (value: string) => adminFormText(lang, value);
+
   const [rows, setRows] = useState<Expense[]>([]);
   const [page, setPage] = useState(1); const [total, setTotal] = useState(0); const [totalPages, setTotalPages] = useState(1);
   const [description, setDescription] = useState(""); const [amount, setAmount] = useState(""); const [currency, setCurrency] = useState<"HTG" | "USD">("HTG");
@@ -37,13 +45,13 @@ export default function ExpensesPage() {
       const response = await fetch("/api/internal/expenses/" + encodeURIComponent(expenseId) + "/documents", { method: "POST", body: form });
       const data = await response.json() as { error?: string };
       if (!response.ok) {
-        const message = data.error === "DOCUMENT_STORAGE_NOT_CONFIGURED" ? "Le stockage privé des justificatifs n’est pas encore configuré." :
-          data.error === "UNSUPPORTED_OR_INVALID_FILE" ? "Format refusé : PDF, JPEG ou PNG valide uniquement." :
-          data.error === "FILE_SIZE_INVALID" || data.error === "UPLOAD_TOO_LARGE" ? "Le fichier dépasse la limite de 10 Mo." :
+        const message = data.error === "DOCUMENT_STORAGE_NOT_CONFIGURED" ? t("Le stockage privé des justificatifs n’est pas encore configuré.") :
+          data.error === "UNSUPPORTED_OR_INVALID_FILE" ? t("Format refusé : PDF, JPEG ou PNG valide uniquement.") :
+          data.error === "FILE_SIZE_INVALID" || data.error === "UPLOAD_TOO_LARGE" ? t("Le fichier dépasse la limite de 10 Mo.") :
           data.error ?? "Téléversement impossible.";
         throw new Error(message);
       }
-      setMessage("Justificatif ajouté au stockage privé.");
+      setMessage(t("Justificatif ajouté au stockage privé."));
       await load(page);
     } catch (e) { setError(e instanceof Error ? e.message : "Erreur réseau."); }
     finally { setUploadBusyId(null); }
@@ -58,59 +66,59 @@ export default function ExpensesPage() {
       }) });
       const data = await response.json() as { expense?: Expense; error?: string };
       if (!response.ok) throw new Error(data.error === "VALIDATION_ERROR" ? "Vérifiez les champs obligatoires et le montant." : data.error ?? "Enregistrement impossible.");
-      setMessage("Dépense soumise à approbation. Elle ne sera comptabilisée qu’après validation."); setDescription(""); setAmount(""); setReason(""); setBudgetId(""); setPage(1); await load(1);
+      setMessage(t("Dépense soumise à approbation. Elle ne sera comptabilisée qu’après validation.")); setDescription(""); setAmount(""); setReason(""); setBudgetId(""); setPage(1); await load(1);
     } catch (e) { setError(e instanceof Error ? e.message : "Erreur réseau."); } finally { setBusy(false); }
   }
 
   return <main style={{ maxWidth: 1120, margin: "0 auto", padding: "32px 24px 72px" }}>
-    <a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>← Espace administration</a>
-    <header style={{ marginTop: 12 }}><h1 style={{ fontSize: 34, margin: "8px 0" }}>Registre des dépenses</h1><p style={{ color: "var(--muted)" }}>Chaque dépense est conservée dans sa devise d’origine et accompagnée d’un motif. Les écritures ne peuvent pas être supprimées depuis ce registre.</p></header>
+    <a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>{t("← Espace administration")}</a>
+    <header style={{ marginTop: 12 }}><h1 style={{ fontSize: 34, margin: "8px 0" }}>{t("Registre des dépenses")}</h1><p style={{ color: "var(--muted)" }}>{t("Chaque dépense est conservée dans sa devise d’origine et accompagnée d’un motif. Les écritures ne peuvent pas être supprimées depuis ce registre.")}</p></header>
     {message && <p role="status" style={{ padding: 12, background: "#edf7ef", borderRadius: 8 }}>{message}</p>}
     {error && <p role="alert" style={{ padding: 12, background: "#fff0ef", color: "#9f251d", borderRadius: 8 }}>{error}</p>}
     <section style={{ marginTop: 22, padding: 22, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-      <h2 style={{ marginTop: 0 }}>Enregistrer une dépense</h2>
+      <h2 style={{ marginTop: 0 }}>{t("Enregistrer une dépense")}</h2>
       <form onSubmit={create} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
-        <label style={{ display: "grid", gap: 6 }}>Description<input required minLength={3} maxLength={240} value={description} onChange={e => setDescription(e.target.value)} style={field} /></label>
-        <label style={{ display: "grid", gap: 6 }}>Montant<input required type="number" min="0.01" max="999999999999.99" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} style={field} /></label>
-        <label style={{ display: "grid", gap: 6 }}>Devise<select value={currency} onChange={e => setCurrency(e.target.value as "HTG" | "USD")} style={field}><option value="HTG">HTG — Gourde</option><option value="USD">USD — Dollar US</option></select></label>
-        <label style={{ display: "grid", gap: 6 }}>Catégorie<select value={category} onChange={e => setCategory(e.target.value)} style={field}>{categories.map(x => <option key={x}>{x}</option>)}</select></label>
-        <label style={{ display: "grid", gap: 6 }}>Date de la dépense<input required type="date" value={incurredAt} onChange={e => setIncurredAt(e.target.value)} style={field} /></label>
-        <label style={{ display: "grid", gap: 6 }}>Budget à imputer (facultatif)<select value={budgetId} onChange={e => setBudgetId(e.target.value)} style={field}><option value="">Aucun budget</option>{budgets.filter(item => item.currency === currency && incurredAt >= item.startsAt.slice(0, 10) && incurredAt <= item.endsAt.slice(0, 10)).map(item => <option key={item.id} value={item.id}>{item.scopeName} — {item.name}</option>)}</select></label>
-        <label style={{ display: "grid", gap: 6, gridColumn: "1 / -1" }}>Motif de la dépense<textarea required minLength={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} style={{ ...field, minHeight: 76 }} /></label>
+        <label style={{ display: "grid", gap: 6 }}>{t("Description")}<input required minLength={3} maxLength={240} value={description} onChange={e => setDescription(e.target.value)} style={field} /></label>
+        <label style={{ display: "grid", gap: 6 }}>{t("Montant")}<input required type="number" min="0.01" max="999999999999.99" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} style={field} /></label>
+        <label style={{ display: "grid", gap: 6 }}>{t("Devise")}<select value={currency} onChange={e => setCurrency(e.target.value as "HTG" | "USD")} style={field}><option value="HTG">{t("HTG — Gourde")}</option><option value="USD">{t("USD — Dollar US")}</option></select></label>
+        <label style={{ display: "grid", gap: 6 }}>{t("Catégorie")}<select value={category} onChange={e => setCategory(e.target.value)} style={field}>{categories.map(x => <option key={x}>{x}</option>)}</select></label>
+        <label style={{ display: "grid", gap: 6 }}>{t("Date de la dépense")}<input required type="date" value={incurredAt} onChange={e => setIncurredAt(e.target.value)} style={field} /></label>
+        <label style={{ display: "grid", gap: 6 }}>{t("Budget à imputer (facultatif)")}<select value={budgetId} onChange={e => setBudgetId(e.target.value)} style={field}><option value="">Aucun budget</option>{budgets.filter(item => item.currency === currency && incurredAt >= item.startsAt.slice(0, 10) && incurredAt <= item.endsAt.slice(0, 10)).map(item => <option key={item.id} value={item.id}>{item.scopeName} — {item.name}</option>)}</select></label>
+        <label style={{ display: "grid", gap: 6, gridColumn: "1 / -1" }}>{t("Motif de la dépense")}<textarea required minLength={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} style={{ ...field, minHeight: 76 }} /></label>
         <div><button disabled={busy} type="submit" style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "Enregistrement…" : "Enregistrer la dépense"}</button></div>
       </form>
-      <p style={{ color: "var(--muted)", fontSize: 12 }}>Les montants sont stockés en unités mineures. HTG et USD ne sont jamais additionnés entre eux. Les justificatifs sont téléversés séparément dans un espace privé (PDF, JPEG ou PNG, 10 Mo maximum).</p>
+      <p style={{ color: "var(--muted)", fontSize: 12 }}>{t("Les montants sont stockés en unités mineures. HTG et USD ne sont jamais additionnés entre eux. Les justificatifs sont téléversés séparément dans un espace privé (PDF, JPEG ou PNG, 10 Mo maximum).")}</p>
     </section>
     <section style={{ marginTop: 28 }}>
       <h2>Historique ({total})</h2>
       <form onSubmit={e => { e.preventDefault(); setPage(1); setSearch(searchInput.trim()); }} style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
         <input aria-label="Rechercher une dépense" placeholder="Rechercher une description" value={searchInput} onChange={e => setSearchInput(e.target.value)} style={field} />
-        <select aria-label="Filtrer par devise" value={currencyFilter} onChange={e => { setCurrencyFilter(e.target.value); setPage(1); }} style={field}><option value="">Toutes les devises</option><option value="HTG">HTG</option><option value="USD">USD</option></select>
-        <button type="submit" style={field}>Rechercher</button>
+        <select aria-label="Filtrer par devise" value={currencyFilter} onChange={e => { setCurrencyFilter(e.target.value); setPage(1); }} style={field}><option value="">{t("Toutes les devises")}</option><option value="HTG">HTG</option><option value="USD">USD</option></select>
+        <button type="submit" style={field}>{t("Rechercher")}</button>
       </form>
       <div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{["Date", "Description", "Catégorie", "Montant", "Validation", "Pièces justificatives"].map(x => <th key={x} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}</tr></thead><tbody>
+        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{[t("Date"), t("Description"), t("Catégorie"), t("Montant"), "Validation", t("Pièces justificatives")].map(x => <th key={x} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}</tr></thead><tbody>
           {rows.map(row => <tr key={row.id}>
-            <td style={{ padding: 12 }}>{new Date(row.incurredAt).toLocaleDateString("fr-HT")}</td>
+            <td style={{ padding: 12 }}>{new Date(row.incurredAt).toLocaleDateString(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT")}</td>
             <td style={{ padding: 12 }}>{row.description}</td>
             <td style={{ padding: 12 }}>{row.category}</td>
             <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(row.amountMinor, row.currency)}</td>
-            <td style={{ padding: 12, whiteSpace: "nowrap" }}>{row.approval?.status === "APPROVED" ? "Approuvée" : row.approval?.status === "REJECTED" ? "Rejetée" : "En attente"}</td>
+            <td style={{ padding: 12, whiteSpace: "nowrap" }}>{row.approval?.status === "APPROVED" ? t("Approuvée") : row.approval?.status === "REJECTED" ? t("Rejetée") : t("En attente")}</td>
             <td style={{ padding: 12, minWidth: 230 }}>
               <div style={{ display: "grid", gap: 6 }}>
                 {row.documents.map(document => <a key={document.id} href={"/api/internal/expense-documents/" + encodeURIComponent(document.id)} download style={{ overflowWrap: "anywhere" }}>{document.originalName}</a>)}
                 {row.documents.length === 0 && <span>—</span>}
                 {row.approval?.status === "PENDING" && <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--brand)", cursor: uploadBusyId === row.id ? "wait" : "pointer" }}>
-                  {uploadBusyId === row.id ? "Téléversement…" : "Ajouter un justificatif"}
+                  {uploadBusyId === row.id ? t("Téléversement…") : t("Ajouter un justificatif")}
                   <input type="file" accept="application/pdf,image/jpeg,image/png" disabled={uploadBusyId !== null} onChange={async e => { const input = e.currentTarget; const file = input.files?.[0]; if (file) await uploadDocument(row.id, file); input.value = ""; }} style={{ maxWidth: 150, fontSize: 11 }} />
                 </label>}
               </div>
             </td>
           </tr>)}
-          {rows.length === 0 && <tr><td colSpan={6} style={{ padding: 18 }}>Aucune dépense enregistrée.</td></tr>}
+          {rows.length === 0 && <tr><td colSpan={6} style={{ padding: 18 }}>{t("Aucune dépense enregistrée.")}</td></tr>}
         </tbody></table>
       </div>
-      <div style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "end", marginTop: 12 }}><button disabled={page <= 1} onClick={() => setPage(x => x - 1)} style={field}>Précédent</button><span>Page {page} / {totalPages}</span><button disabled={page >= totalPages} onClick={() => setPage(x => x + 1)} style={field}>Suivant</button></div>
+      <div style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "end", marginTop: 12 }}><button disabled={page <= 1} onClick={() => setPage(x => x - 1)} style={field}>{t("Précédent")}</button><span>Page {page} / {totalPages}</span><button disabled={page >= totalPages} onClick={() => setPage(x => x + 1)} style={field}>{t("Suivant")}</button></div>
     </section>
   </main>;
 }

@@ -1,4 +1,7 @@
 "use client";
+import { useSearchParams } from "next/navigation";
+import { resolveUiLanguage } from "@/lib/ui-language";
+import { adminFormText } from "@/lib/admin-form-language";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Scope = { id: string; title: string };
@@ -7,10 +10,14 @@ type Budget = {
   startsAt: string; endsAt: string; scopeName: string; scopeType: "CAMPAIGN" | "PROGRAM"; expenseCount: number;
 };
 const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
-const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
-const dateValue = (value: string) => new Date(value).toLocaleDateString("fr-HT");
+const money = (minor: string, currency: string, lang: ReturnType<typeof resolveUiLanguage>) => new Intl.NumberFormat(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
+const dateValue = (value: string, lang: ReturnType<typeof resolveUiLanguage>) => new Date(value).toLocaleDateString(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT");
 
 export default function BudgetsPage() {
+  const searchParams = useSearchParams();
+  const lang = resolveUiLanguage(searchParams.get("lang"));
+  const t = (value: string) => adminFormText(lang, value);
+
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [campaigns, setCampaigns] = useState<Scope[]>([]);
   const [programs, setPrograms] = useState<Scope[]>([]);
@@ -81,25 +88,25 @@ export default function BudgetsPage() {
   return <main style={{ maxWidth: 1120, margin: "0 auto", padding: "32px 24px 72px" }}>
     <a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>← Espace administration</a>
     <header style={{ marginTop: 12 }}>
-      <h1 style={{ fontSize: 34, margin: "8px 0" }}>Budgets des campagnes et programmes</h1>
-      <p style={{ color: "var(--muted)" }}>Définissez une enveloppe par cible, devise et période. Le réalisé est calculé uniquement à partir des dépenses explicitement rattachées au budget.</p>
+      <h1 style={{ fontSize: 34, margin: "8px 0" }}>{t("Budgets des campagnes et programmes")}</h1>
+      <p style={{ color: "var(--muted)" }}>{t("Définissez une enveloppe par cible, devise et période. Le réalisé est calculé uniquement à partir des dépenses explicitement rattachées au budget.")}</p>
     </header>
     {message && <p role="status" style={{ padding: 12, background: "#edf7ef", borderRadius: 8 }}>{message}</p>}
     {error && <p role="alert" style={{ padding: 12, background: "#fff0ef", color: "#9f251d", borderRadius: 8 }}>{error}</p>}
     <section style={{ marginTop: 22, padding: 22, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-      <h2 style={{ marginTop: 0 }}>Créer une enveloppe budgétaire</h2>
+      <h2 style={{ marginTop: 0 }}>{t("Créer une enveloppe budgétaire")}</h2>
       <form onSubmit={create} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
-        <label style={{ display: "grid", gap: 6 }}>Type de cible<select value={scopeType} onChange={e => { setScopeType(e.target.value as "CAMPAIGN" | "PROGRAM"); setScopeId(""); }} style={field}><option value="CAMPAIGN">Campagne</option><option value="PROGRAM">Programme humanitaire</option></select></label>
-        <label style={{ display: "grid", gap: 6 }}>Campagne / programme<select required value={scopeId} onChange={e => setScopeId(e.target.value)} style={field}><option value="">Sélectionner…</option>{scopes.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
-        <label style={{ display: "grid", gap: 6 }}>Nom du budget<input required minLength={3} maxLength={160} value={name} onChange={e => setName(e.target.value)} style={field} placeholder="Ex. Fournitures scolaires" /></label>
-        <label style={{ display: "grid", gap: 6 }}>Montant prévu<input required type="number" min="0.01" max="999999999999.99" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} style={field} /></label>
-        <label style={{ display: "grid", gap: 6 }}>Devise<select value={currency} onChange={e => setCurrency(e.target.value as "HTG" | "USD")} style={field}><option value="HTG">HTG — Gourde</option><option value="USD">USD — Dollar US</option></select></label>
-        <label style={{ display: "grid", gap: 6 }}>Début<input required type="date" value={startsAt} onChange={e => setStartsAt(e.target.value)} style={field} /></label>
-        <label style={{ display: "grid", gap: 6 }}>Fin<input required type="date" min={startsAt} value={endsAt} onChange={e => setEndsAt(e.target.value)} style={field} /></label>
-        <label style={{ display: "grid", gap: 6, gridColumn: "1 / -1" }}>Motif / référence d’approbation<textarea required minLength={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} style={{ ...field, minHeight: 72 }} /></label>
+        <label style={{ display: "grid", gap: 6 }}>{t("Type de cible")}<select value={scopeType} onChange={e => { setScopeType(e.target.value as "CAMPAIGN" | "PROGRAM"); setScopeId(""); }} style={field}><option value="CAMPAIGN">{t("Campagne")}</option><option value="PROGRAM">{t("Programme humanitaire")}</option></select></label>
+        <label style={{ display: "grid", gap: 6 }}>{t("Campagne / programme")}<select required value={scopeId} onChange={e => setScopeId(e.target.value)} style={field}><option value="">{t("Sélectionner…")}</option>{scopes.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
+        <label style={{ display: "grid", gap: 6 }}>{t("Nom du budget")}<input required minLength={3} maxLength={160} value={name} onChange={e => setName(e.target.value)} style={field} placeholder="Ex. Fournitures scolaires" /></label>
+        <label style={{ display: "grid", gap: 6 }}>{t("Montant prévu")}<input required type="number" min="0.01" max="999999999999.99" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} style={field} /></label>
+        <label style={{ display: "grid", gap: 6 }}>{t("Devise")}<select value={currency} onChange={e => setCurrency(e.target.value as "HTG" | "USD")} style={field}><option value="HTG">HTG — Gourde</option><option value="USD">USD — Dollar US</option></select></label>
+        <label style={{ display: "grid", gap: 6 }}>{t("Début")}<input required type="date" value={startsAt} onChange={e => setStartsAt(e.target.value)} style={field} /></label>
+        <label style={{ display: "grid", gap: 6 }}>{t("Fin")}<input required type="date" min={startsAt} value={endsAt} onChange={e => setEndsAt(e.target.value)} style={field} /></label>
+        <label style={{ display: "grid", gap: 6, gridColumn: "1 / -1" }}>{t("Motif / référence d’approbation")}<textarea required minLength={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} style={{ ...field, minHeight: 72 }} /></label>
         <div><button disabled={busy || !scopeId} type="submit" style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "Enregistrement…" : "Créer le budget"}</button></div>
       </form>
-      <p style={{ color: "var(--muted)", fontSize: 12 }}>Les budgets ne sont jamais additionnés entre HTG et USD. Les périodes qui se chevauchent sont refusées pour une même cible et une même devise. Les budgets créés sont conservés dans l’audit.</p>
+      <p style={{ color: "var(--muted)", fontSize: 12 }}>{t("Les budgets ne sont jamais additionnés entre HTG et USD. Les périodes qui se chevauchent sont refusées pour une même cible et une même devise. Les budgets créés sont conservés dans l’audit.")}</p>
     </section>
     <section style={{ marginTop: 28 }}>
       <h2>Suivi des enveloppes ({budgets.length})</h2>
@@ -113,14 +120,14 @@ export default function BudgetsPage() {
               return <tr key={budget.id}>
                 <td style={{ padding: 12 }}><strong>{budget.scopeName}</strong><div style={{ color: "var(--muted)", fontSize: 12 }}>{budget.scopeType === "CAMPAIGN" ? "Campagne" : "Programme"} · {budget.name}</div></td>
                 <td style={{ padding: 12 }}>{budget.currency}</td>
-                <td style={{ padding: 12, whiteSpace: "nowrap" }}>{dateValue(budget.startsAt)} – {dateValue(budget.endsAt)}</td>
-                <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(budget.amountMinor, budget.currency)}</td>
-                <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(budget.actualMinor, budget.currency)}<div style={{ color: "var(--muted)", fontSize: 12 }}>{ratio}% utilisé</div></td>
-                <td style={{ padding: 12, whiteSpace: "nowrap", color: remaining < 0 ? "#9f251d" : "inherit" }}>{money(String(remaining), budget.currency)}</td>
+                <td style={{ padding: 12, whiteSpace: "nowrap" }}>{dateValue(budget.startsAt, lang)} – {dateValue(budget.endsAt, lang)}</td>
+                <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(budget.amountMinor, budget.currency, lang)}</td>
+                <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(budget.actualMinor, budget.currency, lang)}<div style={{ color: "var(--muted)", fontSize: 12 }}>{ratio}% utilisé</div></td>
+                <td style={{ padding: 12, whiteSpace: "nowrap", color: remaining < 0 ? "#9f251d" : "inherit" }}>{money(String(remaining), budget.currency, lang)}</td>
                 <td style={{ padding: 12 }}>{budget.expenseCount}</td>
               </tr>;
             })}
-            {budgets.length === 0 && <tr><td colSpan={7} style={{ padding: 18 }}>Aucun budget enregistré.</td></tr>}
+            {budgets.length === 0 && <tr><td colSpan={7} style={{ padding: 18 }}>{t("Aucun budget enregistré.")}</td></tr>}
           </tbody>
         </table>
       </div>

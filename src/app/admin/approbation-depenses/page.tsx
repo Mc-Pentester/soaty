@@ -1,5 +1,9 @@
 "use client";
 
+
+import { useSearchParams } from "next/navigation";
+import { resolveUiLanguage } from "@/lib/ui-language";
+import { adminFormText } from "@/lib/admin-form-language";
 import { useCallback, useEffect, useState } from "react";
 
 type Approval = {
@@ -17,6 +21,10 @@ const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius:
 const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
 
 export default function ExpenseApprovalsPage() {
+  const searchParams = useSearchParams();
+  const lang = resolveUiLanguage(searchParams.get("lang"));
+  const t = (value: string) => adminFormText(lang, value);
+
   const [rows, setRows] = useState<Approval[]>([]);
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState("");
@@ -34,7 +42,7 @@ export default function ExpenseApprovalsPage() {
 
   async function decide(expenseId: string, decision: "APPROVE" | "REJECT") {
     const reason = (reasons[expenseId] ?? "").trim();
-    if (reason.length < 3) { setError("Le motif de décision est obligatoire (3 caractères minimum)."); return; }
+    if (reason.length < 3) { setError(t("Le motif de décision est obligatoire (3 caractères minimum).")); return; }
     setBusyId(expenseId); setError(""); setMessage("");
     try {
       const response = await fetch("/api/internal/expense-approvals", {
@@ -44,13 +52,13 @@ export default function ExpenseApprovalsPage() {
       const data = await response.json() as { error?: string };
       if (!response.ok) {
         const messages: Record<string, string> = {
-          SELF_APPROVAL_FORBIDDEN: "Une personne ne peut pas approuver sa propre dépense.",
-          EXPENSE_DOCUMENT_REQUIRED: "Ajoutez d’abord un justificatif privé à cette dépense.",
-          APPROVAL_ALREADY_DECIDED: "Cette demande a déjà été traitée.",
+          SELF_APPROVAL_FORBIDDEN: t("Une personne ne peut pas approuver sa propre dépense."),
+          EXPENSE_DOCUMENT_REQUIRED: t("Ajoutez d’abord un justificatif privé à cette dépense."),
+          APPROVAL_ALREADY_DECIDED: t("Cette demande a déjà été traitée."),
         };
         throw new Error(messages[data.error ?? ""] ?? data.error ?? "Décision impossible.");
       }
-      setMessage(decision === "APPROVE" ? "Dépense approuvée et comptabilisée." : "Dépense rejetée; elle reste exclue des rapports financiers.");
+      setMessage(decision === "APPROVE" ? t("Dépense approuvée et comptabilisée.") : t("Dépense rejetée; elle reste exclue des rapports financiers."));
       setReasons(current => ({ ...current, [expenseId]: "" }));
       await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Erreur réseau."); }
@@ -58,31 +66,31 @@ export default function ExpenseApprovalsPage() {
   }
 
   return <main style={{ maxWidth: 1120, margin: "0 auto", padding: "32px 24px 72px" }}>
-    <a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>← Espace administration</a>
+    <a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>{t("← Espace administration")}</a>
     <header style={{ marginTop: 12 }}>
-      <h1 style={{ fontSize: 34, margin: "8px 0" }}>Approbation des dépenses</h1>
-      <p style={{ color: "var(--muted)" }}>Chaque demande est vérifiée par un autre membre habilité. Une dépense n’entre dans les budgets et rapports qu’après approbation.</p>
+      <h1 style={{ fontSize: 34, margin: "8px 0" }}>{t("Approbation des dépenses")}</h1>
+      <p style={{ color: "var(--muted)" }}>{t("Chaque demande est vérifiée par un autre membre habilité. Une dépense n’entre dans les budgets et rapports qu’après approbation.")}</p>
     </header>
     {message && <p role="status" style={{ padding: 12, background: "#edf7ef", borderRadius: 8 }}>{message}</p>}
     {error && <p role="alert" style={{ padding: 12, background: "#fff0ef", color: "#9f251d", borderRadius: 8 }}>{error}</p>}
     <section style={{ display: "grid", gap: 14, marginTop: 20 }}>
       {rows.map(row => <article key={row.id} style={{ padding: 20, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-          <div><h2 style={{ margin: "0 0 6px", fontSize: 20 }}>{row.expense.description}</h2><p style={{ margin: 0, color: "var(--muted)" }}>{row.expense.category} · {new Date(row.expense.incurredAt).toLocaleDateString("fr-HT")} · Demande du {new Date(row.createdAt).toLocaleDateString("fr-HT")}</p></div>
+          <div><h2 style={{ margin: "0 0 6px", fontSize: 20 }}>{row.expense.description}</h2><p style={{ margin: 0, color: "var(--muted)" }}>{row.expense.category} · {new Date(row.expense.incurredAt).toLocaleDateString(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT")} · Demande du {new Date(row.createdAt).toLocaleDateString(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT")}</p></div>
           <strong style={{ fontSize: 21, whiteSpace: "nowrap" }}>{money(row.expense.amountMinor, row.expense.currency)}</strong>
         </div>
         <p style={{ marginBottom: 8 }}>Soumise par : <strong>{row.submittedBy?.name ?? "Compte historique"}</strong>{row.expense.budget ? " · Budget : " + row.expense.budget.name : " · Sans imputation budgétaire"}</p>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", margin: "12px 0" }}>
           {row.expense.documents.map(doc => <a key={doc.id} href={"/api/internal/expense-documents/" + encodeURIComponent(doc.id)} style={{ color: "var(--brand)", overflowWrap: "anywhere" }}>{doc.originalName} ({Math.ceil(doc.sizeBytes / 1024)} Ko)</a>)}
-          {row.expense.documents.length === 0 && <span style={{ color: "#9f251d" }}>Justificatif manquant — approbation bloquée.</span>}
+          {row.expense.documents.length === 0 && <span style={{ color: "#9f251d" }}>{t("Justificatif manquant — approbation bloquée.")}</span>}
         </div>
-        <label style={{ display: "grid", gap: 6, marginTop: 14 }}>Motif de décision<textarea value={reasons[row.expense.id] ?? ""} onChange={e => setReasons(current => ({ ...current, [row.expense.id]: e.target.value }))} required minLength={3} maxLength={500} placeholder="Vérification du justificatif et justification de la décision…" style={{ ...field, minHeight: 72 }} /></label>
+        <label style={{ display: "grid", gap: 6, marginTop: 14 }}>{t("Motif de décision")}<textarea value={reasons[row.expense.id] ?? ""} onChange={e => setReasons(current => ({ ...current, [row.expense.id]: e.target.value }))} required minLength={3} maxLength={500} placeholder="Vérification du justificatif et justification de la décision…" style={{ ...field, minHeight: 72 }} /></label>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
           <button type="button" disabled={busyId === row.expense.id || row.expense.documents.length === 0} onClick={() => void decide(row.expense.id, "APPROVE")} style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busyId === row.expense.id ? "Traitement…" : "Approuver"}</button>
-          <button type="button" disabled={busyId === row.expense.id} onClick={() => void decide(row.expense.id, "REJECT")} style={{ ...field, color: "#9f251d" }}>Rejeter</button>
+          <button type="button" disabled={busyId === row.expense.id} onClick={() => void decide(row.expense.id, "REJECT")} style={{ ...field, color: "#9f251d" }}>{t("Rejeter")}</button>
         </div>
       </article>)}
-      {rows.length === 0 && <p style={{ padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>Aucune dépense en attente d’approbation.</p>}
+      {rows.length === 0 && <p style={{ padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>{t("Aucune dépense en attente d’approbation.")}</p>}
     </section>
   </main>;
 }
