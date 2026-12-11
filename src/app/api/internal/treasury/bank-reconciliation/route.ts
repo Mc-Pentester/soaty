@@ -92,13 +92,13 @@ export async function PATCH(request: Request) {
         const rows = input.rows.map(row => {
           const occurredAt = new Date(row.occurredAt);
           if (occurredAt < statement.periodStart || occurredAt > statement.periodEnd) throw new Error("LINE_OUTSIDE_STATEMENT_PERIOD");
-          const key = [row.reference?.toLowerCase() ?? "", occurredAt.toISOString(), row.direction, row.amount.toString()].join("|");
+          const key = [row.reference?.toLowerCase() || row.description.trim().toLowerCase(), occurredAt.toISOString(), row.direction, row.amount.toString()].join("|");
           if (seen.has(key)) throw new Error("DUPLICATE_IMPORT_ROW");
           seen.add(key);
           return { statementId: statement.id, direction: row.direction, amountMinor: row.amount, occurredAt, description: row.description, reference: row.reference || null };
         });
         const existing = await tx.treasuryBankStatementLine.findMany({ where: { statementId: statement.id }, select: { direction: true, amountMinor: true, occurredAt: true, reference: true } });
-        const existingKeys = new Set(existing.map(row => [row.reference?.toLowerCase() ?? "", row.occurredAt.toISOString(), row.direction, row.amountMinor.toString()].join("|")));
+        const existingKeys = new Set(existing.map(row => [row.reference?.toLowerCase() || row.description.trim().toLowerCase(), row.occurredAt.toISOString(), row.direction, row.amountMinor.toString()].join("|")));
         if (rows.some(row => existingKeys.has([row.reference?.toLowerCase() ?? "", row.occurredAt.toISOString(), row.direction, row.amountMinor.toString()].join("|")))) throw new Error("DUPLICATE_IMPORT_ROW");
         const created = [];
         for (const row of rows) created.push(await tx.treasuryBankStatementLine.create({ data: row }));
