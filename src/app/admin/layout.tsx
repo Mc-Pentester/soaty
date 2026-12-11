@@ -18,7 +18,7 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
   try {
     actor = await requireRole(STAFF_ROLES);
   } catch (error) {
-    if (error instanceof AuthorizationError) redirect("/connexion");
+    if (error instanceof AuthorizationError) redirect(error.message === "UNAUTHENTICATED" ? "/connexion" : "/superadmin");
     throw error;
   }
 
