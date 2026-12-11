@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { hasPermission } from "./permissions";
 
 describe("role permissions", () => {
+  it("keeps platform superadmins out of ordinary operational permissions", () => {
+    for (const permission of ["users:manage", "campaigns:manage", "treasury:manage", "audit:read"] as const) {
+      expect(hasPermission("SUPERADMIN", permission)).toBe(false);
+    }
+  });
+
   it("grants administrators the complete permission set", () => {
     expect(hasPermission("ADMIN", "users:manage")).toBe(true);
     expect(hasPermission("ADMIN", "expenses:approve")).toBe(true);

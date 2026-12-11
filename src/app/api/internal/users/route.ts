@@ -8,17 +8,18 @@ import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 const USERS_PER_PAGE = 20;
-const STAFF_ROLES = [UserRole.ADMIN, UserRole.TREASURER, UserRole.COLLECTOR, UserRole.PROJECT_MANAGER];
+// Ordinary admins manage operational staff; ADMIN accounts are platform-managed.
+const STAFF_ROLES = [UserRole.TREASURER, UserRole.COLLECTOR, UserRole.PROJECT_MANAGER];
 const createUserSchema = z.object({
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   name: z.string().trim().min(2).max(120),
-  role: z.enum(["ADMIN", "TREASURER", "COLLECTOR", "PROJECT_MANAGER"]),
+  role: z.enum(["TREASURER", "COLLECTOR", "PROJECT_MANAGER"]),
   password: z.string().min(14).max(128),
 });
 const updateUserSchema = z.object({
   id: z.string().min(1).max(64),
   name: z.string().trim().min(2).max(120).optional(),
-  role: z.enum(["ADMIN", "TREASURER", "COLLECTOR", "PROJECT_MANAGER"]).optional(),
+  role: z.enum(["TREASURER", "COLLECTOR", "PROJECT_MANAGER"]).optional(),
   active: z.boolean().optional(),
 }).refine((value) => value.name !== undefined || value.role !== undefined || value.active !== undefined, { message: "NO_CHANGES" });
 
@@ -27,7 +28,7 @@ function errorResponse(error: unknown) {
   if (error instanceof InvalidJsonBodyError) return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
   if (error instanceof z.ZodError) return NextResponse.json({ error: "VALIDATION_ERROR", details: error.flatten() }, { status: 400 });
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return NextResponse.json({ error: "EMAIL_ALREADY_EXISTS" }, { status: 409 });
-  if (error instanceof Error && error.message === "LAST_ACTIVE_ADMIN") return NextResponse.json({ error: "LAST_ACTIVE_ADMIN" }, { status: 409 });
+  if (error instanceof Error && error.message === "PLATFORM_ADMIN_MANAGEMENT_REQUIRED") return NextResponse.json({ error: "PLATFORM_ADMIN_MANAGEMENT_REQUIRED" }, { status: 403 });
   if (error instanceof Error && error.message === "SELF_ROLE_CHANGE") return NextResponse.json({ error: "SELF_ROLE_CHANGE" }, { status: 409 });
   if (error instanceof Error && error.message === "PUBLIC_MEMBER_ACCOUNT") return NextResponse.json({ error: "PUBLIC_MEMBER_ACCOUNT" }, { status: 409 });
   return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
@@ -88,13 +89,7 @@ export async function PATCH(request: Request) {
       });
       if (!existing) return null;
       if (existing.role === UserRole.MEMBER) throw new Error("PUBLIC_MEMBER_ACCOUNT");
-      const nextRole = input.role ?? existing.role;
-      const nextActive = input.active ?? existing.active;
-      const removesActiveAdmin = existing.role === UserRole.ADMIN && existing.active && (nextRole !== UserRole.ADMIN || !nextActive);
-      if (removesActiveAdmin) {
-        const otherActiveAdmins = await tx.user.count({ where: { role: UserRole.ADMIN, active: true, id: { not: existing.id } } });
-        if (otherActiveAdmins === 0) throw new Error("LAST_ACTIVE_ADMIN");
-      }
+      if (existing.role === UserRole.ADMIN || existing.role === UserRole.SUPERADMIN) throw new Error("PLATFORM_ADMIN_MANAGEMENT_REQUIRED");
       const updated = await tx.user.update({
         where: { id: existing.id },
         data: {

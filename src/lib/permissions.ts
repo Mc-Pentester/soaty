@@ -40,6 +40,8 @@ export type Permission =
   | "impact:manage";
 
 const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
+  // Platform operators use dedicated routes, never ordinary operational permissions.
+  SUPERADMIN: [],
   ADMIN: [
     "users:manage", "campaigns:manage", "campaigns:read", "campaigns:submit",
     "campaigns:approve", "campaigns:publish", "campaigns:suspend", "campaigns:archive", "campaigns:feature",

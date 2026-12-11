@@ -18,6 +18,8 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
   try {
     actor = await requireRole(STAFF_ROLES);
   } catch (error) {
+    // Do not redirect every forbidden account to /superadmin: ordinary members
+    // would then bounce between the two protected layouts indefinitely.
     if (error instanceof AuthorizationError) redirect("/connexion");
     throw error;
   }
