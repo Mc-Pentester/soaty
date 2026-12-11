@@ -85,7 +85,7 @@ export default function TranzakReconciliationPage() {
 
   return (
     <main style={{ maxWidth: 1240, margin: "0 auto", padding: "32px 24px 72px" }}>
-      <a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>← Espace administration</a>
+      <a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>{t(t("← Espace administration"))}</a>
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 14, flexWrap: "wrap", marginTop: 12 }}>
         <div>
           <h1 style={{ fontSize: 34, marginBottom: 8 }}>{t(t("Rapprochement Tranzak"))}</h1>
@@ -138,7 +138,7 @@ export default function TranzakReconciliationPage() {
 
         <section style={{ overflowX: "auto", marginTop: 20, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
           <table style={{ width: "100%", minWidth: 1080, borderCollapse: "collapse", textAlign: "left" }}>
-            <thead><tr>{[t("Référence SOATY"), "Date", "Montant", t("Statut local"), t("Statut Tranzak"), t("Résultat"), t("Observation")].map(label =>
+            <thead><tr>{[t("Référence SOATY"), t("Date"), t("Montant"), t("Statut local"), t("Statut Tranzak"), t("Résultat"), t("Observation")].map(label =>
               <th key={label} style={{ padding: 12, borderBottom: "1px solid #e2eae4", fontSize: 13 }}>{label}</th>
             )}</tr></thead>
             <tbody>
@@ -164,8 +164,8 @@ export default function TranzakReconciliationPage() {
             {" · Page " + data.page + " / " + Math.max(1, data.totalPages)}
           </span>
           <div style={{ display: "flex", gap: 8 }}>
-            <button type="button" onClick={() => setPage(current => Math.max(1, current - 1))} disabled={loading || !data.hasPreviousPage} style={fieldStyle}>Précédent</button>
-            <button type="button" onClick={() => setPage(current => current + 1)} disabled={loading || !data.hasNextPage} style={fieldStyle}>Suivant</button>
+            <button type="button" onClick={() => setPage(current => Math.max(1, current - 1))} disabled={loading || !data.hasPreviousPage} style={fieldStyle}>{t(t("Précédent"))}</button>
+            <button type="button" onClick={() => setPage(current => current + 1)} disabled={loading || !data.hasNextPage} style={fieldStyle}>{t(t("Suivant"))}</button>
           </div>
         </nav>
       </>}
