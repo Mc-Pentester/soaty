@@ -4,7 +4,7 @@ import { z } from "zod";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
 import { InvalidJsonBodyError, parseJsonBody } from "@/lib/request-json";
 import { prisma } from "@/lib/prisma";
-import { requiredCashCountAdjustment } from "@/lib/treasury-cash-count-resolution";
+import { matchesCashCountAdjustment, requiredCashCountAdjustment } from "@/lib/treasury-cash-count-resolution";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -50,7 +50,7 @@ export async function POST(request: Request, context: { params: Promise<{ countI
         if (matches.length === 0) throw new Error("CASH_COUNT_ADJUSTMENT_NOT_FOUND");
         if (matches.length > 1) throw new Error("CASH_COUNT_ADJUSTMENT_REFERENCE_AMBIGUOUS");
         const adjustment = matches[0];
-        if (adjustment.direction !== required.direction || adjustment.amountMinor !== required.amountMinor || adjustment.occurredAt < count.countedAt) {
+        if (!matchesCashCountAdjustment(count.differenceMinor, adjustment, count.countedAt)) {
           throw new Error("CASH_COUNT_ADJUSTMENT_MISMATCH");
         }
         adjustmentId = adjustment.id;
