@@ -98,7 +98,7 @@ export function inspectTreasuryIntegrity(input: {
     if (row.resolution?.status === "ADJUSTMENT_RECORDED") {
       const adjustment = row.resolution.adjustment;
       const direction = row.differenceMinor > 0n ? "INCREASE" : "DECREASE";
-      if (!adjustment || adjustment.accountId !== row.accountId || adjustment.direction !== direction || adjustment.amountMinor !== (row.differenceMinor < 0n ? -row.differenceMinor : row.differenceMinor) || adjustment.occurredAt > row.countedAt) {
+      if (!adjustment || adjustment.accountId !== row.accountId || adjustment.direction !== direction || adjustment.amountMinor !== (row.differenceMinor < 0n ? -row.differenceMinor : row.differenceMinor) || adjustment.occurredAt < row.countedAt) {
         add("CASH_COUNT_ADJUSTMENT_MISMATCH", "CRITICAL", "TreasuryCashCount", row.id, "L’ajustement associé ne correspond pas au compte, au sens, au montant ou à la date du comptage.");
       }
     }
