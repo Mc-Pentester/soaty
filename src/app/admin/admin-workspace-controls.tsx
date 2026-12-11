@@ -37,7 +37,7 @@ export default function AdminWorkspaceControls({ items }: { items: WorkspaceNavi
         <div className="soaty-admin-related-workspaces">
           <span>{copy.related}</span>
           <nav aria-label={copy.related}>
-            {related.map((item) => <Link key={item.href} href={withUiLanguage(item.href, lang)}>{getAdminModuleLabel(item.href, lang, item.label)}</Link>)}
+            {related.map((item) => <Link key={item.href} href={withUiLanguage(item.href, lang, currentSearch)}>{getAdminModuleLabel(item.href, lang, item.label)}</Link>)}
           </nav>
         </div>
       )}
