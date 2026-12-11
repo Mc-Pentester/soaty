@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { calculateTreasuryBalanceMinor } from "./treasury-balance";
+import { describe, expect, it, vi } from "vitest";
+import { calculateTreasuryBalanceMinor, getTreasuryAccountBalanceAt } from "./treasury-balance";
+import type { Prisma } from "@prisma/client";
 
 describe("treasury balance", () => {
   it("subtracts outgoing transfers before allowing a decrease", () => {
@@ -75,5 +76,38 @@ describe("historical treasury balance inputs", () => {
     });
     expect(htg).toBe(12_500n);
     expect(usd).toBe(5_000n);
+  });
+});
+
+
+describe("historical treasury balance", () => {
+  it("includes only movements posted on or before the physical count instant", async () => {
+    const countedAt = new Date("2026-12-10T23:59:59.999Z");
+    const tx = {
+      treasuryAccount: { findUnique: vi.fn().mockResolvedValue({ openingBalanceMinor: 1_000n }) },
+      treasuryAdjustment: { groupBy: vi.fn().mockResolvedValue([
+        { direction: "INCREASE", _sum: { amountMinor: 100n } },
+        { direction: "DECREASE", _sum: { amountMinor: 20n } },
+      ]) },
+      treasuryTransfer: { aggregate: vi.fn().mockImplementation(({ where }) => Promise.resolve({
+        _sum: { amountMinor: where.toAccountId ? 300n : 100n },
+      })) },
+      treasuryDonationAllocation: { aggregate: vi.fn().mockResolvedValue({ _sum: { amountMinor: 500n } }) },
+      treasuryExpensePayment: { aggregate: vi.fn().mockResolvedValue({ _sum: { amountMinor: 50n } }) },
+    } as unknown as Prisma.TransactionClient;
+
+    await expect(getTreasuryAccountBalanceAt(tx, "cash-1", countedAt)).resolves.toBe(1_730n);
+    expect(tx.treasuryAdjustment.groupBy).toHaveBeenCalledWith(expect.objectContaining({
+      where: { accountId: "cash-1", occurredAt: { lte: countedAt } },
+    }));
+    expect(tx.treasuryTransfer.aggregate).toHaveBeenNthCalledWith(1, expect.objectContaining({
+      where: { toAccountId: "cash-1", occurredAt: { lte: countedAt } },
+    }));
+    expect(tx.treasuryDonationAllocation.aggregate).toHaveBeenCalledWith(expect.objectContaining({
+      where: { accountId: "cash-1", allocatedAt: { lte: countedAt } },
+    }));
+    expect(tx.treasuryExpensePayment.aggregate).toHaveBeenCalledWith(expect.objectContaining({
+      where: { accountId: "cash-1", paidAt: { lte: countedAt } },
+    }));
   });
 });
