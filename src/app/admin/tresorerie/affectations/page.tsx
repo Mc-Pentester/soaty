@@ -9,7 +9,6 @@ import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } 
 type Account = { id: string; name: string; currency: "HTG" | "USD"; balanceMinor: string; active: boolean };
 type Donation = { id: string; receiptNumber: string; finalReceiptNumber: string | null; amountMinor: string; allocatedMinor: string; remainingMinor: string; currency: "HTG" | "USD"; channel: string; status?: string; donor: { name: string } | null; campaign: { title: string } | null };
 type Expense = { id: string; description: string; amountMinor: string; currency: "HTG" | "USD"; approval: { status: "PENDING" | "APPROVED" | "REJECTED" } | null };
-type Allocation = { donation: { id: string }; amountMinor: string };
 type Payment = { expense: { id: string }; amountMinor: string };
 const field: CSSProperties = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
 const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
@@ -23,7 +22,6 @@ export default function TreasuryPostingsPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [donations, setDonations] = useState<Donation[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [allocations, setAllocations] = useState<Allocation[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [donationId, setDonationId] = useState("");
   const [donationAccountId, setDonationAccountId] = useState("");
@@ -54,7 +52,6 @@ export default function TreasuryPostingsPage() {
     setAccounts((ad.accounts ?? []) as Account[]);
     setDonations((ald.unallocatedDonations ?? []) as Donation[]);
     setExpenses(((ed.expenses ?? []) as Expense[]).filter(x => x.approval?.status === "APPROVED"));
-    setAllocations((ald.allocations ?? []) as Allocation[]);
     setPayments((pd.payments ?? []) as Payment[]);
   }, []);
   useEffect(() => { void load().catch(e => setError(e instanceof Error ? e.message : "Erreur réseau.")); }, [load]);
