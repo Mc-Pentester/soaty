@@ -7,7 +7,7 @@ import { adminFormText } from "@/lib/admin-form-language";
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
 
 type Account = { id: string; name: string; currency: "HTG" | "USD"; balanceMinor: string; active: boolean };
-type Donation = { id: string; receiptNumber: string; finalReceiptNumber: string | null; amountMinor: string; currency: "HTG" | "USD"; status: string; donor: { name: string } | null; campaign: { title: string } | null };
+type Donation = { id: string; receiptNumber: string; finalReceiptNumber: string | null; amountMinor: string; allocatedMinor: string; remainingMinor: string; currency: "HTG" | "USD"; channel: string; status?: string; donor: { name: string } | null; campaign: { title: string } | null };
 type Expense = { id: string; description: string; amountMinor: string; currency: "HTG" | "USD"; approval: { status: "PENDING" | "APPROVED" | "REJECTED" } | null };
 type Allocation = { donation: { id: string }; amountMinor: string };
 type Payment = { expense: { id: string }; amountMinor: string };
@@ -41,19 +41,18 @@ export default function TreasuryPostingsPage() {
   const [message, setMessage] = useState("");
 
   const load = useCallback(async () => {
-    const [a, d, e, al, p] = await Promise.all([
+    const [a, e, al, p] = await Promise.all([
       fetch("/api/internal/treasury/accounts", { cache: "no-store" }),
-      fetch("/api/internal/donations?status=VALIDATED&page=1", { cache: "no-store" }),
       fetch("/api/internal/expenses?page=1", { cache: "no-store" }),
       fetch("/api/internal/treasury/donation-allocations", { cache: "no-store" }),
       fetch("/api/internal/treasury/expense-payments", { cache: "no-store" }),
     ]);
-    const [ad, dd, ed, ald, pd] = await Promise.all([a.json(), d.json(), e.json(), al.json(), p.json()]);
-    for (const [response, data] of [[a, ad], [d, dd], [e, ed], [al, ald], [p, pd]] as const) {
+    const [ad, ed, ald, pd] = await Promise.all([a.json(), e.json(), al.json(), p.json()]);
+    for (const [response, data] of [[a, ad], [e, ed], [al, ald], [p, pd]] as const) {
       if (!response.ok) throw new Error(data.error ?? "Chargement impossible.");
     }
     setAccounts((ad.accounts ?? []) as Account[]);
-    setDonations((dd.donations ?? []) as Donation[]);
+    setDonations((ald.unallocatedDonations ?? []) as Donation[]);
     setExpenses(((ed.expenses ?? []) as Expense[]).filter(x => x.approval?.status === "APPROVED"));
     setAllocations((ald.allocations ?? []) as Allocation[]);
     setPayments((pd.payments ?? []) as Payment[]);
@@ -62,9 +61,9 @@ export default function TreasuryPostingsPage() {
 
   const donation = donations.find(x => x.id === donationId);
   const expense = expenses.find(x => x.id === expenseId);
-  const donationAllocated = allocations.filter(x => x.donation.id === donationId).reduce((sum, x) => sum + BigInt(x.amountMinor), 0n);
+  const donationAllocated = donation ? BigInt(donation.allocatedMinor) : 0n;
   const expensePaid = payments.filter(x => x.expense.id === expenseId).reduce((sum, x) => sum + BigInt(x.amountMinor), 0n);
-  const donationRemaining = donation ? BigInt(donation.amountMinor) - donationAllocated : 0n;
+  const donationRemaining = donation ? BigInt(donation.remainingMinor) : 0n;
   const expenseRemaining = expense ? BigInt(expense.amountMinor) - expensePaid : 0n;
   const selectedDonationAccount = accounts.find(x => x.id === donationAccountId);
   const selectedExpenseAccount = accounts.find(x => x.id === expenseAccountId);
@@ -101,6 +100,11 @@ export default function TreasuryPostingsPage() {
     {message && <p role="status" style={{ padding: 12, background: "#edf7ef", borderRadius: 8 }}>{message}</p>}
     {error && <p role="alert" style={{ padding: 12, background: "#fff0ef", color: "#9f251d", borderRadius: 8 }}>{error}</p>}
     <section style={{ marginTop: 20, padding: 22, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
+      <h2 style={{ marginTop: 0 }}>{t("Dons validés restant à affecter")}</h2>
+      <p style={{ color: "var(--muted)", fontSize: 13 }}>{t("Vue des 100 derniers dons validés. Le montant restant est calculé sur toutes les affectations enregistrées pour chaque don.")}</p>
+      <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{["Reçu", "Donateur", "Campagne", "Devise", "Canal", "Montant reçu", "Déjà affecté", "Reste à affecter"].map(x => <th key={x} style={{ padding: 9, borderBottom: "1px solid #e2eae4" }}>{t(x)}</th>)}</tr></thead><tbody>{donations.map(d => <tr key={d.id}><td style={{ padding: 9 }}>{d.finalReceiptNumber ?? d.receiptNumber}</td><td style={{ padding: 9 }}>{d.donor?.name ?? "Anonyme"}</td><td style={{ padding: 9 }}>{d.campaign?.title ?? t("Fonds général")}</td><td style={{ padding: 9 }}>{d.currency}</td><td style={{ padding: 9 }}>{d.channel}</td><td style={{ padding: 9 }}>{money(d.amountMinor, d.currency)}</td><td style={{ padding: 9 }}>{money(d.allocatedMinor, d.currency)}</td><td style={{ padding: 9, fontWeight: 700 }}>{money(d.remainingMinor, d.currency)}</td></tr>)}{donations.length === 0 && <tr><td colSpan={8} style={{ padding: 12 }}>{t("Aucun don validé en attente d’affectation.")}</td></tr>}</tbody></table></div>
+    </section>
+    <section style={{ marginTop: 20, padding: 22, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
       <h2 style={{ marginTop: 0 }}>{t("Affecter un don confirmé")}</h2>
       <p style={{ color: "var(--muted)", fontSize: 13 }}>{t("Seuls les dons VALIDATED sont acceptés. Une affectation peut être répartie entre plusieurs comptes, sans dépasser le montant du don.")}</p>
       <form onSubmit={e => void submit(e, "donation")} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))", gap: 12 }}>
@@ -109,7 +113,7 @@ export default function TreasuryPostingsPage() {
         <label style={{ display: "grid", gap: 6 }}>{t("Montant à affecter")}<input required type="number" min="0.01" step="0.01" value={donationAmount} onChange={e => setDonationAmount(e.target.value)} style={field} /></label>
         <label style={{ display: "grid", gap: 6 }}>{t("Date d’affectation")}<input required type="date" value={allocationDate} onChange={e => setAllocationDate(e.target.value)} style={field} /></label>
         <label style={{ display: "grid", gap: 6, gridColumn: "1 / -1" }}>Motif<textarea required minLength={3} maxLength={500} value={allocationReason} onChange={e => setAllocationReason(e.target.value)} style={{ ...field, minHeight: 64 }} /></label>
-        {donation && <p style={{ gridColumn: "1 / -1", margin: 0, color: "var(--muted)" }}>Montant du don : {money(donation.amountMinor, donation.currency)} · Déjà affecté (historique chargé) : {money(donationAllocated.toString(), donation.currency)} · Reste estimé : {money(donationRemaining.toString(), donation.currency)}</p>}
+        {donation && <p style={{ gridColumn: "1 / -1", margin: 0, color: "var(--muted)" }}>Montant du don : {money(donation.amountMinor, donation.currency)} · Déjà affecté : {money(donationAllocated.toString(), donation.currency)} · Reste exact : {money(donationRemaining.toString(), donation.currency)}</p>}
         <div><button disabled={busy || !donation || !selectedDonationAccount || selectedDonationAccount.currency !== donation.currency || donationRemaining <= 0n} type="submit" style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "Enregistrement…" : t("Enregistrer l’affectation")}</button></div>
       </form>
     </section>
@@ -127,6 +131,6 @@ export default function TreasuryPostingsPage() {
         <div><button disabled={busy || !expense || !selectedExpenseAccount || selectedExpenseAccount.currency !== expense.currency || expenseRemaining <= 0n} type="submit" style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "Enregistrement…" : t("Enregistrer le paiement")}</button></div>
       </form>
     </section>
-    <p style={{ marginTop: 18, color: "var(--muted)", fontSize: 12 }}>{t("Les affectations augmentent le solde de trésorerie, les paiements le diminuent. Ils ne créent ni ne modifient les dons, les approbations ou les dépenses comptables. Chaque mouvement est immuable et journalisé. Les montants déjà affectés ou payés sont estimés à partir des 100 derniers mouvements chargés ; le serveur recalcule toujours le cumul complet avant chaque écriture.")}</p>
+    <p style={{ marginTop: 18, color: "var(--muted)", fontSize: 12 }}>{t("Les affectations augmentent le solde de trésorerie, les paiements le diminuent. Ils ne créent ni ne modifient les dons, les approbations ou les dépenses comptables. Chaque mouvement est immuable et journalisé. La liste des dons en attente porte sur les 100 derniers dons validés ; le montant déjà affecté est calculé sur l’historique complet du don. Le serveur recalcule le cumul complet avant chaque écriture.")}</p>
   </main>;
 }
