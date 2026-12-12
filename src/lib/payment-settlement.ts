@@ -135,6 +135,7 @@ export async function settleTranzakAttempt(input: {
                 receiptNumber: finalReceiptNumber,
                 issuedAt: validatedAt.toISOString(),
                 campaignTitle: attempt.donationIntent.campaign?.title ?? null,
+                channel: DonationChannel.MOBILE_MONEY,
               },
             },
           });
