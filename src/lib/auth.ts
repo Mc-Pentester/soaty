@@ -1,8 +1,10 @@
 import { compare } from "bcryptjs";
+import { isIP } from "node:net";
 import type { NextAuthOptions, User } from "next-auth";
 import type { JWT } from "next-auth/jwt";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { z } from "zod";
+import { enforceRateLimitByIdentifier } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
 
 const credentialsSchema = z.object({
@@ -10,11 +12,37 @@ const credentialsSchema = z.object({
   password: z.string().min(1).max(128),
 });
 
-export async function authorizeCredentials(rawCredentials: unknown) {
+const LOGIN_RATE_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_IP_LIMIT = 30;
+const LOGIN_EMAIL_LIMIT = 8;
+
+type CredentialsRequest = {
+  headers?: Record<string, string | string[] | undefined>;
+};
+
+async function enforceLoginRateLimits(email: string, request?: CredentialsRequest) {
+  const forwardedAddress = request?.headers?.["cf-connecting-ip"];
+  const clientIp = typeof forwardedAddress === "string" ? forwardedAddress.trim() : "";
+  if (!clientIp || isIP(clientIp) === 0) {
+    throw new Error("LOGIN_RATE_LIMIT_UNAVAILABLE");
+  }
+
+  const ipLimit = await enforceRateLimitByIdentifier("login-ip", clientIp, LOGIN_IP_LIMIT, LOGIN_RATE_WINDOW_MS);
+  if (!ipLimit.allowed) return false;
+
+  const emailLimit = await enforceRateLimitByIdentifier("login-email", email, LOGIN_EMAIL_LIMIT, LOGIN_RATE_WINDOW_MS);
+  return emailLimit.allowed;
+}
+
+export async function authorizeCredentials(rawCredentials: unknown, request?: CredentialsRequest) {
   const parsed = credentialsSchema.safeParse(rawCredentials);
   if (!parsed.success) return null;
 
   const email = parsed.data.email.toLowerCase();
+  // Apply both network-wide and mailbox-specific limits before touching the
+  // user table or running bcrypt. Missing trusted edge identity fails closed.
+  if (!(await enforceLoginRateLimits(email, request))) return null;
+
   const user = await prisma.user.findUnique({
     where: { email },
     select: {
@@ -82,8 +110,8 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Courriel", type: "email" },
         password: { label: "Mot de passe", type: "password" },
       },
-      async authorize(rawCredentials) {
-        return authorizeCredentials(rawCredentials);
+      async authorize(rawCredentials, request) {
+        return authorizeCredentials(rawCredentials, request);
       },
     }),
   ],
