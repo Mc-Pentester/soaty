@@ -19,6 +19,9 @@ const campaignFields = z.object({
   category: z.string().trim().max(80).nullable().optional(),
   location: z.string().trim().max(120).nullable().optional(),
   beneficiarySummary: z.string().trim().max(500).nullable().optional(),
+  needs: z.array(z.string().trim().min(1).max(240)).max(20).optional(),
+  objectives: z.array(z.string().trim().min(1).max(240)).max(20).optional(),
+  milestones: z.array(z.string().trim().min(1).max(240)).max(20).optional(),
   coverImageUrl: optionalUrl,
   galleryUrls: z.array(z.string().url().max(2048)).max(12).optional(),
   targetAmount: amount,
@@ -56,6 +59,7 @@ export async function GET() {
         canSuspend: hasPermission(actor.role, "campaigns:suspend"),
         canArchive: hasPermission(actor.role, "campaigns:archive"),
         canFeature: hasPermission(actor.role, "campaigns:feature"),
+        canReport: actor.role === "ADMIN" || actor.role === "TREASURER",
       },
     });
   } catch (e) { return fail(e); }
@@ -67,8 +71,9 @@ export async function POST(request: Request) {
     const row = await prisma.$transaction(async tx => {
       const created = await tx.campaign.create({ data: {
         title: v.title, summary: v.summary ?? null, description: v.description, category: v.category ?? null,
-        location: v.location ?? null, beneficiarySummary: v.beneficiarySummary ?? null, coverImageUrl: v.coverImageUrl ?? null,
-        galleryUrls: v.galleryUrls ?? [], targetMinor: v.targetAmount, targetCurrency: v.targetCurrency,
+        location: v.location ?? null, beneficiarySummary: v.beneficiarySummary ?? null,
+        needs: v.needs ?? [], objectives: v.objectives ?? [], milestones: v.milestones ?? [],
+        coverImageUrl: v.coverImageUrl ?? null, galleryUrls: v.galleryUrls ?? [], targetMinor: v.targetAmount, targetCurrency: v.targetCurrency,
         startsAt: v.startsAt ? new Date(v.startsAt) : null, endsAt: v.endsAt ? new Date(v.endsAt) : null,
         status: "DRAFT", active: false,
       } });
@@ -98,6 +103,9 @@ export async function PATCH(request: Request) {
         ...(v.category !== undefined ? { category: v.category } : {}),
         ...(v.location !== undefined ? { location: v.location } : {}),
         ...(v.beneficiarySummary !== undefined ? { beneficiarySummary: v.beneficiarySummary } : {}),
+        ...(v.needs !== undefined ? { needs: v.needs } : {}),
+        ...(v.objectives !== undefined ? { objectives: v.objectives } : {}),
+        ...(v.milestones !== undefined ? { milestones: v.milestones } : {}),
         ...(v.coverImageUrl !== undefined ? { coverImageUrl: v.coverImageUrl } : {}),
         ...(v.galleryUrls !== undefined ? { galleryUrls: v.galleryUrls } : {}),
         ...(v.targetAmount !== undefined ? { targetMinor: v.targetAmount } : {}),
