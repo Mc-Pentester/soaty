@@ -22,15 +22,32 @@ type CredentialsRequest = {
 
 async function enforceLoginRateLimits(email: string, request?: CredentialsRequest) {
   const forwardedAddress = request?.headers?.["cf-connecting-ip"];
-  const clientIp = typeof forwardedAddress === "string" ? forwardedAddress.trim() : "";
+  let clientIp = typeof forwardedAddress === "string" ? forwardedAddress.trim() : "";
+
+  if (process.env.NODE_ENV === "development" && !clientIp) {
+    clientIp = "127.0.0.1";
+  }
+
   if (!clientIp || isIP(clientIp) === 0) {
     throw new Error("LOGIN_RATE_LIMIT_UNAVAILABLE");
   }
 
-  const ipLimit = await enforceRateLimitByIdentifier("login-ip", clientIp, LOGIN_IP_LIMIT, LOGIN_RATE_WINDOW_MS);
+  const ipLimit = await enforceRateLimitByIdentifier(
+    "login-ip",
+    clientIp,
+    LOGIN_IP_LIMIT,
+    LOGIN_RATE_WINDOW_MS
+  );
+
   if (!ipLimit.allowed) return false;
 
-  const emailLimit = await enforceRateLimitByIdentifier("login-email", email, LOGIN_EMAIL_LIMIT, LOGIN_RATE_WINDOW_MS);
+  const emailLimit = await enforceRateLimitByIdentifier(
+    "login-email",
+    email,
+    LOGIN_EMAIL_LIMIT,
+    LOGIN_RATE_WINDOW_MS
+  );
+
   return emailLimit.allowed;
 }
 
