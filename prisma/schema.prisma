@@ -229,6 +229,9 @@ model Campaign {
   category String?
   location String?
   beneficiarySummary String?
+  needs String[] @default([])
+  objectives String[] @default([])
+  milestones String[] @default([])
   coverImageUrl String?
   galleryUrls String[] @default([])
   featured Boolean @default(false)
