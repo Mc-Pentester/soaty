@@ -351,7 +351,11 @@ const translations: Record<string, Partial<Record<UiLanguage, string>>> = {
   "Vérification du justificatif et justification de la décision…": { ht: "Verifikasyon pyès jistifikatif la ak rezon desizyon an…", en: "Review the supporting document and explain the decision…" },
   "Traitement…": { ht: "Ap trete…", en: "Processing…" },
   "Approuver": { ht: "Apwouve", en: "Approve" },
-  "Aucune dépense en attente d’approbation.": { ht: "Pa gen depans k ap tann apwobasyon.", en: "No expenses awaiting approval." }
+  "Aucune dépense en attente d’approbation.": { ht: "Pa gen depans k ap tann apwobasyon.", en: "No expenses awaiting approval." },
+  "Besoins du projet (un par ligne)": { ht: "Bezwen pwojè a (youn sou chak liy)", en: "Project needs (one per line)" },
+  "Objectifs du projet (un par ligne)": { ht: "Objektif pwojè a (youn sou chak liy)", en: "Project objectives (one per line)" },
+  "Étapes du projet (une par ligne)": { ht: "Etap pwojè a (youn sou chak liy)", en: "Project stages (one per line)" },
+  "Rapport financier": { ht: "Rapò finansye", en: "Financial report" }
 
 };
 export function adminFormText(language: UiLanguage, french: string): string {
