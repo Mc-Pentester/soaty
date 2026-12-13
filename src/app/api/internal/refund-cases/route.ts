@@ -1,4 +1,4 @@
-import { RefundCaseStatus } from "@prisma/client";
+import { Prisma, RefundCaseStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
@@ -86,8 +86,8 @@ export async function PATCH(request: Request) {
         data: {
           status: input.status,
           decisionReason: input.decisionReason ?? before.decisionReason,
-          providerRefundReference,
-          proofReference,
+          providerRefundReference: input.status === RefundCaseStatus.APPROVED && before.status === RefundCaseStatus.FAILED ? null : providerRefundReference,
+          proofReference: input.status === RefundCaseStatus.APPROVED && before.status === RefundCaseStatus.FAILED ? null : proofReference,
           resolutionNotes: input.notes,
           reviewedById: actor.id,
           assignedToId: before.assignedToId ?? actor.id,
@@ -112,7 +112,7 @@ export async function PATCH(request: Request) {
         },
       });
       return after;
-    }, { isolationLevel: "Serializable" });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return NextResponse.json({ refundCase: serialize(updated) }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error instanceof Error && error.message === "REFUND_CASE_NOT_FOUND") return NextResponse.json({ error: error.message }, { status: 404 });
