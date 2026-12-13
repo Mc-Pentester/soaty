@@ -22,3 +22,10 @@ Une campagne publiée peut aussi passer à `COMPLETED`; les campagnes terminées
 - Les champs bénéficiaires sont des résumés non nominatifs; aucun nom, contact, dossier ou identifiant d'enfant ne doit être saisi.
 - Les URLs publiques utilisent un slug non sensible, jamais les données personnelles.
 - Les créations, modifications et transitions sont inscrites dans le journal d'audit.
+
+
+## Planification du projet
+- Chaque campagne peut décrire ses besoins, objectifs et étapes dans des listes distinctes; chaque élément est limité à 240 caractères et 20 éléments par liste.
+- Ces listes sont visibles sur la page publique de la campagne après publication.
+- Les éléments décrivent le projet et ne doivent contenir aucune donnée personnelle d'enfant ou de bénéficiaire.
+- Les listes sont facultatives pour préserver la compatibilité des campagnes historiques.
