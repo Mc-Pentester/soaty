@@ -24,6 +24,8 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       currency: donation.currency, receiptNumber: donation.finalReceiptNumber, issuedAt: donation.receiptIssuedAt.toISOString(),
       campaignTitle: donation.campaign?.title ?? null, channel: donation.channel,
     });
-    return new NextResponse(bytes, { status: 200, headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="SOATY-${donation.finalReceiptNumber}.pdf"`, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" } });
+    // Copy into an ArrayBuffer-backed view accepted by the Web Response BodyInit types.
+    const body = Uint8Array.from(bytes).buffer;
+    return new NextResponse(body, { status: 200, headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="SOATY-${donation.finalReceiptNumber}.pdf"`, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" } });
   } catch { return NextResponse.json({ error: "RECEIPT_ACCESS_UNAVAILABLE" }, { status: 503 }); }
 }
