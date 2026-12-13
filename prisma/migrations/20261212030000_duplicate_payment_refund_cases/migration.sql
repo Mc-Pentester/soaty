@@ -21,7 +21,8 @@ CREATE TABLE "RefundCase" (
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "RefundCase_pkey" PRIMARY KEY ("id"),
-  CONSTRAINT "RefundCase_paymentAttemptId_fkey" FOREIGN KEY ("paymentAttemptId") REFERENCES "PaymentAttempt"("id") ON DELETE RESTRICT ON UPDATE CASCADE
+  CONSTRAINT "RefundCase_paymentAttemptId_fkey" FOREIGN KEY ("paymentAttemptId") REFERENCES "PaymentAttempt"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT "RefundCase_duplicateOfAttemptId_fkey" FOREIGN KEY ("duplicateOfAttemptId") REFERENCES "PaymentAttempt"("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
 CREATE UNIQUE INDEX "RefundCase_paymentAttemptId_key" ON "RefundCase"("paymentAttemptId");
