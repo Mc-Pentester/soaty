@@ -3,10 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   findUnique: vi.fn(),
   compare: vi.fn(),
+  rateLimitByIdentifier: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
   prisma: { user: { findUnique: mocks.findUnique } },
+}));
+vi.mock("@/lib/rate-limit", () => ({
+  enforceRateLimitByIdentifier: mocks.rateLimitByIdentifier,
 }));
 vi.mock("bcryptjs", () => ({ compare: mocks.compare }));
 
@@ -25,11 +29,16 @@ function user(overrides: Record<string, unknown> = {}) {
   };
 }
 
+const request = {
+  headers: { "cf-connecting-ip": "203.0.113.10" },
+};
+
 describe("SOATY credentials authentication and email verification", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.findUnique.mockResolvedValue(user());
     mocks.compare.mockResolvedValue(true);
+    mocks.rateLimitByIdentifier.mockResolvedValue({ allowed: true, retryAfterSeconds: 900 });
   });
 
   it("rejects a MEMBER account until its email is verified", async () => {
@@ -37,7 +46,7 @@ describe("SOATY credentials authentication and email verification", () => {
     await expect(authorizeCredentials({
       email: "MEMBER@example.test",
       password: "valid-password",
-    })).rejects.toThrow("EMAIL_NOT_VERIFIED");
+    }, request)).rejects.toThrow("EMAIL_NOT_VERIFIED");
     expect(mocks.findUnique).toHaveBeenCalledWith(expect.objectContaining({
       where: { email: "member@example.test" },
     }));
@@ -47,10 +56,16 @@ describe("SOATY credentials authentication and email verification", () => {
     const result = await authorizeCredentials({
       email: "MEMBER@example.test",
       password: "valid-password",
-    });
+    }, request);
     expect(result).toMatchObject({
       id: "user-1", email: "member@example.test", name: "SOATY Member", role: "MEMBER",
     });
+    expect(mocks.rateLimitByIdentifier).toHaveBeenCalledWith(
+      "login-ip", "203.0.113.10", 30, 15 * 60 * 1000,
+    );
+    expect(mocks.rateLimitByIdentifier).toHaveBeenCalledWith(
+      "login-email", "member@example.test", 8, 15 * 60 * 1000,
+    );
   });
 
   it("does not require email verification for provisioned staff accounts", async () => {
@@ -58,7 +73,7 @@ describe("SOATY credentials authentication and email verification", () => {
     const result = await authorizeCredentials({
       email: "STAFF@example.test",
       password: "valid-password",
-    });
+    }, request);
     expect(result).toMatchObject({ id: "user-1", role: "ADMIN" });
   });
 
@@ -67,8 +82,56 @@ describe("SOATY credentials authentication and email verification", () => {
     await expect(authorizeCredentials({
       email: "member@example.test",
       password: "valid-password",
-    })).resolves.toBeNull();
+    }, request)).resolves.toBeNull();
     expect(mocks.compare).not.toHaveBeenCalled();
+  });
+
+  it("rejects an incorrect password", async () => {
+    mocks.compare.mockResolvedValue(false);
+    await expect(authorizeCredentials({
+      email: "member@example.test",
+      password: "incorrect-password",
+    }, request)).resolves.toBeNull();
+  });
+
+  it("rejects an unknown email without comparing a password", async () => {
+    mocks.findUnique.mockResolvedValue(null);
+    await expect(authorizeCredentials({
+      email: "unknown@example.test",
+      password: "valid-password",
+    }, request)).resolves.toBeNull();
+    expect(mocks.compare).not.toHaveBeenCalled();
+  });
+
+  it("stops login attempts when the source IP bucket is exhausted", async () => {
+    mocks.rateLimitByIdentifier.mockResolvedValueOnce({ allowed: false, retryAfterSeconds: 300 });
+    await expect(authorizeCredentials({
+      email: "member@example.test",
+      password: "valid-password",
+    }, request)).resolves.toBeNull();
+    expect(mocks.findUnique).not.toHaveBeenCalled();
+    expect(mocks.compare).not.toHaveBeenCalled();
+    expect(mocks.rateLimitByIdentifier).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops login attempts when the mailbox bucket is exhausted", async () => {
+    mocks.rateLimitByIdentifier
+      .mockResolvedValueOnce({ allowed: true, retryAfterSeconds: 900 })
+      .mockResolvedValueOnce({ allowed: false, retryAfterSeconds: 300 });
+    await expect(authorizeCredentials({
+      email: "member@example.test",
+      password: "valid-password",
+    }, request)).resolves.toBeNull();
+    expect(mocks.findUnique).not.toHaveBeenCalled();
+    expect(mocks.compare).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the trusted client IP is unavailable", async () => {
+    await expect(authorizeCredentials({
+      email: "member@example.test",
+      password: "valid-password",
+    }, { headers: {} })).rejects.toThrow("LOGIN_RATE_LIMIT_UNAVAILABLE");
+    expect(mocks.findUnique).not.toHaveBeenCalled();
   });
 });
 
