@@ -64,13 +64,33 @@ function receiptSecret() {
   return secret;
 }
 
+export const DONATION_RECEIPT_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
+const DONATION_RECEIPT_TOKEN_CLOCK_SKEW_SECONDS = 60;
+
+function signDonationReceiptAccessToken(donationId: string, receiptNumber: string, issuedAt: number) {
+  return createHmac("sha256", receiptSecret())
+    .update(`v1.${donationId}.${receiptNumber}.${issuedAt}`)
+    .digest("base64url");
+}
+
 export function createDonationReceiptAccessToken(donationId: string, receiptNumber: string) {
-  return createHmac("sha256", receiptSecret()).update(`${donationId}.${receiptNumber}`).digest("base64url");
+  const issuedAt = Math.floor(Date.now() / 1000);
+  const signature = signDonationReceiptAccessToken(donationId, receiptNumber, issuedAt);
+  return `v1.${issuedAt}.${signature}`;
 }
 
 export function verifyDonationReceiptAccessToken(donationId: string, receiptNumber: string, token: string) {
-  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return false;
-  const expected = Buffer.from(createDonationReceiptAccessToken(donationId, receiptNumber));
-  const supplied = Buffer.from(token);
+  const match = /^v1\.(\d{10})\.([A-Za-z0-9_-]{43})$/.exec(token);
+  if (!match) return false;
+
+  const issuedAt = Number(match[1]);
+  const now = Math.floor(Date.now() / 1000);
+  const age = now - issuedAt;
+  if (!Number.isSafeInteger(issuedAt)
+    || age < -DONATION_RECEIPT_TOKEN_CLOCK_SKEW_SECONDS
+    || age > DONATION_RECEIPT_TOKEN_TTL_SECONDS) return false;
+
+  const expected = Buffer.from(signDonationReceiptAccessToken(donationId, receiptNumber, issuedAt));
+  const supplied = Buffer.from(match[2]);
   return expected.length === supplied.length && timingSafeEqual(expected, supplied);
 }
