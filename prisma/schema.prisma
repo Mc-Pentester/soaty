@@ -357,6 +357,7 @@ model PaymentAttempt {
   donationIntent DonationIntent @relation(fields: [donationIntentId], references: [id], onDelete: Restrict)
   donation Donation?
   refundCase RefundCase?
+  duplicateRefundCases RefundCase[] @relation("RefundDuplicateOriginal")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   completedAt DateTime?
@@ -370,6 +371,7 @@ model RefundCase {
   paymentAttemptId String @unique
   paymentAttempt PaymentAttempt @relation(fields: [paymentAttemptId], references: [id], onDelete: Restrict)
   duplicateOfAttemptId String
+  duplicateOfAttempt PaymentAttempt @relation("RefundDuplicateOriginal", fields: [duplicateOfAttemptId], references: [id], onDelete: Restrict)
   providerTransactionId String @unique
   amountMinor BigInt
   currency Currency
