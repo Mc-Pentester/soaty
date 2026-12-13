@@ -72,7 +72,7 @@ describe("Tranzak payment settlement state transitions", () => {
         create: vi.fn().mockResolvedValue({ id: "donor-1" }),
       },
       donationIntent: { update: vi.fn() },
-      refundCase: { upsert: mocks.refundCaseUpsert },
+      refundCase: { findUnique: vi.fn().mockResolvedValue(null), upsert: mocks.refundCaseUpsert },
       auditLog: { create: vi.fn() },
     };
     mocks.transaction.mockImplementation(async (callback: (client: unknown) => Promise<unknown>) => callback(tx));
