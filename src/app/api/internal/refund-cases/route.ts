@@ -90,7 +90,8 @@ export async function PATCH(request: Request) {
           proofReference,
           resolutionNotes: input.notes,
           reviewedById: actor.id,
-          ...(input.status === RefundCaseStatus.APPROVED ? { approvedAt: now } : {}),
+          assignedToId: before.assignedToId ?? actor.id,
+          ...(input.status === RefundCaseStatus.APPROVED ? { approvedAt: now, submittedAt: null, resolvedAt: null } : {}),
           ...(input.status === RefundCaseStatus.SUBMITTED ? { submittedAt: now } : {}),
           ...(input.status === RefundCaseStatus.REFUNDED || input.status === RefundCaseStatus.REJECTED ? { resolvedAt: now } : {}),
         },
@@ -105,7 +106,7 @@ export async function PATCH(request: Request) {
           reason: input.notes,
           after: { status: after.status, decisionReason: after.decisionReason,
             providerRefundReference: after.providerRefundReference, proofReference: after.proofReference,
-            reviewedById: actor.id },
+            reviewedById: actor.id, assignedToId: after.assignedToId },
           before: { status: before.status, providerRefundReference: before.providerRefundReference,
             proofReference: before.proofReference },
         },
@@ -115,6 +116,8 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ refundCase: serialize(updated) }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error instanceof Error && error.message === "REFUND_CASE_NOT_FOUND") return NextResponse.json({ error: error.message }, { status: 404 });
+    if (error instanceof Error && "code" in error && (error as { code?: string }).code === "P2002") return NextResponse.json({ error: "REFUND_REFERENCE_ALREADY_USED" }, { status: 409 });
+    if (error instanceof Error && "code" in error && (error as { code?: string }).code === "P2034") return NextResponse.json({ error: "REFUND_CASE_CONCURRENT_UPDATE" }, { status: 409 });
     if (error instanceof Error && ["INVALID_REFUND_TRANSITION", "DECISION_REASON_REQUIRED", "PROVIDER_REFUND_REFERENCE_REQUIRED", "REFUND_PROOF_REQUIRED", "REFUND_CASE_CONCURRENT_UPDATE"].includes(error.message)) {
       return NextResponse.json({ error: error.message }, { status: 409 });
     }
