@@ -30,11 +30,36 @@ function fail(error: unknown) {
 export async function GET() {
   try {
     await requirePermission("treasury:read");
-    const allocations = await prisma.treasuryDonationAllocation.findMany({
-      take: 100, orderBy: [{ allocatedAt: "desc" }, { createdAt: "desc" }],
-      include: { donation: { select: { id: true, receiptNumber: true, finalReceiptNumber: true, currency: true } }, account: { select: { id: true, name: true, currency: true } } },
+    const [allocations, candidates] = await Promise.all([
+      prisma.treasuryDonationAllocation.findMany({
+        take: 100, orderBy: [{ allocatedAt: "desc" }, { createdAt: "desc" }],
+        include: { donation: { select: { id: true, receiptNumber: true, finalReceiptNumber: true, currency: true } }, account: { select: { id: true, name: true, currency: true } } },
+      }),
+      prisma.donation.findMany({
+        where: { status: DonationStatus.VALIDATED, validatedAt: { not: null } },
+        take: 100, orderBy: [{ validatedAt: "desc" }, { createdAt: "desc" }],
+        select: {
+          id: true, receiptNumber: true, finalReceiptNumber: true, amountMinor: true, currency: true, channel: true, createdAt: true,
+          donor: { select: { name: true } }, campaign: { select: { title: true } },
+          treasuryAllocations: { select: { amountMinor: true } },
+        },
+      }),
+    ]);
+    const unallocatedDonations = candidates.flatMap((donation) => {
+      const allocatedMinor = donation.treasuryAllocations.reduce((sum, row) => sum + row.amountMinor, 0n);
+      const remainingMinor = donation.amountMinor - allocatedMinor;
+      if (remainingMinor <= 0n) return [];
+      return [{
+        id: donation.id, receiptNumber: donation.receiptNumber, finalReceiptNumber: donation.finalReceiptNumber,
+        amountMinor: donation.amountMinor.toString(), allocatedMinor: allocatedMinor.toString(), remainingMinor: remainingMinor.toString(),
+        currency: donation.currency, channel: donation.channel, createdAt: donation.createdAt.toISOString(),
+        donor: donation.donor, campaign: donation.campaign,
+      }];
     });
-    return NextResponse.json({ allocations: allocations.map((row) => ({ ...row, amountMinor: row.amountMinor.toString(), allocatedAt: row.allocatedAt.toISOString() })) }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({
+      allocations: allocations.map((row) => ({ ...row, amountMinor: row.amountMinor.toString(), allocatedAt: row.allocatedAt.toISOString() })),
+      unallocatedDonations, unallocatedLimit: 100,
+    }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) { return fail(error); }
 }
 
