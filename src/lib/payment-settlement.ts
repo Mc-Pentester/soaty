@@ -63,6 +63,7 @@ export async function settleTranzakAttempt(input: {
           where: { id: attempt.donationIntentId },
           data: { status: DonationIntentStatus.PAID },
         });
+        const existingRefundCase = await tx.refundCase.findUnique({ where: { paymentAttemptId: attempt.id }, select: { id: true } });
         const refundCase = await tx.refundCase.upsert({
           where: { paymentAttemptId: attempt.id },
           create: {
@@ -75,7 +76,7 @@ export async function settleTranzakAttempt(input: {
           },
           update: {},
         });
-        await tx.auditLog.create({
+        if (!existingRefundCase) await tx.auditLog.create({
           data: {
             action: "CREATE",
             entityType: "RefundCase",
