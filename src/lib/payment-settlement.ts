@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { DonationChannel, DonationIntentStatus, DonationStatus, PaymentAttemptStatus, Prisma } from "@prisma/client";
+import { DonationChannel, DonationIntentStatus, DonationStatus, PaymentAttemptStatus, Prisma, RefundCaseStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 function receiptNumber() {
@@ -62,6 +62,34 @@ export async function settleTranzakAttempt(input: {
         await tx.donationIntent.update({
           where: { id: attempt.donationIntentId },
           data: { status: DonationIntentStatus.PAID },
+        });
+        const refundCase = await tx.refundCase.upsert({
+          where: { paymentAttemptId: attempt.id },
+          create: {
+            paymentAttemptId: attempt.id,
+            duplicateOfAttemptId: priorCompletedAttempt.id,
+            providerTransactionId: input.transactionId,
+            amountMinor: attempt.amountMinor,
+            currency: attempt.currency,
+            status: RefundCaseStatus.PENDING_REVIEW,
+          },
+          update: {},
+        });
+        await tx.auditLog.create({
+          data: {
+            action: "CREATE",
+            entityType: "RefundCase",
+            entityId: refundCase.id,
+            reason: "SECOND_PROVIDER_CAPTURE_REQUIRES_MANUAL_REFUND_REVIEW",
+            after: {
+              paymentAttemptId: attempt.id,
+              duplicateOfAttemptId: priorCompletedAttempt.id,
+              providerTransactionId: input.transactionId,
+              amountMinor: attempt.amountMinor.toString(),
+              currency: attempt.currency,
+              status: refundCase.status,
+            },
+          },
         });
         await tx.auditLog.create({
           data: {
