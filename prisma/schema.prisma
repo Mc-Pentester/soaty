@@ -58,6 +58,15 @@ enum PaymentAttemptStatus {
   FAILED
 }
 
+enum RefundCaseStatus {
+  PENDING_REVIEW
+  APPROVED
+  SUBMITTED
+  REFUNDED
+  REJECTED
+  FAILED
+}
+
 enum PaymentMethod {
   MONCASH
   NATCASH
@@ -347,11 +356,40 @@ model PaymentAttempt {
   donationIntentId String
   donationIntent DonationIntent @relation(fields: [donationIntentId], references: [id], onDelete: Restrict)
   donation Donation?
+  refundCase RefundCase?
+  duplicateRefundCases RefundCase[] @relation("RefundDuplicateOriginal")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   completedAt DateTime?
   @@index([donationIntentId, createdAt])
   @@index([status, createdAt])
+}
+
+
+model RefundCase {
+  id String @id @default(cuid())
+  paymentAttemptId String @unique
+  paymentAttempt PaymentAttempt @relation(fields: [paymentAttemptId], references: [id], onDelete: Restrict)
+  duplicateOfAttemptId String
+  duplicateOfAttempt PaymentAttempt @relation("RefundDuplicateOriginal", fields: [duplicateOfAttemptId], references: [id], onDelete: Restrict)
+  providerTransactionId String @unique
+  amountMinor BigInt
+  currency Currency
+  status RefundCaseStatus @default(PENDING_REVIEW)
+  reason String @default("DUPLICATE_PAYMENT")
+  assignedToId String?
+  decisionReason String?
+  providerRefundReference String? @unique
+  proofReference String?
+  resolutionNotes String?
+  reviewedById String?
+  approvedAt DateTime?
+  submittedAt DateTime?
+  resolvedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status, createdAt])
+  @@index([assignedToId, status])
 }
 
 model ProviderWebhookEvent {

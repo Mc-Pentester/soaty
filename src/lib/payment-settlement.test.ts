@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
   donationCreate: vi.fn(),
+  refundCaseUpsert: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -39,6 +40,7 @@ describe("Tranzak payment settlement state transitions", () => {
   let attemptUpdate: ReturnType<typeof vi.fn>;
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.refundCaseUpsert.mockResolvedValue({ id: "refund-case-1", status: "PENDING_REVIEW" });
     status = "PENDING";
     eventIds = new Set();
     siblingCompleted = false;
@@ -70,6 +72,7 @@ describe("Tranzak payment settlement state transitions", () => {
         create: vi.fn().mockResolvedValue({ id: "donor-1" }),
       },
       donationIntent: { update: vi.fn() },
+      refundCase: { findUnique: vi.fn().mockResolvedValue(null), upsert: mocks.refundCaseUpsert },
       auditLog: { create: vi.fn() },
     };
     mocks.transaction.mockImplementation(async (callback: (client: unknown) => Promise<unknown>) => callback(tx));
@@ -109,6 +112,14 @@ describe("Tranzak payment settlement state transitions", () => {
     expect(mocks.donationCreate).not.toHaveBeenCalled();
     expect(attemptUpdate).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({ failureReason: "DUPLICATE_PAYMENT_REQUIRES_REFUND" }),
+    }));
+    expect(mocks.refundCaseUpsert).toHaveBeenCalledWith(expect.objectContaining({
+      where: { paymentAttemptId: "attempt-1" },
+      create: expect.objectContaining({
+        duplicateOfAttemptId: "attempt-prior",
+        providerTransactionId: transactionId,
+        status: "PENDING_REVIEW",
+      }),
     }));
   });
 });
