@@ -34,7 +34,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
   const now = new Date();
   const campaign = await prisma.campaign.findFirst({
     where: { OR: [{ id }, { slug: id }], status: "PUBLISHED", active: true, AND: [{ OR: [{ endsAt: null }, { endsAt: { gte: now } }] }] },
-    select: { id: true, slug: true, title: true, summary: true, description: true, category: true, location: true, beneficiarySummary: true, needs: true, objectives: true, milestones: true, coverImageUrl: true, galleryUrls: true, targetCurrency: true, startsAt: true, endsAt: true }
+    select: { id: true, slug: true, title: true, summary: true, description: true, category: true, location: true, beneficiarySummary: true, needs: true, objectives: true, milestones: true, coverImageUrl: true, galleryUrls: true, targetMinor: true, targetCurrency: true, startsAt: true, endsAt: true }
   });
   if (!campaign) notFound();
   const total = await prisma.donation.aggregate({ where: { campaignId: campaign.id, currency: campaign.targetCurrency, status: "VALIDATED" }, _sum: { amountMinor: true }, _count: { _all: true } });
