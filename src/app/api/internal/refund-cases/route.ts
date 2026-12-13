@@ -70,12 +70,12 @@ export async function PATCH(request: Request) {
         FAILED: [RefundCaseStatus.APPROVED],
       };
       if (!allowed[before.status].includes(input.status)) throw new Error("INVALID_REFUND_TRANSITION");
-      if ([RefundCaseStatus.APPROVED, RefundCaseStatus.REJECTED].includes(input.status) && !input.decisionReason) {
+      if ((input.status === RefundCaseStatus.APPROVED || input.status === RefundCaseStatus.REJECTED) && !input.decisionReason) {
         throw new Error("DECISION_REASON_REQUIRED");
       }
       const providerRefundReference = input.providerRefundReference ?? before.providerRefundReference;
       const proofReference = input.proofReference ?? before.proofReference;
-      if ([RefundCaseStatus.SUBMITTED, RefundCaseStatus.REFUNDED].includes(input.status) && !providerRefundReference) {
+      if ((input.status === RefundCaseStatus.SUBMITTED || input.status === RefundCaseStatus.REFUNDED) && !providerRefundReference) {
         throw new Error("PROVIDER_REFUND_REFERENCE_REQUIRED");
       }
       if (input.status === RefundCaseStatus.REFUNDED && !proofReference) throw new Error("REFUND_PROOF_REQUIRED");
