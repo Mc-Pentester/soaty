@@ -34,4 +34,11 @@ describe("admin business form translations", () => {
   it("falls back to French for untranslated copy", () => {
     expect(adminFormText("en", "Texte non catalogué")).toBe("Texte non catalogué");
   });
+  it("localizes expense approval feedback and operational controls in all supported languages", () => {
+    expect(adminFormText("ht", "Approuver")).toBe("Apwouve");
+    expect(adminFormText("en", "Traitement…")).toBe("Processing…");
+    expect(adminFormText("ht", "Cette demande a déjà été traitée.")).toBe("Demann sa a deja trete.");
+    expect(adminFormText("en", "Aucune dépense en attente d’approbation.")).toBe("No expenses awaiting approval.");
+    expect(adminFormText("en", "Accès réservé aux administrateurs et trésoriers.")).toContain("administrators");
+  });
 });
