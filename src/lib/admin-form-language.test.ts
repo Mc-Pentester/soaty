@@ -31,6 +31,11 @@ describe("admin business form translations", () => {
     expect(adminFormText("en", "Contrôles physiques de trésorerie")).toBe("Physical treasury checks");
     expect(adminFormText("ht", "Rapprochement bancaire")).toBe("Rekonsilyasyon labank");
   });
+  it("translates campaign project planning fields and reports", () => {
+    expect(adminFormText("ht", "Besoins du projet (un par ligne)")).toContain("Bezwen");
+    expect(adminFormText("en", "Objectifs du projet (un par ligne)")).toContain("Project objectives");
+    expect(adminFormText("en", "Rapport financier")).toBe("Financial report");
+  });
   it("falls back to French for untranslated copy", () => {
     expect(adminFormText("en", "Texte non catalogué")).toBe("Texte non catalogué");
   });
