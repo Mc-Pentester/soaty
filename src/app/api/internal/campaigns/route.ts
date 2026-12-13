@@ -59,6 +59,7 @@ export async function GET() {
         canSuspend: hasPermission(actor.role, "campaigns:suspend"),
         canArchive: hasPermission(actor.role, "campaigns:archive"),
         canFeature: hasPermission(actor.role, "campaigns:feature"),
+        canReport: actor.role === "ADMIN" || actor.role === "TREASURER",
       },
     });
   } catch (e) { return fail(e); }
