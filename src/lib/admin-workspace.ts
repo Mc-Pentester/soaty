@@ -26,6 +26,7 @@ export const ADMIN_MODULES: readonly AdminModule[] = [
   { href: "/admin/tresorerie/affectations", label: "Affectations et paiements", description: "Gérez les affectations et paiements autorisés.", permission: "treasury:manage", group: "Finances" },
   { href: "/admin/tresorerie/rapprochement-bancaire", label: "Rapprochement bancaire", description: "Suivez les relevés et rapprochements bancaires.", permission: "treasury:read", group: "Finances" },
   { href: "/admin/rapprochement", label: "Rapprochement Tranzak", description: "Vérifiez les transactions du prestataire de paiement.", permission: "treasury:read", group: "Finances" },
+  { href: "/admin/remboursements", label: "Suivi des remboursements", description: "Traitez et documentez les remboursements manuels des paiements en doublon.", permission: "refund-cases:read", group: "Finances" },
   { href: "/admin/rapports", label: "Rapports", description: "Consultez les rapports disponibles pour votre rôle.", permission: "reports:read", group: "Finances" },
   { href: "/admin/beneficiaires", label: "Bénéficiaires", description: "Consultez les dossiers et informations autorisés.", permission: "beneficiaries:read", group: "Programmes" },
   { href: "/admin/programmes-humanitaires", label: "Programmes humanitaires", description: "Suivez les programmes et leurs activités.", permission: "programs:read", group: "Programmes" },
