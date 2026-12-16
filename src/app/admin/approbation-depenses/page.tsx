@@ -42,7 +42,7 @@ export default function ExpenseApprovalsPage() {
 
   useEffect(() => { void load().catch(e => setError(e instanceof Error ? e.message : t("Erreur réseau."))); }, [load, t]);
 
-  async function decide(expenseId: string, decision: "APPROVE" | "REJECT") {
+  async function decide(expenseId: string, decision: "APPROVE" | "REJECT" | "REQUEST_CHANGES") {
     const reason = (reasons[expenseId] ?? "").trim();
     if (reason.length < 3) { setError(t("Le motif de décision est obligatoire (3 caractères minimum).")); return; }
     setBusyId(expenseId); setError(""); setMessage("");
@@ -60,7 +60,7 @@ export default function ExpenseApprovalsPage() {
         };
         throw new Error(t(messages[data.error ?? ""] ?? "Décision impossible."));
       }
-      setMessage(decision === "APPROVE" ? t("Dépense approuvée et comptabilisée.") : t("Dépense rejetée; elle reste exclue des rapports financiers."));
+      setMessage(decision === "APPROVE" ? t("Dépense approuvée et comptabilisée.") : decision === "REQUEST_CHANGES" ? t("Corrections demandées. Le demandeur pourra modifier sa demande et la soumettre à nouveau.") : t("Dépense rejetée; elle reste exclue des rapports financiers."));
       setReasons(current => ({ ...current, [expenseId]: "" }));
       await load();
     } catch (e) { setError(e instanceof Error ? e.message : t("Erreur réseau.")); }
@@ -89,7 +89,8 @@ export default function ExpenseApprovalsPage() {
         <label style={{ display: "grid", gap: 6, marginTop: 14 }}>{t("Motif de décision")}<textarea value={reasons[row.expense.id] ?? ""} onChange={e => setReasons(current => ({ ...current, [row.expense.id]: e.target.value }))} required minLength={3} maxLength={500} placeholder={t("Vérification du justificatif et justification de la décision…")} style={{ ...field, minHeight: 72 }} /></label>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
           <button type="button" disabled={busyId === row.expense.id || row.expense.documents.length === 0} onClick={() => void decide(row.expense.id, "APPROVE")} style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busyId === row.expense.id ? t("Traitement…") : t("Approuver")}</button>
-          <button type="button" disabled={busyId === row.expense.id} onClick={() => void decide(row.expense.id, "REJECT")} style={{ ...field, color: "#9f251d" }}>{t("Rejeter")}</button>
+          <button type="button" disabled={busyId === row.expense.id} onClick={() => void decide(row.expense.id, "REQUEST_CHANGES")} style={field}>{t("Demander des corrections")}</button>
+          <button type="button" disabled={busyId === row.expense.id} onClick={() => void decide(row.expense.id, "REJECT")} style={{ ...field, color: "#9f251d" }}>{t("Rejeter définitivement")}</button>
         </div>
       </article>)}
       {rows.length === 0 && <p style={{ padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>{t("Aucune dépense en attente d’approbation.")}</p>}
