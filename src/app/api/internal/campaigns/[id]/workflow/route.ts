@@ -7,11 +7,17 @@ import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 const schema = z.object({
-  action: z.enum(["submit", "approve", "publish", "suspend", "resume", "complete", "archive", "feature", "unfeature"]),
+  action: z.enum(["submit", "request_changes", "reject", "approve", "publish", "suspend", "resume", "complete", "archive", "feature", "unfeature"]),
   reason: z.string().trim().max(500).optional(),
+}).superRefine((value, ctx) => {
+  if (["request_changes", "reject"].includes(value.action) && !value.reason?.trim()) {
+    ctx.addIssue({ code: "custom", path: ["reason"], message: "A reason is required for this decision." });
+  }
 });
 const permission = {
   submit: "campaigns:submit",
+  request_changes: "campaigns:approve",
+  reject: "campaigns:approve",
   approve: "campaigns:approve",
   publish: "campaigns:publish",
   suspend: "campaigns:suspend",
@@ -42,8 +48,14 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       const timestamps: Prisma.CampaignUpdateInput = {};
       switch (body.action) {
         case "submit":
-          if (before.status !== "DRAFT") throw new Error("INVALID_CAMPAIGN_TRANSITION");
-          status = "PENDING_APPROVAL"; timestamps.submittedAt = now; break;
+          if (before.status !== "DRAFT" && before.status !== "CHANGES_REQUESTED") throw new Error("INVALID_CAMPAIGN_TRANSITION");
+          status = "PENDING_APPROVAL"; timestamps.submittedAt = now; timestamps.rejectionReason = null; break;
+        case "request_changes":
+          if (before.status !== "PENDING_APPROVAL") throw new Error("INVALID_CAMPAIGN_TRANSITION");
+          status = "CHANGES_REQUESTED"; timestamps.rejectionReason = body.reason!.trim(); break;
+        case "reject":
+          if (before.status !== "PENDING_APPROVAL") throw new Error("INVALID_CAMPAIGN_TRANSITION");
+          status = "REJECTED"; active = false; timestamps.rejectionReason = body.reason!.trim(); break;
         case "approve":
           if (before.status !== "PENDING_APPROVAL") throw new Error("INVALID_CAMPAIGN_TRANSITION");
           status = "APPROVED"; timestamps.approvedAt = now; break;
