@@ -117,22 +117,6 @@ describe("complete simulated Tranzak settlement", () => {
       expect(await replayResponse.json()).toMatchObject({ received: true, duplicate: true });
       expect(await prisma.donation.count({ where: { paymentAttemptId: attempt.id } })).toBe(1);
 
-      const diagnosticNow = new Date();
-      const outboxDiagnostic = await prisma.$queryRaw`
-        SELECT
-          "id",
-          "status"::text AS status,
-          "nextAttemptAt",
-          "createdAt",
-          statement_timestamp() AS database_now,
-          "nextAttemptAt" <= ${diagnosticNow} AS eligible_by_node_time,
-          "nextAttemptAt" <= statement_timestamp() AS eligible_by_database_time
-        FROM "EmailOutbox"
-        WHERE "id" = ${outboxBeforeDelivery!.id}
-      `;
-      console.log("EMAIL OUTBOX DIAGNOSTIC:", outboxDiagnostic);
-      console.log("NODE TIME:", diagnosticNow.toISOString());
-
       const deliveryResponse = await deliverReceiptOutbox(new Request("https://soaty.test/api/cron/payment-email-outbox", {
         method: "GET",
         headers: { authorization: "Bearer " + outboxSecret },
