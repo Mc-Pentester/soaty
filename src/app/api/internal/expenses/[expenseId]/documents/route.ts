@@ -18,7 +18,7 @@ export async function POST(request: Request, context: { params: Promise<{ expens
     const { expenseId } = await context.params;
     const expense = await prisma.expense.findUnique({ where: { id: expenseId }, select: { id: true, approval: { select: { status: true, submittedById: true } } } });
     if (!expense) return NextResponse.json({ error: "EXPENSE_NOT_FOUND" }, { status: 404 });
-    if (![ExpenseApprovalStatus.PENDING, ExpenseApprovalStatus.CHANGES_REQUESTED].includes(expense.approval?.status ?? ExpenseApprovalStatus.REJECTED)) return NextResponse.json({ error: "EXPENSE_APPROVAL_LOCKED" }, { status: 409 });
+    if (!(expense.approval?.status === ExpenseApprovalStatus.PENDING || expense.approval?.status === ExpenseApprovalStatus.CHANGES_REQUESTED)) return NextResponse.json({ error: "EXPENSE_APPROVAL_LOCKED" }, { status: 409 });
     if (expense.approval?.status === ExpenseApprovalStatus.CHANGES_REQUESTED && expense.approval.submittedById !== actor.id) return NextResponse.json({ error: "EXPENSE_OWNER_REQUIRED" }, { status: 403 });
 
     const contentType = request.headers.get("content-type") ?? "";
@@ -44,7 +44,7 @@ export async function POST(request: Request, context: { params: Promise<{ expens
 
     const document = await prisma.$transaction(async (tx) => {
       const currentApproval = await tx.expenseApproval.findUnique({ where: { expenseId }, select: { status: true } });
-      if (![ExpenseApprovalStatus.PENDING, ExpenseApprovalStatus.CHANGES_REQUESTED].includes(currentApproval?.status ?? ExpenseApprovalStatus.REJECTED)) throw new Error("EXPENSE_APPROVAL_LOCKED");
+      if (!(currentApproval?.status === ExpenseApprovalStatus.PENDING || currentApproval?.status === ExpenseApprovalStatus.CHANGES_REQUESTED)) throw new Error("EXPENSE_APPROVAL_LOCKED");
       const created = await tx.expenseDocument.create({
         data: {
           expenseId, storageKey, originalName, mimeType: candidate.type,
