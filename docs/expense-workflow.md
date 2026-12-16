@@ -23,7 +23,7 @@
 - Les justificatifs sont stockés dans un bucket privé; aucune URL publique n'est acceptée.
 - Les justificatifs ne sont pas supprimables depuis l'interface afin de préserver les preuves et la piste d'audit.
 - Les anciennes dépenses sont conservées avec leur état d'approbation historique.
-- La migration `20261216190000_expense_change_request_workflow` ajoute l'état de correction sans réécrire les dépenses existantes.
+- Les migrations `20261216190000_expense_change_request_workflow` et `20261216190100_expense_change_request_constraint` ajoutent l'état de correction et adaptent la contrainte sans réécrire les dépenses existantes.
 
 ## Déploiement
 
