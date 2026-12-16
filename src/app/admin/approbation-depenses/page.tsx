@@ -13,7 +13,7 @@ type Approval = {
   submittedBy: { id: string; name: string; email: string } | null;
   expense: {
     id: string; description: string; amountMinor: string; currency: "HTG" | "USD";
-    category: string; incurredAt: string; createdAt: string;
+    category: string; incurredAt: string; createdAt: string; requestReason: string | null;
     documents: { id: string; originalName: string; mimeType: string; sizeBytes: number }[];
     budget: { name: string } | null;
   };
@@ -81,6 +81,7 @@ export default function ExpenseApprovalsPage() {
           <div><h2 style={{ margin: "0 0 6px", fontSize: 20 }}>{row.expense.description}</h2><p style={{ margin: 0, color: "var(--muted)" }}>{row.expense.category} · {new Date(row.expense.incurredAt).toLocaleDateString(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT")} · {t("Demande du")} {new Date(row.createdAt).toLocaleDateString(localeFor(lang))}</p></div>
           <strong style={{ fontSize: 21, whiteSpace: "nowrap" }}>{money(row.expense.amountMinor, row.expense.currency, localeFor(lang))}</strong>
         </div>
+        <p style={{ marginBottom: 8 }}>{t("Motif de la demande :")} {row.expense.requestReason ?? "—"}</p>
         <p style={{ marginBottom: 8 }}>{t("Soumise par :")} <strong>{row.submittedBy?.name ?? t("Compte historique")}</strong>{row.expense.budget ? " · " + t("Budget :") + " " + row.expense.budget.name : " · " + t("Sans imputation budgétaire")}</p>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", margin: "12px 0" }}>
           {row.expense.documents.map(doc => <a key={doc.id} href={"/api/internal/expense-documents/" + encodeURIComponent(doc.id)} style={{ color: "var(--brand)", overflowWrap: "anywhere" }}>{doc.originalName} ({Math.ceil(doc.sizeBytes / 1024)} {t("Ko")})</a>)}
