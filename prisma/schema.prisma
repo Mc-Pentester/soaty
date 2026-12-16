@@ -24,6 +24,8 @@ enum UserRole {
 enum CampaignStatus {
   DRAFT
   PENDING_APPROVAL
+  CHANGES_REQUESTED
+  REJECTED
   APPROVED
   PUBLISHED
   SUSPENDED
@@ -178,6 +180,7 @@ model User {
   active Boolean @default(true)
   sessionVersion Int @default(0)
   createdAt DateTime @default(now())
+  createdCampaigns Campaign[] @relation("CampaignCreator")
   donations Donation[] @relation("RecordedDonations")
   auditEntries AuditLog[]
   emailVerificationTokens EmailVerificationToken[]
@@ -251,6 +254,9 @@ model Campaign {
   suspendedAt DateTime?
   completedAt DateTime?
   archivedAt DateTime?
+  rejectionReason String?
+  createdById String?
+  createdBy User? @relation("CampaignCreator", fields: [createdById], references: [id], onDelete: SetNull)
   active Boolean @default(true)
   targetMinor BigInt @default(0)
   targetCurrency Currency @default(HTG)
@@ -262,6 +268,7 @@ model Campaign {
   budgets Budget[]
   auditEntries AuditLog[]
   createdAt DateTime @default(now())
+  @@index([createdById, status, createdAt])
   @@index([status, publishedAt])
   @@index([featured, status])
 }
