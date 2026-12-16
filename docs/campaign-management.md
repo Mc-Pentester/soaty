@@ -8,13 +8,13 @@
 - Les campagnes existantes actives sont migrées vers `PUBLISHED` pour préserver leur visibilité lors du déploiement.
 
 ## Cycle de vie
-`DRAFT → PENDING_APPROVAL → APPROVED → PUBLISHED → SUSPENDED → PUBLISHED`
+`DRAFT → PENDING_APPROVAL → CHANGES_REQUESTED → PENDING_APPROVAL → APPROVED → PUBLISHED → SUSPENDED → PUBLISHED`\n\nUne demande de correction ou un refus depuis `PENDING_APPROVAL` exige un motif. `REJECTED` est un état terminal; une campagne refusée ne peut pas être resoumise.
 
 Une campagne publiée peut aussi passer à `COMPLETED`; les campagnes terminées, suspendues ou approuvées peuvent ensuite être archivées. Les transitions sont contrôlées côté serveur et enregistrées dans `AuditLog`.
 
 ## Permissions
 - `ADMIN`: gestion, soumission, approbation, publication, suspension, archivage et mise en avant.
-- `PROJECT_MANAGER`: création, modification des brouillons et soumission pour approbation.
+- `PROJECT_MANAGER`: création, modification de ses propres brouillons ou campagnes retournées pour correction et soumission/resoumission. Il ne peut ni consulter ni modifier les campagnes d’un autre responsable.
 - `TREASURER`: approbation, suspension et archivage; ne peut pas publier.
 - `COLLECTOR`: lecture des campagnes publiées uniquement.
 
