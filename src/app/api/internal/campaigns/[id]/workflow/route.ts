@@ -41,6 +41,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const campaign = await prisma.$transaction(async tx => {
       const before = await tx.campaign.findUnique({ where: { id } });
       if (!before) return null;
+      if (body.action === "submit" && actor.role === "PROJECT_MANAGER" && before.createdById !== actor.id) {
+        throw new Error("CAMPAIGN_NOT_OWNED");
+      }
       const now = new Date();
       let status = before.status;
       let active = before.active;
@@ -94,6 +97,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   } catch (error) {
     if (error instanceof Error && error.message === "INVALID_CAMPAIGN_TRANSITION") return NextResponse.json({ error: "INVALID_CAMPAIGN_TRANSITION" }, { status: 409 });
     if (error instanceof Error && error.message === "CAMPAIGN_MUST_BE_PUBLISHED") return NextResponse.json({ error: "CAMPAIGN_MUST_BE_PUBLISHED" }, { status: 409 });
+    if (error instanceof Error && error.message === "CAMPAIGN_NOT_OWNED") return NextResponse.json({ error: "CAMPAIGN_NOT_OWNED" }, { status: 403 });
     return fail(error);
   }
 }
