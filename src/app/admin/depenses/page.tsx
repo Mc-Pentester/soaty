@@ -153,6 +153,7 @@ export default function ExpensesPage() {
                   <label>{t("Devise")}<select value={currency} onChange={e => setCurrency(e.target.value as "HTG" | "USD")} style={field}><option value="HTG">HTG</option><option value="USD">USD</option></select></label>
                   <label>{t("Catégorie")}<select value={category} onChange={e => setCategory(e.target.value)} style={field}>{categories.map(x => <option key={x}>{x}</option>)}</select></label>
                   <label>{t("Date de la dépense")}<input required type="date" value={incurredAt} onChange={e => setIncurredAt(e.target.value)} style={field} /></label>
+                  <label>{t("Budget à imputer (facultatif)")}<select value={budgetId} onChange={e => setBudgetId(e.target.value)} style={field}><option value="">Aucun budget</option>{budgets.filter(item => item.currency === currency && incurredAt >= item.startsAt.slice(0, 10) && incurredAt <= item.endsAt.slice(0, 10)).map(item => <option key={item.id} value={item.id}>{item.scopeName} — {item.name}</option>)}</select></label>
                   <label>{t("Motif des corrections")}<textarea required minLength={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} style={field} /></label>
                   <div style={{ display: "flex", gap: 8 }}><button disabled={busy} type="submit" style={{ ...field, background: "var(--brand)", color: "white" }}>{t("Resoumettre")}</button><button type="button" onClick={() => setEditingId(null)} style={field}>{t("Annuler")}</button></div>
                 </form>}
