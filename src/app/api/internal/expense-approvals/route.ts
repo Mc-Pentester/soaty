@@ -36,6 +36,7 @@ export async function GET() {
             category: true, incurredAt: true, createdAt: true,
             documents: { select: { id: true, originalName: true, mimeType: true, sizeBytes: true } },
             budget: { select: { name: true } },
+            auditEntries: { where: { action: "CREATE" }, orderBy: { createdAt: "asc" }, take: 1, select: { reason: true } },
           },
         },
       },
@@ -43,7 +44,7 @@ export async function GET() {
     return NextResponse.json({
       approvals: approvals.map(({ expense, ...approval }) => ({
         ...approval,
-        expense: { ...expense, amountMinor: expense.amountMinor.toString() },
+        expense: { ...expense, amountMinor: expense.amountMinor.toString(), requestReason: expense.auditEntries[0]?.reason ?? null },
       })),
     }, { headers: { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } });
   } catch (error) { return fail(error); }
