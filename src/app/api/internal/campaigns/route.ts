@@ -5,6 +5,7 @@ import { AuthorizationError, requirePermission } from "@/lib/authorization";
 import { hasPermission } from "@/lib/permissions";
 import { InvalidJsonBodyError, parseJsonBody } from "@/lib/request-json";
 import { prisma } from "@/lib/prisma";
+import { canEditCampaign, canProjectManagerAccessCampaign } from "@/lib/campaign-workflow";
 
 export const runtime = "nodejs";
 const amount = z.string().regex(/^\d{1,12}(?:\.\d{1,2})?$/).transform((v) => {
@@ -97,8 +98,8 @@ export async function PATCH(request: Request) {
     const row = await prisma.$transaction(async tx => {
       const before = await tx.campaign.findUnique({ where: { id: v.id } });
       if (!before) return null;
-      if (actor.role === "PROJECT_MANAGER" && before.createdById !== actor.id) throw new Error("CAMPAIGN_NOT_OWNED");
-      if (before.status !== "DRAFT" && before.status !== "CHANGES_REQUESTED") throw new Error("CAMPAIGN_NOT_EDITABLE");
+      if (actor.role === "PROJECT_MANAGER" && !canProjectManagerAccessCampaign(before.createdById, actor.id)) throw new Error("CAMPAIGN_NOT_OWNED");
+      if (!canEditCampaign(before.status)) throw new Error("CAMPAIGN_NOT_EDITABLE");
       const starts = v.startsAt === undefined ? before.startsAt : v.startsAt ? new Date(v.startsAt) : null;
       const ends = v.endsAt === undefined ? before.endsAt : v.endsAt ? new Date(v.endsAt) : null;
       if (starts && ends && ends <= starts) throw new Error("INVALID_DATE_RANGE");
