@@ -5,6 +5,7 @@ import { AuthorizationError, requirePermission } from "@/lib/authorization";
 import { hasPermission } from "@/lib/permissions";
 import { InvalidJsonBodyError, parseJsonBody } from "@/lib/request-json";
 import { prisma } from "@/lib/prisma";
+import { canEditCampaign, canProjectManagerAccessCampaign } from "@/lib/campaign-workflow";
 
 export const runtime = "nodejs";
 const amount = z.string().regex(/^\d{1,12}(?:\.\d{1,2})?$/).transform((v) => {
@@ -44,9 +45,14 @@ function fail(e: unknown) {
 export async function GET() {
   try {
     const actor = await requirePermission("campaigns:read");
-    const canReview = hasPermission(actor.role, "campaigns:manage") || hasPermission(actor.role, "campaigns:approve");
+    const canReviewAll = hasPermission(actor.role, "campaigns:approve");
+    const where = canReviewAll
+      ? {}
+      : hasPermission(actor.role, "campaigns:manage")
+        ? { createdById: actor.id }
+        : { status: "PUBLISHED" as const, active: true };
     const rows = await prisma.campaign.findMany({
-      where: canReview ? {} : { status: "PUBLISHED", active: true },
+      where,
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     });
     return NextResponse.json({
@@ -75,7 +81,7 @@ export async function POST(request: Request) {
         needs: v.needs ?? [], objectives: v.objectives ?? [], milestones: v.milestones ?? [],
         coverImageUrl: v.coverImageUrl ?? null, galleryUrls: v.galleryUrls ?? [], targetMinor: v.targetAmount, targetCurrency: v.targetCurrency,
         startsAt: v.startsAt ? new Date(v.startsAt) : null, endsAt: v.endsAt ? new Date(v.endsAt) : null,
-        status: "DRAFT", active: false,
+        status: "DRAFT", active: false, createdById: actor.id,
       } });
       const campaign = await tx.campaign.update({ where: { id: created.id }, data: { slug: slugify(v.title) + "-" + created.id.slice(-6) } });
       await tx.auditLog.create({ data: { action: "CREATE", entityType: "Campaign", entityId: campaign.id, campaignId: campaign.id, actorId: actor.id,
@@ -92,7 +98,8 @@ export async function PATCH(request: Request) {
     const row = await prisma.$transaction(async tx => {
       const before = await tx.campaign.findUnique({ where: { id: v.id } });
       if (!before) return null;
-      if (before.status !== "DRAFT") throw new Error("CAMPAIGN_NOT_EDITABLE");
+      if (actor.role === "PROJECT_MANAGER" && !canProjectManagerAccessCampaign(before.createdById, actor.id)) throw new Error("CAMPAIGN_NOT_OWNED");
+      if (!canEditCampaign(before.status)) throw new Error("CAMPAIGN_NOT_EDITABLE");
       const starts = v.startsAt === undefined ? before.startsAt : v.startsAt ? new Date(v.startsAt) : null;
       const ends = v.endsAt === undefined ? before.endsAt : v.endsAt ? new Date(v.endsAt) : null;
       if (starts && ends && ends <= starts) throw new Error("INVALID_DATE_RANGE");
@@ -122,6 +129,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ campaign: serialize(row) });
   } catch (e) {
     if (e instanceof Error && e.message === "CAMPAIGN_NOT_EDITABLE") return NextResponse.json({ error: "CAMPAIGN_NOT_EDITABLE" }, { status: 409 });
+    if (e instanceof Error && e.message === "CAMPAIGN_NOT_OWNED") return NextResponse.json({ error: "CAMPAIGN_NOT_OWNED" }, { status: 403 });
     if (e instanceof Error && e.message === "INVALID_DATE_RANGE") return NextResponse.json({ error: "INVALID_DATE_RANGE" }, { status: 400 });
     return fail(e);
   }
