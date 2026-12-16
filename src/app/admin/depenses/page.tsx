@@ -6,7 +6,7 @@ import { adminFormText } from "@/lib/admin-form-language";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type ExpenseDocument = { id: string; originalName: string; mimeType: string; sizeBytes: number; createdAt: string };
-type Expense = { id: string; description: string; amountMinor: string; currency: "HTG" | "USD"; category: string; documents: ExpenseDocument[]; approval: { status: "PENDING" | "APPROVED" | "REJECTED" | "CHANGES_REQUESTED"; decisionReason?: string | null } | null; incurredAt: string; createdAt: string };
+type Expense = { id: string; budgetId?: string | null; description: string; amountMinor: string; currency: "HTG" | "USD"; category: string; documents: ExpenseDocument[]; approval: { status: "PENDING" | "APPROVED" | "REJECTED" | "CHANGES_REQUESTED"; decisionReason?: string | null } | null; incurredAt: string; createdAt: string };
 type Payload = { expenses: Expense[]; page: number; total: number; totalPages: number };
 type BudgetOption = { id: string; name: string; amountMinor: string; currency: "HTG" | "USD"; scopeName: string; startsAt: string; endsAt: string };
 const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
@@ -65,7 +65,7 @@ export default function ExpensesPage() {
     setCurrency(row.currency);
     setCategory(row.category);
     setIncurredAt(new Date(row.incurredAt).toISOString().slice(0, 10));
-    setBudgetId("");
+    setBudgetId(row.budgetId ?? "");
     setReason(row.approval?.decisionReason ?? "");
     setError(""); setMessage("");
   }
