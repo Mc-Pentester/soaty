@@ -5,15 +5,15 @@ import { z } from "zod";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
 import { InvalidJsonBodyError, parseJsonBody } from "@/lib/request-json";
 import { prisma } from "@/lib/prisma";
+import { STAFF_ROLES } from "@/lib/roles";
 
 export const runtime = "nodejs";
 const USERS_PER_PAGE = 20;
-// Ordinary admins manage operational staff; ADMIN accounts are platform-managed.
-const STAFF_ROLES = [UserRole.TREASURER, UserRole.COLLECTOR, UserRole.PROJECT_MANAGER];
+// Platform ADMIN and SUPERADMIN accounts remain separately managed.
 const createUserSchema = z.object({
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   name: z.string().trim().min(2).max(120),
-  role: z.enum(["TREASURER", "COLLECTOR", "PROJECT_MANAGER"]),
+  role: z.enum(STAFF_ROLES),
   password: z.string().min(14).max(128),
 });
 const updateUserSchema = z.object({
