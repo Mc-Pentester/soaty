@@ -27,9 +27,15 @@ export async function settleTranzakAttempt(input: {
     // where two different attempts both receive a successful provider confirmation.
     await tx.$queryRaw`SELECT "id" FROM "DonationIntent" WHERE "id" = ${attempt.donationIntentId} FOR UPDATE`;
 
-    await tx.providerWebhookEvent.create({
-      data: { id: input.eventId, provider: "TRANZAK", eventType: input.eventType, transactionId: input.transactionId },
+    // PostgreSQL ON CONFLICT DO NOTHING makes webhook replay detection atomic.
+    // A replay is a normal idempotent outcome, not a Prisma P2002 exception.
+    const insertedEvent = await tx.providerWebhookEvent.createMany({
+      data: [{ id: input.eventId, provider: "TRANZAK", eventType: input.eventType, transactionId: input.transactionId }],
+      skipDuplicates: true,
     });
+    if (insertedEvent.count === 0) {
+      return { status: input.status, reference: attempt.reference, duplicatePayment: false, duplicateEvent: true };
+    }
 
     const current = await tx.paymentAttempt.findUnique({ where: { id: attempt.id } });
     if (!current) throw new Error("PAYMENT_ATTEMPT_NOT_FOUND");
@@ -109,7 +115,7 @@ export async function settleTranzakAttempt(input: {
             },
           },
         });
-        return { status: input.status, reference: attempt.reference, duplicatePayment: true };
+        return { status: input.status, reference: attempt.reference, duplicatePayment: true, duplicateEvent: false };
       }
 
       const existingDonation = await tx.donation.findUnique({ where: { paymentAttemptId: attempt.id } });
@@ -193,7 +199,7 @@ export async function settleTranzakAttempt(input: {
           before: { status: current.status }, after: { status: "FAILED", provider: "TRANZAK" } },
       });
     }
-    return { status: input.status, reference: attempt.reference, duplicatePayment: false };
+    return { status: input.status, reference: attempt.reference, duplicatePayment: false, duplicateEvent: false };
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
