@@ -1,7 +1,8 @@
 # Phase 8.3 — Bénéficiaires et programmes humanitaires
 
 ## Périmètre livré
-- Dossiers familiaux avec responsable légal, téléphone, localité, taille du foyer facultative et consentement horodaté.
+- Dossiers individuels par enfant, avec nom, code bénéficiaire unique, tranche d’âge et genre facultatif.
+- Jusqu’à trois responsables légaux par dossier familial, avec nom et téléphone.
 - Profils bénéficiaires pseudonymisés par référence interne, tranche d'âge et genre facultatif.
 - Programmes scolaires, alimentaires, sanitaires et généraux avec cycle de vie brouillon/actif/en pause/terminé/archivé.
 - Inscriptions des bénéficiaires aux programmes.
@@ -11,8 +12,8 @@
 
 ## Protection de l'enfance et confidentialité
 - Aucun nom d'enfant, date de naissance exacte, photographie, adresse précise ou diagnostic médical n'est demandé par ces écrans.
-- Les enfants sont désignés par des références internes générées par le serveur.
-- Les informations du responsable légal sont limitées au nom, téléphone et à la localité, nécessaires au suivi.
+- Chaque enfant possède un dossier et une référence interne unique générée par le serveur. Les listes permettent une recherche par nom ou code.
+- Jusqu’à trois responsables légaux peuvent être associés au dossier familial; leurs informations sont limitées au nom et au téléphone. La localité reste une information du foyer.
 - Le consentement du responsable légal est obligatoire à la création du dossier familial et horodaté.
 - Les API sont internes, vérifient les permissions côté serveur à chaque requête et renvoient les réponses sensibles avec `Cache-Control: private, no-store`.
 - Aucune donnée de bénéficiaire n'est publiée sur le portail de dons.
