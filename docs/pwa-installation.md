@@ -13,7 +13,7 @@ Le manifeste configure le nom, l’icône, la couleur du thème, l’écran de l
 
 - Les navigations restent réseau d'abord. Si le réseau est indisponible, le navigateur reçoit uniquement la page publique `/offline.html`.
 - Seuls les fichiers immuables `/_next/static/*`, l'icône publique et le manifeste peuvent être mis en cache.
-- Les requêtes `/api/*), sessions, espaces privés, données personnelles, justificatifs et parcours de paiement ne sont jamais mis en cache par ce Service Worker.
+- Les requêtes `/api/*`, sessions, espaces privés, données personnelles, justificatifs et parcours de paiement ne sont jamais mis en cache par ce Service Worker.
 - Les écritures ne sont jamais interceptées. La synchronisation des brouillons chiffrés reste gérée par IndexedDB et `/api/sync/offline`.
 - Un paiement ne peut être considéré comme confirmé qu'après validation en ligne côté serveur et par le prestataire.
 
