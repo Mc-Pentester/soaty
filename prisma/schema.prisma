@@ -187,6 +187,7 @@ model User {
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens PasswordResetToken[]
   uploadedExpenseDocuments ExpenseDocument[]
+  uploadedBeneficiaryPhotos Beneficiary[] @relation("BeneficiaryPhotoUploader")
   submittedExpenseApprovals ExpenseApproval[] @relation("ExpenseApprovalSubmitter")
   decidedExpenseApprovals ExpenseApproval[] @relation("ExpenseApprovalDecider")
   createdTreasuryAccounts TreasuryAccount[] @relation("TreasuryAccountCreator")
@@ -549,6 +550,13 @@ model Beneficiary {
   id String @id @default(cuid())
   reference String @unique
   name String @default("")
+  photoStorageKey String? @unique
+  photoMimeType String?
+  photoSizeBytes Int?
+  photoSha256 String?
+  photoConsentAt DateTime?
+  photoUploadedById String?
+  photoUploadedBy User? @relation("BeneficiaryPhotoUploader", fields: [photoUploadedById], references: [id], onDelete: SetNull)
   familyId String
   family BeneficiaryFamily @relation(fields: [familyId], references: [id], onDelete: Restrict)
   ageBand BeneficiaryAgeBand
