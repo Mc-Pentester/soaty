@@ -6,7 +6,7 @@ import { adminFormText } from "@/lib/admin-form-language";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type ExpenseDocument = { id: string; originalName: string; mimeType: string; sizeBytes: number; createdAt: string };
-type Expense = { id: string; description: string; amountMinor: string; currency: "HTG" | "USD"; category: string; documents: ExpenseDocument[]; approval: { status: "PENDING" | "APPROVED" | "REJECTED" } | null; incurredAt: string; createdAt: string };
+type Expense = { id: string; budgetId?: string | null; description: string; amountMinor: string; currency: "HTG" | "USD"; category: string; documents: ExpenseDocument[]; approval: { status: "PENDING" | "APPROVED" | "REJECTED" | "CHANGES_REQUESTED"; decisionReason?: string | null } | null; incurredAt: string; createdAt: string };
 type Payload = { expenses: Expense[]; page: number; total: number; totalPages: number };
 type BudgetOption = { id: string; name: string; amountMinor: string; currency: "HTG" | "USD"; scopeName: string; startsAt: string; endsAt: string };
 const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
@@ -24,6 +24,7 @@ export default function ExpensesPage() {
   const [category, setCategory] = useState("Transport"); const [incurredAt, setIncurredAt] = useState(new Date().toISOString().slice(0, 10));
   const [reason, setReason] = useState(""); const [uploadBusyId, setUploadBusyId] = useState<string | null>(null);
   const [budgetId, setBudgetId] = useState(""); const [budgets, setBudgets] = useState<BudgetOption[]>([]);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [search, setSearch] = useState(""); const [searchInput, setSearchInput] = useState(""); const [currencyFilter, setCurrencyFilter] = useState("");
   const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [message, setMessage] = useState("");
 
@@ -55,6 +56,40 @@ export default function ExpensesPage() {
       await load(page);
     } catch (e) { setError(e instanceof Error ? e.message : "Erreur réseau."); }
     finally { setUploadBusyId(null); }
+  }
+
+  function beginCorrection(row: Expense) {
+    setEditingId(row.id);
+    setDescription(row.description);
+    setAmount((Number(row.amountMinor) / 100).toFixed(2));
+    setCurrency(row.currency);
+    setCategory(row.category);
+    setIncurredAt(new Date(row.incurredAt).toISOString().slice(0, 10));
+    setBudgetId(row.budgetId ?? "");
+    setReason(row.approval?.decisionReason ?? "");
+    setError(""); setMessage("");
+  }
+
+  async function resubmitCorrection(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingId) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const response = await fetch("/api/internal/expenses/" + encodeURIComponent(editingId), {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          description, amount, currency, category,
+          incurredAt: new Date(incurredAt + "T12:00:00.000Z").toISOString(),
+          budgetId: budgetId || null, reason,
+        }),
+      });
+      const data = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(data.error ?? "Correction impossible.");
+      setEditingId(null); setMessage(t("Demande corrigée et soumise à nouveau pour approbation."));
+      setDescription(""); setAmount(""); setReason(""); setBudgetId("");
+      await load(page);
+    } catch (e) { setError(e instanceof Error ? e.message : "Erreur réseau."); }
+    finally { setBusy(false); }
   }
 
   async function create(event: FormEvent<HTMLFormElement>) {
@@ -103,12 +138,27 @@ export default function ExpensesPage() {
             <td style={{ padding: 12 }}>{row.description}</td>
             <td style={{ padding: 12 }}>{row.category}</td>
             <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(row.amountMinor, row.currency)}</td>
-            <td style={{ padding: 12, whiteSpace: "nowrap" }}>{row.approval?.status === "APPROVED" ? t("Approuvée") : row.approval?.status === "REJECTED" ? t("Rejetée") : t("En attente")}</td>
+            <td style={{ padding: 12, whiteSpace: "nowrap" }}>{row.approval?.status === "APPROVED" ? t("Approuvée") : row.approval?.status === "REJECTED" ? t("Rejetée") : row.approval?.status === "CHANGES_REQUESTED" ? t("Corrections demandées") : t("En attente")}</td>
             <td style={{ padding: 12, minWidth: 230 }}>
               <div style={{ display: "grid", gap: 6 }}>
                 {row.documents.map(document => <a key={document.id} href={"/api/internal/expense-documents/" + encodeURIComponent(document.id)} download style={{ overflowWrap: "anywhere" }}>{document.originalName}</a>)}
                 {row.documents.length === 0 && <span>—</span>}
-                {row.approval?.status === "PENDING" && <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--brand)", cursor: uploadBusyId === row.id ? "wait" : "pointer" }}>
+                {row.approval?.status === "CHANGES_REQUESTED" && <>
+                  <p style={{ margin: "4px 0", color: "#8a5a00", fontSize: 12 }}>{t("Correction demandée :")} {row.approval.decisionReason}</p>
+                  <button type="button" onClick={() => beginCorrection(row)} style={field}>{t("Corriger et resoumettre")}</button>
+                </>}
+                {editingId === row.id && <form onSubmit={resubmitCorrection} style={{ display: "grid", gap: 8, minWidth: 260, marginTop: 8 }}>
+                  <label>{t("Description")}<input required minLength={3} maxLength={240} value={description} onChange={e => setDescription(e.target.value)} style={field} /></label>
+                  <label>{t("Montant")}<input required type="number" min="0.01" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} style={field} /></label>
+                  <label>{t("Devise")}<select value={currency} onChange={e => setCurrency(e.target.value as "HTG" | "USD")} style={field}><option value="HTG">HTG</option><option value="USD">USD</option></select></label>
+                  <label>{t("Catégorie")}<select value={category} onChange={e => setCategory(e.target.value)} style={field}>{categories.map(x => <option key={x}>{x}</option>)}</select></label>
+                  <label>{t("Date de la dépense")}<input required type="date" value={incurredAt} onChange={e => setIncurredAt(e.target.value)} style={field} /></label>
+                  <label>{t("Budget à imputer (facultatif)")}<select value={budgetId} onChange={e => setBudgetId(e.target.value)} style={field}><option value="">Aucun budget</option>{budgets.filter(item => item.currency === currency && incurredAt >= item.startsAt.slice(0, 10) && incurredAt <= item.endsAt.slice(0, 10)).map(item => <option key={item.id} value={item.id}>{item.scopeName} — {item.name}</option>)}</select></label>
+                  <label>{t("Motif des corrections")}<textarea required minLength={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} style={field} /></label>
+                  <div style={{ display: "flex", gap: 8 }}><button disabled={busy} type="submit" style={{ ...field, background: "var(--brand)", color: "white" }}>{t("Resoumettre")}</button><button type="button" onClick={() => setEditingId(null)} style={field}>{t("Annuler")}</button></div>
+                </form>}
+
+                {(row.approval?.status === "PENDING" || row.approval?.status === "CHANGES_REQUESTED") && <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--brand)", cursor: uploadBusyId === row.id ? "wait" : "pointer" }}>
                   {uploadBusyId === row.id ? t("Téléversement…") : t("Ajouter un justificatif")}
                   <input type="file" accept="application/pdf,image/jpeg,image/png" disabled={uploadBusyId !== null} onChange={async e => { const input = e.currentTarget; const file = input.files?.[0]; if (file) await uploadDocument(row.id, file); input.value = ""; }} style={{ maxWidth: 150, fontSize: 11 }} />
                 </label>}

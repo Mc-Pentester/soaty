@@ -1,0 +1,1 @@
+ALTER TYPE "ExpenseApprovalStatus" ADD VALUE 'CHANGES_REQUESTED';

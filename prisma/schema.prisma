@@ -85,6 +85,7 @@ enum ExpenseApprovalStatus {
   PENDING
   APPROVED
   REJECTED
+  CHANGES_REQUESTED
 }
 
 enum TreasuryAccountType {

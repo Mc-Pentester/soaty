@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
+import { ExpenseApprovalStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { putPrivateDocument, safeDocumentName, validateExpenseDocument } from "@/lib/private-document-storage";
 import { readLimitedBytes } from "@/lib/read-limited-bytes";
@@ -15,9 +16,10 @@ export async function POST(request: Request, context: { params: Promise<{ expens
   try {
     const actor = await requirePermission("expenses:create");
     const { expenseId } = await context.params;
-    const expense = await prisma.expense.findUnique({ where: { id: expenseId }, select: { id: true, approval: { select: { status: true } } } });
+    const expense = await prisma.expense.findUnique({ where: { id: expenseId }, select: { id: true, approval: { select: { status: true, submittedById: true } } } });
     if (!expense) return NextResponse.json({ error: "EXPENSE_NOT_FOUND" }, { status: 404 });
-    if (expense.approval?.status !== "PENDING") return NextResponse.json({ error: "EXPENSE_APPROVAL_LOCKED" }, { status: 409 });
+    if (!(expense.approval?.status === ExpenseApprovalStatus.PENDING || expense.approval?.status === ExpenseApprovalStatus.CHANGES_REQUESTED)) return NextResponse.json({ error: "EXPENSE_APPROVAL_LOCKED" }, { status: 409 });
+    if (expense.approval?.status === ExpenseApprovalStatus.CHANGES_REQUESTED && expense.approval.submittedById !== actor.id) return NextResponse.json({ error: "EXPENSE_OWNER_REQUIRED" }, { status: 403 });
 
     const contentType = request.headers.get("content-type") ?? "";
     if (!contentType.toLowerCase().startsWith("multipart/form-data;")) {
@@ -41,8 +43,9 @@ export async function POST(request: Request, context: { params: Promise<{ expens
     storedKey = storageKey;
 
     const document = await prisma.$transaction(async (tx) => {
-      const currentApproval = await tx.expenseApproval.findUnique({ where: { expenseId }, select: { status: true } });
-      if (currentApproval?.status !== "PENDING") throw new Error("EXPENSE_APPROVAL_LOCKED");
+      const currentApproval = await tx.expenseApproval.findUnique({ where: { expenseId }, select: { status: true, submittedById: true } });
+      if (!(currentApproval?.status === ExpenseApprovalStatus.PENDING || currentApproval?.status === ExpenseApprovalStatus.CHANGES_REQUESTED)) throw new Error("EXPENSE_APPROVAL_LOCKED");
+      if (currentApproval.status === ExpenseApprovalStatus.CHANGES_REQUESTED && currentApproval.submittedById !== actor.id) throw new Error("EXPENSE_OWNER_REQUIRED");
       const created = await tx.expenseDocument.create({
         data: {
           expenseId, storageKey, originalName, mimeType: candidate.type,
@@ -72,6 +75,7 @@ export async function POST(request: Request, context: { params: Promise<{ expens
     if (error instanceof Error && error.message === "DOCUMENT_STORAGE_NOT_CONFIGURED") return NextResponse.json({ error: "DOCUMENT_STORAGE_NOT_CONFIGURED" }, { status: 503 });
     if (error instanceof Error && error.message === "DOCUMENT_STORAGE_CONFIGURATION_INVALID") return NextResponse.json({ error: "DOCUMENT_STORAGE_CONFIGURATION_INVALID" }, { status: 503 });
     if (error instanceof Error && error.message === "EXPENSE_APPROVAL_LOCKED") return NextResponse.json({ error: "EXPENSE_APPROVAL_LOCKED" }, { status: 409 });
+    if (error instanceof Error && error.message === "EXPENSE_OWNER_REQUIRED") return NextResponse.json({ error: "EXPENSE_OWNER_REQUIRED" }, { status: 403 });
     return NextResponse.json({ error: "DOCUMENT_UPLOAD_FAILED" }, { status: 500 });
   }
 }
