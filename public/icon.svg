@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">SOATY</title>
+  <rect width="512" height="512" rx="112" fill="#176b4b"/>
+  <g transform="translate(96 118) scale(2)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 83C18 42 44 14 80 12c36 2 62 30 60 71" fill="none" stroke="#eaf4e7" stroke-width="9"/>
+    <circle cx="59" cy="49" r="10" fill="#eaf4e7"/><circle cx="101" cy="49" r="10" fill="#eaf4e7"/>
+    <path d="M43 79c0-14 6-20 16-20s16 6 16 20M85 79c0-14 6-20 16-20s16 6 16 20" fill="#eaf4e7"/>
+    <path d="M22 86q26-10 58 5 32-15 58-5v26q-29-9-58 7-29-16-58-7z" fill="#1877b9"/>
+    <path d="M80 91v28" stroke="#fff" stroke-width="3"/>
+    <path d="m80 19 5 10 11 1-8 8 2 11-10-5-10 5 2-11-8-8 11-1z" fill="#f4a62a" stroke="#fff" stroke-width="1.5"/>
+  </g>
+</svg>
