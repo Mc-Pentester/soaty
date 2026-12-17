@@ -63,8 +63,11 @@ export function syncOfflineDrafts(ownerId: string) {
 }
 
 /** Fetches only encrypted drafts authorized for the current server session. */
-export async function fetchServerOfflineDrafts(): Promise<ServerEncryptedDraft[]> {
-  const response = await fetch("/api/sync/offline", {
+export async function fetchServerOfflineDrafts(draftId?: string): Promise<ServerEncryptedDraft[]> {
+  const endpoint = draftId
+    ? `/api/sync/offline?draftId=${encodeURIComponent(draftId)}`
+    : "/api/sync/offline";
+  const response = await fetch(endpoint, {
     method: "GET",
     credentials: "same-origin",
     cache: "no-store",
