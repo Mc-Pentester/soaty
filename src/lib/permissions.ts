@@ -68,6 +68,23 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   PROJECT_MANAGER: ["campaigns:manage", "campaigns:read", "campaigns:submit", "donations:read", "recurring-donations:read", "expenses:create", "expenses:read", "budgets:read", "budgets:create", "reports:read",
     "beneficiaries:read", "beneficiaries:manage", "programs:read", "programs:manage",
     "assistance:read", "assistance:manage", "impact:read", "impact:manage"],
+  PROGRAM_MANAGER: [
+    "campaigns:read", "donations:read", "expenses:create", "expenses:read", "budgets:read", "budgets:create", "reports:read",
+    "beneficiaries:read", "beneficiaries:manage", "programs:read", "programs:manage",
+    "assistance:read", "assistance:manage", "impact:read", "impact:manage",
+  ],
+  EXPENSE_MANAGER: ["campaigns:read", "expenses:create", "expenses:read", "expenses:manage", "budgets:read", "programs:read"],
+  FINANCE_APPROVER: ["expenses:read", "expenses:approve", "budgets:read", "reports:read", "audit:read"],
+  ACCOUNTANT: ["donations:read", "donation-intents:read", "refund-cases:read", "recurring-donations:read", "expenses:read", "budgets:read", "treasury:read", "reports:read", "audit:read"],
+  BENEFICIARY_MANAGER: ["beneficiaries:read", "beneficiaries:manage", "programs:read", "assistance:read", "assistance:manage"],
+  IMPACT_OFFICER: ["beneficiaries:read", "programs:read", "assistance:read", "impact:read", "impact:manage", "reports:read"],
+  COMMUNICATIONS_MANAGER: ["campaigns:read", "campaigns:manage", "campaigns:submit", "campaigns:feature"],
+  VOLUNTEER_COORDINATOR: ["campaigns:read", "programs:read", "beneficiaries:read", "assistance:read"],
+  AUDITOR: [
+    "campaigns:read", "donors:read", "donations:read", "donation-intents:read", "refund-cases:read",
+    "recurring-donations:read", "expenses:read", "budgets:read", "treasury:read", "reports:read", "audit:read",
+    "beneficiaries:read", "programs:read", "assistance:read", "impact:read",
+  ],
 };
 
 export function hasPermission(role: UserRole, permission: Permission): boolean {
