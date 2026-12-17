@@ -70,7 +70,9 @@ describe("role permissions", () => {
 
   it("allows treasurers to reconcile donations and read donor records", () => {
     expect(hasPermission("TREASURER", "donations:validate")).toBe(true);
-    expect(hasPermission("TREASURER", "expenses:approve")).toBe(true);
+    expect(hasPermission("TREASURER", "expenses:approve")).toBe(false);
+    expect(hasPermission("TREASURER", "expenses:create")).toBe(false);
+    expect(hasPermission("TREASURER", "expenses:manage")).toBe(false);
     expect(hasPermission("TREASURER", "campaigns:read")).toBe(true);
     expect(hasPermission("TREASURER", "campaigns:approve")).toBe(true);
     expect(hasPermission("TREASURER", "campaigns:publish")).toBe(false);
