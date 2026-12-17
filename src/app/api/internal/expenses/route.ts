@@ -50,6 +50,7 @@ export async function GET(request: Request) {
       ...(category ? { category } : {}),
       ...(from || to ? { incurredAt: { gte: from ?? undefined, lt: to ?? undefined } } : {}),
       ...(query ? { description: { contains: query, mode: "insensitive" } } : {}),
+      ...(scope === "GENERAL" ? { campaignId: null, programId: null } : scope.startsWith("CAMPAIGN:") ? { campaignId: scope.slice(9) } : scope.startsWith("PROGRAM:") ? { programId: scope.slice(8) } : {}),
     };
     const total = await prisma.expense.count({ where });
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -95,8 +96,8 @@ export async function POST(request: Request) {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return NextResponse.json({ expense: serialize(expense) }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
-    if (error instanceof Error && error.message === "BUDGET_NOT_FOUND") return NextResponse.json({ error: "BUDGET_NOT_FOUND" }, { status: 404 });
-    if (error instanceof Error && ["BUDGET_CURRENCY_MISMATCH", "EXPENSE_OUTSIDE_BUDGET_PERIOD"].includes(error.message)) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error instanceof Error && ["BUDGET_NOT_FOUND", "EXPENSE_SCOPE_NOT_FOUND"].includes(error.message)) return NextResponse.json({ error: error.message }, { status: 404 });
+    if (error instanceof Error && ["BUDGET_CURRENCY_MISMATCH", "EXPENSE_OUTSIDE_BUDGET_PERIOD", "EXPENSE_SCOPE_BUDGET_MISMATCH"].includes(error.message)) return NextResponse.json({ error: error.message }, { status: 400 });
     return fail(error);
   }
 }
