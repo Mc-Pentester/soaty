@@ -19,18 +19,17 @@ function authorized(request: Request) {
 
 export async function GET(request: Request) {
   if (!authorized(request)) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
-  const now = new Date();
-  const lockUntil = new Date(now.getTime() + 2 * 60 * 1000);
   const claimed = await prisma.$transaction(async tx => tx.$queryRaw<ClaimedEmail[]>`
     WITH candidates AS (
       SELECT "id" FROM "EmailOutbox"
-      WHERE ("status" = 'PENDING' AND "nextAttemptAt" <= ${now})
-         OR ("status" = 'PROCESSING' AND "lockedUntil" <= ${now})
+      WHERE ("status" = 'PENDING' AND "nextAttemptAt" <= timezone('UTC', CURRENT_TIMESTAMP))
+         OR ("status" = 'PROCESSING' AND "lockedUntil" <= timezone('UTC', CURRENT_TIMESTAMP))
       ORDER BY "createdAt" ASC LIMIT 20 FOR UPDATE SKIP LOCKED
     )
     UPDATE "EmailOutbox" AS outbox
     SET "status" = 'PROCESSING', "attempts" = outbox."attempts" + 1,
-        "lockedUntil" = ${lockUntil}, "updatedAt" = ${now}
+        "lockedUntil" = timezone('UTC', CURRENT_TIMESTAMP) + INTERVAL '2 minutes',
+        "updatedAt" = timezone('UTC', CURRENT_TIMESTAMP)
     FROM candidates WHERE outbox."id" = candidates."id"
     RETURNING outbox."id", outbox."recipient", outbox."subject", outbox."payload", outbox."attempts"
   `);
