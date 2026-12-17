@@ -38,11 +38,12 @@ export async function GET(request:Request) {
     const q=(params.get("q")??"").trim().slice(0,100);
     const page=Number(params.get("page")??"1");
     if(!Number.isSafeInteger(page)||page<1) return NextResponse.json({error:"INVALID_PAGE"},{status:400});
-    const where:Prisma.BeneficiaryFamilyWhereInput=q?{OR:[
-      {reference:{contains:q,mode:"insensitive"}},{guardianName:{contains:q,mode:"insensitive"}},
-      {beneficiaries:{some:{OR:[{reference:{contains:q,mode:"insensitive"}},{name:{contains:q,mode:"insensitive"}}]}}},
-      {guardianPhone:{contains:q,mode:"insensitive"}},{guardian2Name:{contains:q,mode:"insensitive"}},{guardian2Phone:{contains:q,mode:"insensitive"}},{guardian3Name:{contains:q,mode:"insensitive"}},{guardian3Phone:{contains:q,mode:"insensitive"}},{locality:{contains:q,mode:"insensitive"}}
-    ]}:{};
+    const where:Prisma.BeneficiaryFamilyWhereInput=q?{
+      beneficiaries:{some:{OR:[
+        {reference:{contains:q,mode:"insensitive"}},
+        {name:{contains:q,mode:"insensitive"}}
+      ]}}
+    }:{};
     const [total, families]=await Promise.all([
       prisma.beneficiaryFamily.count({where}),
       prisma.beneficiaryFamily.findMany({where,orderBy:{createdAt:"desc"},skip:(page-1)*20,take:20,
