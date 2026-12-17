@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import PublicNavigation from "@/app/components/public-navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -71,9 +72,20 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
   return <main className="soaty-home" id="top">
     <header className="soaty-header"><div className="soaty-header-inner">
       <Link href="/" className="soaty-brand" aria-label="SOATY accueil"><img src="/brand/soaty-logo.svg" alt="SOATY — Sove Avni Timoun Yo" /></Link>
-      <nav className="soaty-nav" aria-label="Navigation principale">
-        <a className="active" href="#top">⌂ {t.home}</a><a href="#mission">{t.about}</a><a href="#mission">{t.actions}</a><a href="#campagnes">{t.campaigns}</a><a href="#faq">{t.faq}</a><a href="#contact">{t.contact}</a>
-      </nav>
+      <PublicNavigation
+        lang={lang}
+        labels={{
+          home: t.home,
+          about: t.about,
+          actions: t.actions,
+          campaigns: t.campaigns,
+          faq: t.faq,
+          contact: t.contact,
+          menu: lang === "ht" ? "Meni" : lang === "en" ? "Menu" : "Menu",
+          close: lang === "ht" ? "Fèmen" : lang === "en" ? "Close" : "Fermer",
+          language: lang === "ht" ? "Lang" : lang === "en" ? "Language" : "Langue",
+        }}
+      />
       <div className="soaty-header-tools"><Link href={"/connexion?lang=" + lang} aria-label="Espace membre" style={{ color: "inherit", fontSize: 12, fontWeight: 700, textDecoration: "none", marginRight: 10 }}>Compte</Link><div className="soaty-languages"><Link href="/?lang=fr" aria-current={lang === "fr" ? "page" : undefined}>FR</Link><Link href="/?lang=ht" aria-current={lang === "ht" ? "page" : undefined}>HT</Link><Link href="/?lang=en" aria-current={lang === "en" ? "page" : undefined}>EN</Link></div><Link className="soaty-donate" href={"/don?lang=" + lang}>♥ <span>{t.donate}</span></Link></div>
     </div></header>
 
