@@ -41,7 +41,8 @@ async function sendOperation(operation: OfflineOperation): Promise<OfflineSyncRe
     }] }),
   });
 
-  if (response.status === 401 || response.status === 403) {
+  if (response.status === 401) return { status: "RETRY" };
+  if (response.status === 403) {
     const payload = await response.json().catch(() => null) as { results?: ApiOperationResult[] } | null;
     if (payload?.results?.[0]?.status === "FORBIDDEN") return { status: "FORBIDDEN" };
     return { status: "FORBIDDEN" };
