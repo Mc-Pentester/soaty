@@ -4,6 +4,7 @@ import { z } from "zod";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
 import { InvalidJsonBodyError, parseJsonBody } from "@/lib/request-json";
 import { prisma } from "@/lib/prisma";
+import { isBudgetLimitExceeded } from "@/lib/budget-control";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -96,7 +97,7 @@ export async function POST(request: Request) {
         });
         const committedMinor = committed._sum.amountMinor ?? 0n;
         const availableMinor = budget.amountMinor - committedMinor;
-        if (approval.expense.amountMinor > availableMinor) throw new Error("BUDGET_LIMIT_EXCEEDED");
+        if (isBudgetLimitExceeded(budget.amountMinor, committedMinor, approval.expense.amountMinor)) throw new Error("BUDGET_LIMIT_EXCEEDED");
       }
 
       const status = input.decision === "APPROVE" ? ExpenseApprovalStatus.APPROVED : input.decision === "REQUEST_CHANGES" ? ExpenseApprovalStatus.CHANGES_REQUESTED : ExpenseApprovalStatus.REJECTED;
