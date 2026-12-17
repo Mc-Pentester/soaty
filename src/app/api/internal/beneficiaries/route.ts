@@ -47,7 +47,7 @@ export async function GET(request:Request) {
       prisma.beneficiaryFamily.count({where}),
       prisma.beneficiaryFamily.findMany({where,orderBy:{createdAt:"desc"},skip:(page-1)*20,take:20,
         select:{id:true,reference:true,guardianName:true,guardianPhone:true,guardian2Name:true,guardian2Phone:true,guardian3Name:true,guardian3Phone:true,locality:true,householdSize:true,consentAt:true,active:true,createdAt:true,
-          beneficiaries:{select:{id:true,reference:true,name:true,ageBand:true,gender:true,active:true,createdAt:true}}}})
+          beneficiaries:{select:{id:true,reference:true,name:true,ageBand:true,gender:true,active:true,photoMimeType:true,photoConsentAt:true,createdAt:true}}}})
     ]);
     return NextResponse.json({families,page,pageSize:20,total,totalPages:Math.max(1,Math.ceil(total/20))},
       {headers:{"Cache-Control":"private, no-store"}});
