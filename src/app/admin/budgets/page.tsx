@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Scope = { id: string; title: string };
 type Budget = {
-  id: string; name: string; amountMinor: string; actualMinor: string; currency: "HTG" | "USD";
+  id: string; name: string; amountMinor: string; pendingMinor: string; approvedMinor: string; committedMinor: string; paidMinor: string; availableMinor: string; currency: "HTG" | "USD";
   startsAt: string; endsAt: string; scopeName: string; scopeType: "CAMPAIGN" | "PROGRAM"; expenseCount: number;
 };
 const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
@@ -109,10 +109,10 @@ export default function BudgetsPage() {
       <p style={{ color: "var(--muted)", fontSize: 12 }}>{t("Les budgets ne sont jamais additionnés entre HTG et USD. Les périodes qui se chevauchent sont refusées pour une même cible et une même devise. Les budgets créés sont conservés dans l’audit.")}</p>
     </section>
     <section style={{ marginTop: 28 }}>
-      <h2>Suivi des enveloppes ({budgets.length})</h2>
+      <h2>Suivi des enveloppes ({budgets.length})</h2>\n      <p style={{ color: "var(--muted)", fontSize: 13 }}>Les demandes en attente et les dépenses approuvées consomment le disponible. Les paiements sont affichés séparément et ne libèrent pas artificiellement le budget engagé.</p>
       <div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
         <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-          <thead><tr>{["Cible", "Budget", "Période", "Prévu", "Réalisé", "Disponible", "Dépenses"].map(label => <th key={label} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{label}</th>)}</tr></thead>
+          <thead><tr>{["Cible", "Devise", "Période", "Prévu", "En attente", "Approuvé", "Payé", "Engagé", "Disponible"].map(label => <th key={label} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{label}</th>)}</tr></thead>
           <tbody>
             {budgets.map(budget => {
               const planned = Number(budget.amountMinor); const actual = Number(budget.actualMinor);
@@ -127,7 +127,7 @@ export default function BudgetsPage() {
                 <td style={{ padding: 12 }}>{budget.expenseCount}</td>
               </tr>;
             })}
-            {budgets.length === 0 && <tr><td colSpan={7} style={{ padding: 18 }}>{t("Aucun budget enregistré.")}</td></tr>}
+            {budgets.length === 0 && <tr><td colSpan={9} style={{ padding: 18 }}>{t("Aucun budget enregistré.")}</td></tr>}
           </tbody>
         </table>
       </div>
