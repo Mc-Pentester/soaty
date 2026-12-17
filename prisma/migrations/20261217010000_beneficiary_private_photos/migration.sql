@@ -17,9 +17,11 @@ ALTER TABLE "Beneficiary"
 ALTER TABLE "Beneficiary"
   ADD CONSTRAINT "Beneficiary_photo_metadata_check"
   CHECK (
-    ("photoStorageKey" IS NULL AND "photoMimeType" IS NULL AND "photoSizeBytes" IS NULL AND "photoSha256" IS NULL AND "photoConsentAt" IS NULL)
+    ("photoStorageKey" IS NULL AND "photoMimeType" IS NULL AND "photoSizeBytes" IS NULL AND "photoSha256" IS NULL AND "photoConsentAt" IS NULL AND "photoUploadedById" IS NULL)
     OR
-    ("photoStorageKey" IS NOT NULL AND "photoMimeType" IN ('image/jpeg', 'image/png', 'image/webp')
-      AND "photoSizeBytes" > 0 AND "photoSizeBytes" <= 5242880
-      AND "photoSha256" ~ '^[a-f0-9]{64}$' AND "photoConsentAt" IS NOT NULL)
+    ("photoStorageKey" IS NOT NULL AND "photoMimeType" IS NOT NULL AND "photoMimeType" IN ('image/jpeg', 'image/png', 'image/webp')
+      AND "photoSizeBytes" IS NOT NULL AND "photoSizeBytes" > 0 AND "photoSizeBytes" <= 5242880
+      AND "photoSha256" IS NOT NULL AND "photoSha256" ~ '^[a-f0-9]{64}
+  );
+ AND "photoConsentAt" IS NOT NULL)
   );
