@@ -116,11 +116,18 @@ describe("Tranzak webhook route", () => {
     expect(mocks.settle).not.toHaveBeenCalled();
   });
 
-  it("acknowledges a duplicate event without creating a second settlement", async () => {
-    mocks.settle.mockRejectedValue(Object.assign(new Error("Unique constraint violation"), { code: "P2002" }));
+  it("acknowledges a duplicate event returned by the settlement layer", async () => {
+    mocks.settle.mockResolvedValue({ status: "completed", reference, duplicateEvent: true });
     const response = await POST(signedRequest("payment.success"));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ received: true, duplicate: true });
+  });
+
+  it("does not misclassify unrelated unique constraint errors as webhook replays", async () => {
+    mocks.settle.mockRejectedValue(Object.assign(new Error("Receipt number collision"), { code: "P2002" }));
+    const response = await POST(signedRequest("payment.success"));
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: "WEBHOOK_PROCESSING_FAILED" });
   });
 
   it("routes a signed failure event to the failed transition", async () => {
