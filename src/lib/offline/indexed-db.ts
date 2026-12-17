@@ -145,7 +145,8 @@ export async function syncPendingDrafts(
         outbox.put({ ...operation, status: "CONFLICT", serverVersion: result.currentVersion });
         pausedDrafts.add(operation.draftId); conflicts++;
       } else if (result.status === "FORBIDDEN" || result.status === "FAILED") {
-        outbox.put({ ...operation, status: result.status === "FORBIDDEN" ? "BLOCKED" : "FAILED" });\n        pausedDrafts.add(operation.draftId); blocked++;
+        outbox.put({ ...operation, status: result.status === "FORBIDDEN" ? "BLOCKED" : "FAILED" });
+        pausedDrafts.add(operation.draftId); blocked++;
       } else {
         const attempts = operation.attempts + 1;
         outbox.put({ ...operation, attempts, nextAttemptAt: Date.now() +
