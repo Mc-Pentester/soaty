@@ -150,7 +150,7 @@ export default function ExpensesPage() {
         <button type="submit" style={field}>{t("Rechercher")}</button>
       </form>
       <div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{[t("Date"), t("Description"), t("Projet / programme"), t("Catégorie"), t("Montant"), "Validation", t("Pièces justificatives")].map(x => <th key={x} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}</tr></thead><tbody>
+        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{[t("Date"), t("Description"), t("Projet / programme"), t("Catégorie"), t("Montant approuvé"), t("Déjà payé"), t("Reste à payer"), "Validation", t("Pièces justificatives")].map(x => <th key={x} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}</tr></thead><tbody>
           {rows.map(row => <tr key={row.id}>
             <td style={{ padding: 12 }}>{new Date(row.incurredAt).toLocaleDateString(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT")}</td>
             <td style={{ padding: 12 }}>{row.description}</td>
