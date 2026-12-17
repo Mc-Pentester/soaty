@@ -85,3 +85,25 @@ export async function fetchServerOfflineDrafts(): Promise<ServerEncryptedDraft[]
       version: draft.version as number, updatedAt: draft.updatedAt };
   });
 }
+
+/**
+ * Starts automatic retries while the authenticated application is open.
+ * The interval only retries due outbox entries; backoff remains persisted in IndexedDB.
+ */
+export function startOfflineSync(ownerId: string, onResult?: (result: Awaited<ReturnType<typeof syncOfflineDrafts>>) => void) {
+  let inFlight: Promise<void> | null = null;
+  const run = () => {
+    if (inFlight || (typeof navigator !== "undefined" && !navigator.onLine)) return;
+    inFlight = syncOfflineDrafts(ownerId)
+      .then((result) => { onResult?.(result); })
+      .catch(() => { /* Network failures stay queued for the next retry. */ })
+      .finally(() => { inFlight = null; });
+  };
+  run();
+  window.addEventListener("online", run);
+  const interval = window.setInterval(run, 30_000);
+  return () => {
+    window.removeEventListener("online", run);
+    window.clearInterval(interval);
+  };
+}
