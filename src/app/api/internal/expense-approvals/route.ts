@@ -36,6 +36,8 @@ export async function GET() {
           select: {
             id: true, description: true, amountMinor: true, currency: true,
             category: true, incurredAt: true, createdAt: true,
+            campaign: { select: { id: true, title: true } },
+            program: { select: { id: true, title: true } },
             documents: { select: { id: true, originalName: true, mimeType: true, sizeBytes: true } },
             budget: { select: { id: true, name: true, amountMinor: true, currency: true } },
             auditEntries: { where: { action: "CREATE" }, orderBy: { createdAt: "asc" }, take: 1, select: { reason: true } },
@@ -67,7 +69,7 @@ export async function POST(request: Request) {
     const result = await prisma.$transaction(async (tx) => {
       const approval = await tx.expenseApproval.findUnique({
         where: { expenseId: input.expenseId },
-        include: { expense: { select: { id: true, amountMinor: true, currency: true, budgetId: true, documents: { select: { id: true }, take: 1 } } } },
+        include: { expense: { select: { id: true, amountMinor: true, currency: true, budgetId: true, campaignId: true, programId: true, campaign: { select: { id: true, title: true } }, program: { select: { id: true, title: true } }, documents: { select: { id: true }, take: 1 } } } },
       });
       if (!approval) throw new Error("APPROVAL_NOT_FOUND");
       if (approval.status !== ExpenseApprovalStatus.PENDING) throw new Error("APPROVAL_ALREADY_DECIDED");
@@ -118,7 +120,7 @@ export async function POST(request: Request) {
           entityType: "ExpenseApproval", entityId: approval.expenseId, expenseId: approval.expenseId,
           actorId: actor.id, reason: input.reason,
           before: { status: approval.status },
-          after: { status, decidedById: actor.id, decidedAt: decidedAt.toISOString(), amountMinor: approval.expense.amountMinor.toString(), currency: approval.expense.currency, budgetId: approval.expense.budgetId },
+          after: { status, decidedById: actor.id, decidedAt: decidedAt.toISOString(), amountMinor: approval.expense.amountMinor.toString(), currency: approval.expense.currency, budgetId: approval.expense.budgetId, campaignId: approval.expense.campaignId, programId: approval.expense.programId },
         },
       });
       return updated;
