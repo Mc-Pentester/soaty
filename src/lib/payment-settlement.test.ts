@@ -50,19 +50,20 @@ describe("Tranzak payment settlement state transitions", () => {
       attemptFailureReason = data.failureReason ?? null;
     });
     const tx = {
-      $queryRaw: vi.fn().mockResolvedValue([]),
+      $queryRaw: vi.fn(async (query: TemplateStringsArray, eventId?: string) => {
+        if (!query.join("").includes('INSERT INTO "ProviderWebhookEvent"')) return [];
+        const id = String(eventId);
+        if (eventIds.has(id)) return [];
+        eventIds.add(id);
+        return [{ id }];
+      }),
       paymentAttempt: {
         findUnique: vi.fn(async (args: { include?: unknown }) =>
           args.include ? attempt : { ...attempt, status }),
         findFirst: vi.fn(async () => siblingCompleted ? { id: "attempt-prior", reference: "SOATY-PAY-PRIOR" } : null),
         update: attemptUpdate,
       },
-      providerWebhookEvent: {
-        create: vi.fn(async ({ data }) => {
-          if (eventIds.has(data.id)) throw Object.assign(new Error("Duplicate event"), { code: "P2002" });
-          eventIds.add(data.id);
-        }),
-      },
+      providerWebhookEvent: {},
       donation: {
         findUnique: vi.fn().mockResolvedValue(null),
         create: mocks.donationCreate.mockResolvedValue({ id: "donation-1" }),
@@ -98,8 +99,9 @@ describe("Tranzak payment settlement state transitions", () => {
 
   it("deduplicates the same provider event and creates at most one donation", async () => {
     await settle("success:" + transactionId, "payment.success", "completed");
-    await expect(settle("success:" + transactionId, "payment.success", "completed"))
-      .rejects.toMatchObject({ code: "P2002" });
+    const replay = await settle("success:" + transactionId, "payment.success", "completed");
+    expect(replay).toMatchObject({ duplicateEvent: true });
+    expect(eventIds.size).toBe(1);
     expect(mocks.donationCreate).toHaveBeenCalledTimes(1);
   });
 
