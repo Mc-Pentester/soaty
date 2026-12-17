@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { Prisma, type UserRole } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -160,11 +160,17 @@ async function processOperation(
 export async function POST(request: Request) {
   try {
     const userId = await authenticatedUserId();
-    const contentLength = Number(request.headers.get("content-length") ?? "0");
-    if (contentLength > 2_500_000) {
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 2_500_000) {
       return NextResponse.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
     }
-    const input = bodySchema.parse(await parseJsonBody(request));
+    let parsedBody: unknown;
+    try {
+      parsedBody = JSON.parse(rawBody);
+    } catch {
+      throw new InvalidJsonBodyError();
+    }
+    const input = bodySchema.parse(parsedBody);
     const results: SyncResponse[] = [];
     for (const operation of input.operations) {
       results.push(await processOperation(userId, operation));
@@ -198,7 +204,7 @@ export async function GET(request: Request) {
     const drafts = await prisma.offlineDraft.findMany({
       where: {
         userId,
-        type: { in: permittedOfflineDraftTypes(user.role as UserRole) },
+        type: { in: permittedOfflineDraftTypes(user.role) },
         ...(since ? { updatedAt: { gt: since } } : {}),
       },
       orderBy: [{ updatedAt: "asc" }, { id: "asc" }],
