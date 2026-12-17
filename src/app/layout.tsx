@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./approved-homepage.css";
 import "./application-design.css";
@@ -7,12 +7,29 @@ export const metadata: Metadata = {
   title: "SOATY — Sove Avni Timoun Yo",
   description: "Ensemble, soutenons l’avenir des enfants. Découvrez les campagnes SOATY et suivez les contributions validées.",
   applicationName: "SOATY",
-  icons: { icon: "/icon.svg", shortcut: "/icon.svg" },
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml", sizes: "any" }],
+    shortcut: "/icon.svg",
+    apple: [{ url: "/icon.svg", type: "image/svg+xml" }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: "SOATY",
+    statusBarStyle: "default",
+  },
   openGraph: {
     title: "SOATY — Ensemble pour l’avenir des enfants",
     description: "Découvrez nos campagnes, soutenez des projets utiles et suivez les contributions validées.",
-    type: "website"
-  }
+    type: "website",
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#176b4b",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
