@@ -43,8 +43,9 @@ export async function POST(request: Request, context: { params: Promise<{ expens
     storedKey = storageKey;
 
     const document = await prisma.$transaction(async (tx) => {
-      const currentApproval = await tx.expenseApproval.findUnique({ where: { expenseId }, select: { status: true } });
+      const currentApproval = await tx.expenseApproval.findUnique({ where: { expenseId }, select: { status: true, submittedById: true } });
       if (!(currentApproval?.status === ExpenseApprovalStatus.PENDING || currentApproval?.status === ExpenseApprovalStatus.CHANGES_REQUESTED)) throw new Error("EXPENSE_APPROVAL_LOCKED");
+      if (currentApproval.status === ExpenseApprovalStatus.CHANGES_REQUESTED && currentApproval.submittedById !== actor.id) throw new Error("EXPENSE_OWNER_REQUIRED");
       const created = await tx.expenseDocument.create({
         data: {
           expenseId, storageKey, originalName, mimeType: candidate.type,
@@ -74,6 +75,7 @@ export async function POST(request: Request, context: { params: Promise<{ expens
     if (error instanceof Error && error.message === "DOCUMENT_STORAGE_NOT_CONFIGURED") return NextResponse.json({ error: "DOCUMENT_STORAGE_NOT_CONFIGURED" }, { status: 503 });
     if (error instanceof Error && error.message === "DOCUMENT_STORAGE_CONFIGURATION_INVALID") return NextResponse.json({ error: "DOCUMENT_STORAGE_CONFIGURATION_INVALID" }, { status: 503 });
     if (error instanceof Error && error.message === "EXPENSE_APPROVAL_LOCKED") return NextResponse.json({ error: "EXPENSE_APPROVAL_LOCKED" }, { status: 409 });
+    if (error instanceof Error && error.message === "EXPENSE_OWNER_REQUIRED") return NextResponse.json({ error: "EXPENSE_OWNER_REQUIRED" }, { status: 403 });
     return NextResponse.json({ error: "DOCUMENT_UPLOAD_FAILED" }, { status: 500 });
   }
 }
