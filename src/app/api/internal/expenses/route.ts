@@ -40,6 +40,8 @@ export async function GET(request: Request) {
     const currencyValue = params.get("currency");
     const category = (params.get("category") ?? "").trim().slice(0, 60);
     const query = (params.get("q") ?? "").trim().slice(0, 100);
+    const scope = (params.get("scope") ?? "").trim();
+    if (scope && scope !== "GENERAL" && !/^(CAMPAIGN|PROGRAM):[A-Za-z0-9_-]{1,64}$/.test(scope)) return NextResponse.json({ error: "INVALID_SCOPE" }, { status: 400 });
     if (!Number.isSafeInteger(pageValue) || pageValue < 1) return NextResponse.json({ error: "INVALID_PAGE" }, { status: 400 });
     if (currencyValue && !Object.values(Currency).includes(currencyValue as Currency)) return NextResponse.json({ error: "INVALID_CURRENCY" }, { status: 400 });
     const { from, to } = parseReportDateRange(params.get("from"), params.get("to"));
