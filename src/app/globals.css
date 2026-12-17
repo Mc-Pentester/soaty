@@ -326,3 +326,36 @@ body{background:var(--paper);color:var(--soaty-blue)}
 
 /* Public donation flow */
 .donation-page{min-height:100vh;background:#f5f7f2;color:#17251f;padding:0 24px 70px}.donation-header{height:76px;max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e1e8df}.donation-header a{font:800 18px Manrope,sans-serif;color:#176b4b;text-decoration:none}.donation-header span,.donation-eyebrow{font-size:10px;letter-spacing:.16em;color:#718078}.donation-layout{max-width:1050px;margin:70px auto;display:grid;grid-template-columns:.9fr 1.1fr;gap:70px;align-items:start}.donation-intro{padding-top:38px}.donation-eyebrow{font-weight:800;color:#176b4b}.donation-intro h1{font:750 clamp(38px,5vw,60px)/1.08 Manrope,sans-serif;letter-spacing:-.05em;margin:18px 0}.donation-intro>p:last-child{font-size:16px;line-height:1.8;color:#65736b;max-width:430px}.donation-panel{background:white;border:1px solid #e2e8e1;border-radius:14px;padding:34px;box-shadow:0 18px 55px #1b382012}.donation-panel h2{font:750 27px Manrope;margin:0 0 8px}.donation-panel>p{color:#65736b;font-size:13px;margin:0 0 25px}.donation-form{display:grid;gap:16px}.donation-form label{display:grid;gap:7px;font-size:12px;font-weight:700;color:#35483d}.donation-form input,.donation-form select,.donation-form textarea{width:100%;border:1px solid #dce4dc;border-radius:7px;background:#fff;padding:12px 13px;font:14px 'DM Sans',Arial;color:#17251f;min-width:0}.donation-form input:focus,.donation-form select:focus,.donation-form textarea:focus{outline:2px solid #9bc49e;outline-offset:1px}.donation-form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}.donation-form button,.donation-success button{border:0;border-radius:7px;background:#176b4b;color:white;padding:15px 18px;font-weight:800;font-size:13px;cursor:pointer}.donation-form button:disabled{opacity:.6;cursor:wait}.donation-form button span{float:right}.donation-privacy,.donation-notice{font-size:11px!important;line-height:1.6;color:#718078!important}.donation-notice{margin:20px 0 0!important;padding:12px;background:#f2f5ed;border-radius:7px}.donation-error{color:#a12b2b;font-size:12px}.donation-honeypot{position:absolute!important;left:-10000px!important;width:1px;height:1px;overflow:hidden}.donation-success{padding:28px;background:#edf5ec;border-radius:10px}.donation-success>span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#176b4b;color:white;font-size:22px}.donation-success h2{font:600 17px/1.6 'DM Sans',Arial;margin:16px 0}.donation-success p{font-size:12px;overflow-wrap:anywhere}.donation-success button{margin-top:10px}@media(max-width:760px){.donation-layout{grid-template-columns:1fr;gap:28px;margin:35px auto}.donation-intro{padding-top:0}.donation-panel{padding:23px}.donation-form-row{grid-template-columns:1fr}.donation-intro h1{font-size:42px}}
+
+
+.offline-conflict-panel {
+  position: fixed;
+  z-index: 1000;
+  inset: auto 1rem 1rem auto;
+  width: min(42rem, calc(100vw - 2rem));
+  max-height: min(70vh, 36rem);
+  overflow: auto;
+  padding: 1rem;
+  border: 1px solid #d97706;
+  border-radius: 1rem;
+  background: #fff;
+  color: #17211b;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 18%);
+}
+.offline-conflict-panel h2 { margin: 0 0 .5rem; font-size: 1rem; }
+.offline-conflict-panel p { margin: .35rem 0 .75rem; font-size: .9rem; }
+.offline-conflict-panel ul { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.offline-conflict-panel li {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+  padding-top: .65rem; border-top: 1px solid #e5e7eb;
+}
+.offline-conflict-panel li span { flex: 1 1 100%; overflow-wrap: anywhere; font-size: .85rem; }
+.offline-conflict-panel button {
+  min-height: 2.75rem; padding: .55rem .8rem; border: 1px solid #64748b;
+  border-radius: .6rem; background: #f8fafc; color: #17211b; font: inherit; cursor: pointer;
+}
+.offline-conflict-panel button:disabled { cursor: wait; opacity: .6; }
+@media (max-width: 40rem) {
+  .offline-conflict-panel { inset: auto .5rem .5rem; width: auto; max-height: 65vh; }
+  .offline-conflict-panel li button { flex: 1 1 100%; }
+}

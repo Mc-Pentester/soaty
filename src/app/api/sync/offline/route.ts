@@ -196,7 +196,11 @@ export async function GET(request: Request) {
 
     const params = new URL(request.url).searchParams;
     const sinceValue = params.get("since");
+    const draftId = params.get("draftId");
     const since = sinceValue ? new Date(sinceValue) : undefined;
+    if (draftId && !z.string().uuid().safeParse(draftId).success) {
+      return NextResponse.json({ error: "INVALID_DRAFT_ID" }, { status: 400 });
+    }
     if (sinceValue && (!since || Number.isNaN(since.getTime()))) {
       return NextResponse.json({ error: "INVALID_SINCE" }, { status: 400 });
     }
@@ -204,6 +208,7 @@ export async function GET(request: Request) {
     const drafts = await prisma.offlineDraft.findMany({
       where: {
         userId,
+        ...(draftId ? { draftId } : {}),
         type: { in: permittedOfflineDraftTypes(user.role) },
         ...(since ? { updatedAt: { gt: since } } : {}),
       },
