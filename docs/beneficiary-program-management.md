@@ -11,7 +11,7 @@
 - Journal d'audit des créations et changements sensibles.
 
 ## Protection de l'enfance et confidentialité
-- Aucun nom d'enfant, date de naissance exacte, photographie, adresse précise ou diagnostic médical n'est demandé par ces écrans.
+- Aucune date de naissance exacte, adresse précise ou diagnostic médical n'est demandé. Une photographie d'identification est facultative, recueillie uniquement avec le consentement explicite du responsable légal et conservée dans un stockage privé.
 - Chaque enfant possède un dossier et une référence interne unique générée par le serveur. Les listes permettent une recherche par nom ou code.
 - Deux responsables légaux sont obligatoires et un troisième peut être associé au dossier familial; leurs informations sont limitées au nom et au téléphone. La localité reste une information du foyer.
 - Le consentement du responsable légal est obligatoire à la création du dossier familial et horodaté.
