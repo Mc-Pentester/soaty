@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { drawOrganizationPdfHeader } from "@/lib/organization-document";
 
 export type DonationReceiptPayload = {
   donationId: string;
@@ -38,8 +39,7 @@ export async function createDonationReceiptPdf(payload: DonationReceiptPayload):
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const ink = rgb(0.08, 0.32, 0.23);
   const muted = rgb(0.35, 0.42, 0.38);
-  page.drawText("SOATY - Sove Avni Timoun Yo", { x: 48, y: 785, size: 19, font: bold, color: ink });
-  page.drawText(safePdfText(t.title), { x: 48, y: 735, size: 15, font: bold, color: ink });
+  const contentStartY = drawOrganizationPdfHeader(page, regular, bold, safePdfText(t.title));
   const amount = new Intl.NumberFormat(payload.language === "EN" ? "en-US" : payload.language === "HT" ? "ht-HT" : "fr-HT", { style: "currency", currency: payload.currency }).format(Number(payload.amountMinor) / 100);
   const date = new Intl.DateTimeFormat(payload.language === "EN" ? "en-US" : payload.language === "HT" ? "ht-HT" : "fr-HT", { dateStyle: "long", timeStyle: "short", timeZone: "UTC" }).format(new Date(payload.issuedAt)) + " UTC";
   const lines = [
@@ -47,14 +47,15 @@ export async function createDonationReceiptPdf(payload: DonationReceiptPayload):
     [t.amount, amount], [t.campaign, payload.campaignTitle || t.general],
     [t.date, date], [t.channel, payload.channel || "ONLINE"], [t.status, t.valid],
   ];
-  let y = 680;
+  let y = contentStartY;
   for (const [label, value] of lines) {
     page.drawText(safePdfText(label), { x: 48, y, size: 10, font: bold, color: muted });
     page.drawText(safePdfText(value), { x: 190, y, size: 11, font: regular, color: ink });
     y -= 38;
   }
-  page.drawText(safePdfText(t.thanks), { x: 48, y: 350, size: 11, font: bold, color: ink });
+  page.drawText(safePdfText(t.thanks), { x: 48, y: Math.max(350, y - 20), size: 11, font: bold, color: ink });
   page.drawText(safePdfText(t.footer), { x: 48, y: 70, size: 8, font: regular, color: muted });
+  page.drawText("SOATY — Sove Avni Timoun Yo", { x: 48, y: 48, size: 8, font: regular, color: muted });
   return pdf.save();
 }
 
