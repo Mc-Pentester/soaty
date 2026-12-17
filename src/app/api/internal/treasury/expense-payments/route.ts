@@ -32,11 +32,28 @@ function fail(error: unknown) {
 export async function GET() {
   try {
     await requirePermission("treasury:read");
-    const payments = await prisma.treasuryExpensePayment.findMany({
-      take: 100, orderBy: [{ paidAt: "desc" }, { createdAt: "desc" }],
-      include: { expense: { select: { id: true, description: true, currency: true } }, account: { select: { id: true, name: true, currency: true } } },
-    });
-    return NextResponse.json({ payments: payments.map((row) => ({ ...row, amountMinor: row.amountMinor.toString(), paidAt: row.paidAt.toISOString() })) }, { headers: { "Cache-Control": "private, no-store" } });
+    const [payments, approvedExpenses] = await Promise.all([
+      prisma.treasuryExpensePayment.findMany({
+        take: 100, orderBy: [{ paidAt: "desc" }, { createdAt: "desc" }],
+        include: { expense: { select: { id: true, description: true, currency: true } }, account: { select: { id: true, name: true, currency: true } } },
+      }),
+      prisma.expense.findMany({
+        where: { approval: { is: { status: ExpenseApprovalStatus.APPROVED } } },
+        orderBy: [{ incurredAt: "desc" }, { id: "asc" }],
+        select: { id: true, description: true, amountMinor: true, currency: true },
+      }),
+    ]);
+    const paidGroups = approvedExpenses.length ? await prisma.treasuryExpensePayment.groupBy({
+      by: ["expenseId"], where: { expenseId: { in: approvedExpenses.map((row) => row.id) } }, _sum: { amountMinor: true },
+    }) : [];
+    const paidByExpense = new Map(paidGroups.map((group) => [group.expenseId, group._sum.amountMinor ?? 0n]));
+    return NextResponse.json({
+      payments: payments.map((row) => ({ ...row, amountMinor: row.amountMinor.toString(), paidAt: row.paidAt.toISOString() })),
+      approvedExpenses: approvedExpenses.map((row) => {
+        const paidMinor = paidByExpense.get(row.id) ?? 0n;
+        return { ...row, amountMinor: row.amountMinor.toString(), paidMinor: paidMinor.toString(), remainingMinor: (row.amountMinor - paidMinor).toString() };
+      }).filter((row) => BigInt(row.remainingMinor) > 0n),
+    }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) { return fail(error); }
 }
 
