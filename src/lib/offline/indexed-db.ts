@@ -56,6 +56,7 @@ export async function saveEncryptedDraft(input: EncryptedDraftInput): Promise<En
     const previous = await requestResult(drafts.get(id)) as EncryptedDraft | undefined;
     if (previous && previous.ownerId !== input.ownerId) {
       tx.abort();
+      await done.catch(() => undefined);
       throw new Error("OFFLINE_OWNER_MISMATCH");
     }
     const serverVersion = previous?.serverVersion ?? 0;
@@ -172,24 +173,24 @@ export async function resolveOfflineConflict(ownerId: string, draftId: string, r
     const tx = db.transaction([DRAFTS_STORE, OUTBOX_STORE], "readwrite"); const done = transactionDone(tx);
     const drafts = tx.objectStore(DRAFTS_STORE), outbox = tx.objectStore(OUTBOX_STORE);
     const local = await requestResult(drafts.get(draftId)) as EncryptedDraft | undefined;
-    if (!local || local.ownerId !== ownerId) { tx.abort(); throw new Error("OFFLINE_DRAFT_NOT_FOUND"); }
+    if (!local || local.ownerId !== ownerId) { tx.abort(); await done.catch(() => undefined); throw new Error("OFFLINE_DRAFT_NOT_FOUND"); }
     const queued = await requestResult(outbox.index("ownerId").getAll(ownerId)) as OfflineOperation[];
     const related = queued.filter(item => item.draftId === draftId);
-    if (!related.some(item => item.status === "CONFLICT")) { tx.abort(); throw new Error("OFFLINE_CONFLICT_NOT_FOUND"); }
+    if (!related.some(item => item.status === "CONFLICT")) { tx.abort(); await done.catch(() => undefined); throw new Error("OFFLINE_CONFLICT_NOT_FOUND"); }
 
     if (resolution.strategy === "USE_SERVER") {
       const remote = resolution.serverDraft;
       if (remote.draftId !== draftId || remote.type !== local.type || !isOfflineDraftType(remote.type) ||
           !Number.isSafeInteger(remote.version) || remote.version < 1 || !remote.ciphertext || !remote.iv ||
           !Number.isSafeInteger(remote.keyVersion) || remote.keyVersion < 1) {
-        tx.abort(); throw new Error("OFFLINE_SERVER_DRAFT_INVALID");
+        tx.abort(); await done.catch(() => undefined); throw new Error("OFFLINE_SERVER_DRAFT_INVALID");
       }
       drafts.put({ ...local, ciphertext: remote.ciphertext, iv: remote.iv, keyVersion: remote.keyVersion,
         serverVersion: remote.version, updatedAt: Date.now() });
       for (const item of related) outbox.delete(item.id);
     } else {
       if (!Number.isSafeInteger(resolution.serverVersion) || resolution.serverVersion < 0) {
-        tx.abort(); throw new Error("OFFLINE_SERVER_VERSION_INVALID");
+        tx.abort(); await done.catch(() => undefined); throw new Error("OFFLINE_SERVER_VERSION_INVALID");
       }
       for (const item of related.sort((a,b) => a.createdAt - b.createdAt)) {
         const nextId = crypto.randomUUID(); outbox.delete(item.id);
