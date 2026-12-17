@@ -16,7 +16,6 @@ function openDatabase(): Promise<IDBDatabase> {
   if (typeof indexedDB === "undefined") {
     return Promise.reject(new Error("OFFLINE_STORAGE_UNAVAILABLE"));
   }
-
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
     request.onupgradeneeded = () => {
@@ -28,7 +27,6 @@ function openDatabase(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(OUTBOX_STORE)) {
         const outbox = db.createObjectStore(OUTBOX_STORE, { keyPath: "id" });
         outbox.createIndex("ownerId", "ownerId", { unique: false });
-        outbox.createIndex("status_nextAttemptAt", ["status", "nextAttemptAt"], { unique: false });
       }
     };
     request.onsuccess = () => resolve(request.result);
@@ -52,7 +50,7 @@ function transactionDone(transaction: IDBTransaction): Promise<void> {
   });
 }
 
-/** Stores ciphertext only. Encryption keys must never be persisted in this database. */
+/** Persists ciphertext only. Encryption keys must never be stored in this database. */
 export async function saveEncryptedDraft(input: EncryptedDraftInput): Promise<EncryptedDraft> {
   validateEncryptedDraft(input);
   const now = Date.now();
@@ -78,7 +76,6 @@ export async function saveEncryptedDraft(input: EncryptedDraftInput): Promise<En
     nextAttemptAt: now,
     status: "PENDING",
   };
-
   const db = await openDatabase();
   try {
     const tx = db.transaction([DRAFTS_STORE, OUTBOX_STORE], "readwrite");
@@ -96,10 +93,9 @@ export async function listEncryptedDrafts(ownerId: string): Promise<EncryptedDra
   const db = await openDatabase();
   try {
     const tx = db.transaction(DRAFTS_STORE, "readonly");
-    const result = await requestResult(
-      tx.objectStore(DRAFTS_STORE).index("ownerId").getAll(ownerId),
-    );
-    await transactionDone(tx);
+    const done = transactionDone(tx);
+    const result = await requestResult(tx.objectStore(DRAFTS_STORE).index("ownerId").getAll(ownerId));
+    await done;
     return result as EncryptedDraft[];
   } finally {
     db.close();
@@ -107,9 +103,9 @@ export async function listEncryptedDrafts(ownerId: string): Promise<EncryptedDra
 }
 
 /**
- * Sends only the authenticated user's encrypted draft operations.
- * The transport must call a server endpoint that re-checks the current session,
- * permissions and idempotency key. No financial action is supported here.
+ * Sends only this account's encrypted drafts. The supplied transport must
+ * authenticate on the server, re-check current permissions and enforce the
+ * idempotency key. No financial action is supported by this queue.
  */
 export async function syncPendingDrafts(
   ownerId: string,
@@ -126,10 +122,11 @@ export async function syncPendingDrafts(
   let deferred = 0;
   try {
     const readTx = db.transaction(OUTBOX_STORE, "readonly");
+    const readDone = transactionDone(readTx);
     const all = await requestResult(
       readTx.objectStore(OUTBOX_STORE).index("ownerId").getAll(ownerId),
     ) as OfflineOperation[];
-    await transactionDone(readTx);
+    await readDone;
 
     for (const operation of all
       .filter((item) => item.status === "PENDING" && item.nextAttemptAt <= Date.now())
@@ -138,7 +135,6 @@ export async function syncPendingDrafts(
         deferred += 1;
         break;
       }
-
       let result: OfflineSyncResult;
       try {
         result = await send(operation, operation.id);
@@ -147,6 +143,7 @@ export async function syncPendingDrafts(
       }
 
       const writeTx = db.transaction(OUTBOX_STORE, "readwrite");
+      const writeDone = transactionDone(writeTx);
       const store = writeTx.objectStore(OUTBOX_STORE);
       if (result.status === "SYNCED") {
         store.delete(operation.id);
@@ -166,7 +163,7 @@ export async function syncPendingDrafts(
         });
         deferred += 1;
       }
-      await transactionDone(writeTx);
+      await writeDone;
     }
     return { synced, conflicts, deferred };
   } finally {
@@ -174,19 +171,19 @@ export async function syncPendingDrafts(
   }
 }
 
-/** Call on sign-out, account switch, or confirmed permission/session revocation. */
+/** Call after sign-out, account switch, or confirmed session/permission revocation. */
 export async function purgeOfflineData(ownerId: string): Promise<void> {
   if (!ownerId.trim()) throw new Error("OFFLINE_OWNER_REQUIRED");
   const db = await openDatabase();
   try {
     const tx = db.transaction([DRAFTS_STORE, OUTBOX_STORE], "readwrite");
+    const done = transactionDone(tx);
     for (const name of [DRAFTS_STORE, OUTBOX_STORE]) {
       const store = tx.objectStore(name);
-      const index = store.index("ownerId");
-      const keys = await requestResult(index.getAllKeys(ownerId));
+      const keys = await requestResult(store.index("ownerId").getAllKeys(ownerId));
       for (const key of keys) store.delete(key);
     }
-    await transactionDone(tx);
+    await done;
   } finally {
     db.close();
   }
