@@ -102,7 +102,7 @@ export async function syncPendingDrafts(
   if (typeof navigator !== "undefined" && !navigator.onLine) return { synced: 0, conflicts: 0, deferred: 0, blocked: 0 };
   const db = await openDatabase();
   let synced = 0, conflicts = 0, deferred = 0, blocked = 0;
-  const conflictedDrafts = new Set<string>();
+  const pausedDrafts = new Set<string>();
   try {
     const readTx = db.transaction(OUTBOX_STORE, "readonly"); const readDone = transactionDone(readTx);
     const all = await requestResult(readTx.objectStore(OUTBOX_STORE).index("ownerId").getAll(ownerId)) as OfflineOperation[];
@@ -112,7 +112,7 @@ export async function syncPendingDrafts(
       .sort((a,b) => a.createdAt - b.createdAt);
 
     for (const operation of pending) {
-      if (conflictedDrafts.has(operation.draftId)) { deferred++; continue; }
+      if (pausedDrafts.has(operation.draftId)) { deferred++; continue; }
       if (typeof navigator !== "undefined" && !navigator.onLine) { deferred++; break; }
       let result: OfflineSyncResult;
       try { result = await send(operation); } catch { result = { status: "RETRY" }; }
@@ -126,16 +126,16 @@ export async function syncPendingDrafts(
         const queued = await requestResult(outbox.index("ownerId").getAll(ownerId)) as OfflineOperation[];
         for (const later of queued) {
           if (later.draftId === operation.draftId && later.status === "PENDING" &&
-              later.createdAt > operation.createdAt && (later.baseVersion ?? 0) === operation.baseVersion) {
+              later.id !== operation.id && (later.baseVersion ?? 0) === operation.baseVersion) {
             outbox.put({ ...later, baseVersion: result.version });
           }
         }
         synced++;
       } else if (result.status === "CONFLICT") {
         outbox.put({ ...operation, status: "CONFLICT", serverVersion: result.currentVersion });
-        conflictedDrafts.add(operation.draftId); conflicts++;
+        pausedDrafts.add(operation.draftId); conflicts++;
       } else if (result.status === "FORBIDDEN" || result.status === "FAILED") {
-        outbox.put({ ...operation, status: result.status === "FORBIDDEN" ? "BLOCKED" : "FAILED" }); blocked++;
+        outbox.put({ ...operation, status: result.status === "FORBIDDEN" ? "BLOCKED" : "FAILED" });\n        pausedDrafts.add(operation.draftId); blocked++;
       } else {
         const attempts = operation.attempts + 1;
         outbox.put({ ...operation, attempts, nextAttemptAt: Date.now() +
