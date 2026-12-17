@@ -5,14 +5,12 @@ import { resolveUiLanguage } from "@/lib/ui-language";
 import { adminFormText } from "@/lib/admin-form-language";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { signOut } from "next-auth/react";
+import { ROLE_CATALOG, STAFF_ROLES } from "@/lib/roles";
 
-type Role = "TREASURER" | "COLLECTOR" | "PROJECT_MANAGER";
+type Role = (typeof STAFF_ROLES)[number];
 type User = { id: string; email: string; name: string; role: Role; active: boolean; createdAt: string };
 type UsersResponse = { users: User[]; page: number; pageSize: number; total: number; totalPages: number };
-const roles: { value: Role; label: string }[] = [
-  { value: "TREASURER", label: "Trésorier" },
-  { value: "COLLECTOR", label: "Collecteur" }, { value: "PROJECT_MANAGER", label: "Responsable de projet" },
-];
+const roles = ROLE_CATALOG;
 const fieldStyle = { width: "100%", padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", boxSizing: "border-box" as const };
 
 function responseError(status: number, code?: string) {
@@ -118,6 +116,15 @@ export default function UsersPage() {
         <button type="submit" disabled={busy} style={{ padding: 12, border: 0, borderRadius: 8, background: "var(--brand)", color: "white", fontWeight: 700, cursor: busy ? "wait" : "pointer" }}>{busy ? "Création…" : t("Créer le compte")}</button>
       </form>
       <p style={{ color: "var(--muted)", fontSize: 12, marginBottom: 0 }}>{t("Le mot de passe doit contenir au moins 14 caractères. Ne le transmettez jamais dans un canal public.")}</p>
+    </section>
+    <section aria-labelledby="role-catalog-title" style={{ marginTop: 28, padding: 24, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
+      <h2 id="role-catalog-title" style={{ marginTop: 0 }}>Catalogue des rôles et responsabilités</h2>
+      <p style={{ color: "var(--muted)" }}>Tous ces rôles sont disponibles. Vous pouvez les attribuer uniquement lorsque votre organisation en a besoin.</p>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
+        {ROLE_CATALOG.map((item) => <article key={item.value} style={{ border: "1px solid #e2eae4", borderRadius: 8, padding: 14 }}>
+          <strong>{item.label}</strong><p style={{ color: "var(--muted)", fontSize: 13, marginBottom: 0 }}>{item.description}</p>
+        </article>)}
+      </div>
     </section>
     <section style={{ marginTop: 30 }}><h2>Comptes de l’équipe ({total})</h2>
       <div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
