@@ -528,6 +528,10 @@ model BeneficiaryFamily {
   reference String @unique
   guardianName String
   guardianPhone String
+  guardian2Name String?
+  guardian2Phone String?
+  guardian3Name String?
+  guardian3Phone String?
   locality String
   householdSize Int?
   consentAt DateTime
@@ -544,6 +548,7 @@ model BeneficiaryFamily {
 model Beneficiary {
   id String @id @default(cuid())
   reference String @unique
+  name String @default("")
   familyId String
   family BeneficiaryFamily @relation(fields: [familyId], references: [id], onDelete: Restrict)
   ageBand BeneficiaryAgeBand
@@ -552,6 +557,7 @@ model Beneficiary {
   enrollments ProgramEnrollment[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  @@index([name])
   @@index([familyId, active])
   @@index([ageBand, active])
 }
