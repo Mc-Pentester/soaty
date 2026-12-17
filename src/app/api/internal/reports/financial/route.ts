@@ -102,7 +102,7 @@ export async function GET(request: Request) {
     if (params.get("format") === "csv") {
       const lines = [
         [ORGANIZATION_DOCUMENT_IDENTITY.name, ORGANIZATION_DOCUMENT_IDENTITY.fullName].map(csvCell).join(","),
-        [ORGANIZATION_DOCUMENT_IDENTITY.address, ORGANIZATION_DOCUMENT_IDENTITY.phone, ORGANIZATION_DOCUMENT_IDENTITY.email, ORGANIZATION_DOCUMENT_IDENTITY.website].filter(Boolean).map(csvCell).join(","),
+        [ORGANIZATION_DOCUMENT_IDENTITY.address, ORGANIZATION_DOCUMENT_IDENTITY.phone, ORGANIZATION_DOCUMENT_IDENTITY.email, ORGANIZATION_DOCUMENT_IDENTITY.website].filter((value): value is string => Boolean(value)).map(csvCell).join(","),
         ["Document officiel", "État de transparence financière", "Édité le", new Date().toISOString()].map(csvCell).join(","),
         [],
         ["SYNTHÈSE", "Devise", "Dons validés (unités mineures)", "Nombre de dons validés", "Dépenses (unités mineures)", "Nombre de dépenses", "Solde (unités mineures)"].map(csvCell).join(","),
