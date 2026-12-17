@@ -1,22 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { UserRole } from "@prisma/client";
 import { AuthorizationError, requireRole } from "@/lib/authorization";
 import { getAdminModulesForRole } from "@/lib/admin-workspace";
+import { ADMIN_ACCESS_ROLES } from "@/lib/roles";
 import AdminNavigation from "./admin-navigation";
 import AdminWorkspaceControls from "./admin-workspace-controls";
-
-const STAFF_ROLES = [
-  UserRole.ADMIN,
-  UserRole.TREASURER,
-  UserRole.COLLECTOR,
-  UserRole.PROJECT_MANAGER,
-] as const;
 
 export default async function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   let actor;
   try {
-    actor = await requireRole(STAFF_ROLES);
+    actor = await requireRole(ADMIN_ACCESS_ROLES);
   } catch (error) {
     // Do not redirect every forbidden account to /superadmin: ordinary members
     // would then bounce between the two protected layouts indefinitely.

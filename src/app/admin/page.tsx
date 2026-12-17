@@ -1,21 +1,14 @@
 import Link from "next/link";
-import { UserRole } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { AuthorizationError, requireRole } from "@/lib/authorization";
 import { getAdminDashboardSections } from "@/lib/admin-workspace";
+import { ADMIN_ACCESS_ROLES } from "@/lib/roles";
 import { resolveUiLanguage } from "@/lib/ui-language";
 import { getAdminModuleDescription, getAdminModuleLabel, getAdminWorkspaceCopy } from "@/lib/admin-workspace-language";
 
-const STAFF_ROLES = [
-  UserRole.ADMIN,
-  UserRole.TREASURER,
-  UserRole.COLLECTOR,
-  UserRole.PROJECT_MANAGER,
-] as const;
-
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
   try {
-    const user = await requireRole(STAFF_ROLES);
+    const user = await requireRole(ADMIN_ACCESS_ROLES);
     const params = await searchParams;
     const lang = resolveUiLanguage(params.lang);
     const copy = getAdminWorkspaceCopy(lang);

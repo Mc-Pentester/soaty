@@ -25,6 +25,9 @@ export const ROLE_CATALOG: readonly {
   { value: "AUDITOR", label: "Auditeur", description: "Dispose d'un accès en lecture seule aux rapports, pièces financières et journaux d'audit." },
 ];
 
+/** Roles allowed into the operational workspace; platform operators and public members stay separate. */
+export const ADMIN_ACCESS_ROLES = ["ADMIN", ...STAFF_ROLES] as const satisfies readonly UserRole[];
+
 export function isStaffRole(role: UserRole): role is (typeof STAFF_ROLES)[number] {
   return (STAFF_ROLES as readonly UserRole[]).includes(role);
 }
