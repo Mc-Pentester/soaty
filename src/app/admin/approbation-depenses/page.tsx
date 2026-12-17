@@ -57,6 +57,9 @@ export default function ExpenseApprovalsPage() {
           SELF_APPROVAL_FORBIDDEN: "Une personne ne peut pas approuver sa propre dépense.",
           EXPENSE_DOCUMENT_REQUIRED: "Ajoutez d’abord un justificatif privé à cette dépense.",
           APPROVAL_ALREADY_DECIDED: "Cette demande a déjà été traitée.",
+          BUDGET_LIMIT_EXCEEDED: "Approbation bloquée : cette dépense ferait dépasser le budget disponible. Vérifiez les demandes en attente et les dépenses déjà approuvées.",
+          BUDGET_CURRENCY_MISMATCH: "La devise de la dépense ne correspond pas à celle du budget.",
+          BUDGET_CONCURRENT_UPDATE: "Le budget vient d’être utilisé par une autre approbation. Actualisez la page et vérifiez le disponible avant de réessayer.",
         };
         throw new Error(t(messages[data.error ?? ""] ?? "Décision impossible."));
       }

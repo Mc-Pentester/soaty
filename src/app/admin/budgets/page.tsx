@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Scope = { id: string; title: string };
 type Budget = {
-  id: string; name: string; amountMinor: string; actualMinor: string; currency: "HTG" | "USD";
+  id: string; name: string; amountMinor: string; pendingMinor: string; approvedMinor: string; committedMinor: string; paidMinor: string; availableMinor: string; currency: "HTG" | "USD";
   startsAt: string; endsAt: string; scopeName: string; scopeType: "CAMPAIGN" | "PROGRAM"; expenseCount: number;
 };
 const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
@@ -110,24 +110,27 @@ export default function BudgetsPage() {
     </section>
     <section style={{ marginTop: 28 }}>
       <h2>Suivi des enveloppes ({budgets.length})</h2>
+      <p style={{ color: "var(--muted)", fontSize: 13 }}>Les demandes en attente et les dépenses approuvées consomment le disponible. Les paiements sont affichés séparément et ne libèrent pas artificiellement le budget engagé.</p>
       <div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
         <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-          <thead><tr>{["Cible", "Budget", "Période", "Prévu", "Réalisé", "Disponible", "Dépenses"].map(label => <th key={label} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{label}</th>)}</tr></thead>
+          <thead><tr>{["Cible", "Devise", "Période", "Prévu", "En attente", "Approuvé", "Payé", "Engagé", "Disponible"].map(label => <th key={label} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{label}</th>)}</tr></thead>
           <tbody>
             {budgets.map(budget => {
-              const planned = Number(budget.amountMinor); const actual = Number(budget.actualMinor);
-              const remaining = planned - actual; const ratio = planned > 0 ? Math.round(actual / planned * 100) : 0;
+              const planned = Number(budget.amountMinor); const committed = Number(budget.committedMinor);
+              const remaining = Number(budget.availableMinor); const ratio = planned > 0 ? Math.round(committed / planned * 100) : 0;
               return <tr key={budget.id}>
                 <td style={{ padding: 12 }}><strong>{budget.scopeName}</strong><div style={{ color: "var(--muted)", fontSize: 12 }}>{budget.scopeType === "CAMPAIGN" ? "Campagne" : "Programme"} · {budget.name}</div></td>
                 <td style={{ padding: 12 }}>{budget.currency}</td>
                 <td style={{ padding: 12, whiteSpace: "nowrap" }}>{dateValue(budget.startsAt, lang)} – {dateValue(budget.endsAt, lang)}</td>
                 <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(budget.amountMinor, budget.currency, lang)}</td>
-                <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(budget.actualMinor, budget.currency, lang)}<div style={{ color: "var(--muted)", fontSize: 12 }}>{ratio}% utilisé</div></td>
-                <td style={{ padding: 12, whiteSpace: "nowrap", color: remaining < 0 ? "#9f251d" : "inherit" }}>{money(String(remaining), budget.currency, lang)}</td>
-                <td style={{ padding: 12 }}>{budget.expenseCount}</td>
+                <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(budget.pendingMinor, budget.currency, lang)}</td>
+                <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(budget.approvedMinor, budget.currency, lang)}</td>
+                <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(budget.paidMinor, budget.currency, lang)}</td>
+                <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(budget.committedMinor, budget.currency, lang)}<div style={{ color: "var(--muted)", fontSize: 12 }}>{ratio}% engagé</div></td>
+                <td style={{ padding: 12, whiteSpace: "nowrap", color: remaining < 0 ? "#9f251d" : ratio >= 90 ? "#9f251d" : "inherit" }}>{money(budget.availableMinor, budget.currency, lang)}{ratio >= 75 && <div style={{ color: "#9f5b12", fontSize: 12 }}>{ratio >= 100 ? "Plafond atteint" : ratio >= 90 ? "Alerte : seuil 90 %" : "Alerte : seuil 75 %"}</div>}</td>
               </tr>;
             })}
-            {budgets.length === 0 && <tr><td colSpan={7} style={{ padding: 18 }}>{t("Aucun budget enregistré.")}</td></tr>}
+            {budgets.length === 0 && <tr><td colSpan={9} style={{ padding: 18 }}>{t("Aucun budget enregistré.")}</td></tr>}
           </tbody>
         </table>
       </div>

@@ -29,6 +29,7 @@ function fail(error: unknown) {
   if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message === "UNAUTHENTICATED" ? 401 : 403 });
   if (error instanceof InvalidJsonBodyError) return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
   if (error instanceof z.ZodError) return NextResponse.json({ error: "VALIDATION_ERROR", details: error.flatten() }, { status: 400 });
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return NextResponse.json({ error: "BUDGET_CONCURRENT_UPDATE" }, { status: 409 });
   return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
 }
 
@@ -43,25 +44,57 @@ export async function GET() {
         program: { select: { id: true, title: true } },
       },
     });
-    const totals = budgets.length ? await prisma.expense.groupBy({
-      by: ["budgetId"],
-      where: { budgetId: { in: budgets.map((budget) => budget.id) }, approval: { is: { status: "APPROVED" } } },
-      _sum: { amountMinor: true },
-      _count: { _all: true },
-    }) : [];
-    const actuals = new Map(totals.map((row) => [row.budgetId, {
-      amountMinor: (row._sum.amountMinor ?? 0n).toString(),
-      expenseCount: row._count._all,
-    }]));
+
+    const totals = budgets.length ? await prisma.$queryRaw<Array<{
+      budgetId: string; status: string; amountMinor: bigint; paidMinor: bigint; expenseCount: bigint;
+    }>>(Prisma.sql`
+      SELECT e."budgetId" AS "budgetId",
+             a."status"::text AS "status",
+             SUM(e."amountMinor")::bigint AS "amountMinor",
+             SUM(COALESCE(p."paidMinor", 0))::bigint AS "paidMinor",
+             COUNT(*)::bigint AS "expenseCount"
+      FROM "Expense" e
+      INNER JOIN "ExpenseApproval" a ON a."expenseId" = e."id"
+      LEFT JOIN (
+        SELECT "expenseId", SUM("amountMinor")::bigint AS "paidMinor"
+        FROM "TreasuryExpensePayment"
+        GROUP BY "expenseId"
+      ) p ON p."expenseId" = e."id"
+      WHERE e."budgetId" IN (${Prisma.join(budgets.map((budget) => budget.id))})
+        AND a."status" IN ('PENDING', 'CHANGES_REQUESTED', 'APPROVED')
+      GROUP BY e."budgetId", a."status"
+    `) : [];
+
+    const totalsByBudget = new Map<string, { pending: bigint; approved: bigint; paid: bigint; count: number }>();
+    for (const row of totals) {
+      const current = totalsByBudget.get(row.budgetId) ?? { pending: 0n, approved: 0n, paid: 0n, count: 0 };
+      if (row.status === "PENDING" || row.status === "CHANGES_REQUESTED") current.pending += row.amountMinor;
+      if (row.status === "APPROVED") {
+        current.approved += row.amountMinor;
+        current.paid += row.paidMinor;
+      }
+      current.count += Number(row.expenseCount);
+      totalsByBudget.set(row.budgetId, current);
+    }
+
     return NextResponse.json({
-      budgets: budgets.map((budget) => ({
-        ...budget,
-        amountMinor: budget.amountMinor.toString(),
-        actualMinor: actuals.get(budget.id)?.amountMinor ?? "0",
-        expenseCount: actuals.get(budget.id)?.expenseCount ?? 0,
-        scopeName: budget.campaign?.title ?? budget.program?.title ?? "Cible inconnue",
-        scopeType: budget.campaignId ? "CAMPAIGN" : "PROGRAM",
-      })),
+      budgets: budgets.map((budget) => {
+        const totals = totalsByBudget.get(budget.id) ?? { pending: 0n, approved: 0n, paid: 0n, count: 0 };
+        const committed = totals.pending + totals.approved;
+        return {
+          ...budget,
+          amountMinor: budget.amountMinor.toString(),
+          pendingMinor: totals.pending.toString(),
+          approvedMinor: totals.approved.toString(),
+          committedMinor: committed.toString(),
+          paidMinor: totals.paid.toString(),
+          availableMinor: (budget.amountMinor - committed).toString(),
+          actualMinor: totals.approved.toString(),
+          expenseCount: totals.count,
+          scopeName: budget.campaign?.title ?? budget.program?.title ?? "Cible inconnue",
+          scopeType: budget.campaignId ? "CAMPAIGN" : "PROGRAM",
+        };
+      }),
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) { return fail(error); }
 }
