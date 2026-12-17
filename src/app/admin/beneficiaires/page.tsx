@@ -19,11 +19,11 @@ export default function BeneficiariesPage(){
  {error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
  <section style={{background:"white",padding:20,borderRadius:12,border:"1px solid #e2eae4",marginBottom:22}}><h2>{t("Créer un dossier enfant")}</h2><form onSubmit={create} style={{display:"grid",gap:12,maxWidth:620}}>
  <label>Nom complet de l’enfant<input required minLength={2} maxLength={120} value={childName} onChange={e=>setChildName(e.target.value)} style={field}/></label>
- <h3>Responsables légaux (1 à 3)</h3>
+ <h3>Responsables légaux (2 obligatoires, 3e facultatif)</h3>
  <label>{t("Nom du responsable légal 1")}<input required minLength={2} maxLength={120} value={guardianName} onChange={e=>setGuardianName(e.target.value)} style={field}/></label>
  <label>{t("Téléphone du responsable")}<input required minLength={7} maxLength={40} value={guardianPhone} onChange={e=>setGuardianPhone(e.target.value)} style={field}/></label>
- <label>Nom du responsable légal 2 (facultatif)<input required minLength={2} maxLength={120} value={guardian2Name} onChange={e=>setGuardian2Name(e.target.value)} style={field}/></label>
- <label>Téléphone du responsable 2 (facultatif)<input required minLength={7} maxLength={40} value={guardian2Phone} onChange={e=>setGuardian2Phone(e.target.value)} style={field}/></label>
+ <label>Nom du responsable légal 2<input required minLength={2} maxLength={120} value={guardian2Name} onChange={e=>setGuardian2Name(e.target.value)} style={field}/></label>
+ <label>Téléphone du responsable 2<input required minLength={7} maxLength={40} value={guardian2Phone} onChange={e=>setGuardian2Phone(e.target.value)} style={field}/></label>
  <label>Nom du responsable légal 3 (facultatif)<input minLength={2} maxLength={120} value={guardian3Name} onChange={e=>setGuardian3Name(e.target.value)} style={field}/></label>
  <label>Téléphone du responsable 3 (facultatif)<input minLength={7} maxLength={40} value={guardian3Phone} onChange={e=>setGuardian3Phone(e.target.value)} style={field}/></label>
  <label>{t("Localité (sans adresse précise)")}<input required minLength={2} maxLength={120} value={locality} onChange={e=>setLocality(e.target.value)} style={field}/></label>
