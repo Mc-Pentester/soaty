@@ -111,9 +111,19 @@ export async function syncPendingDrafts(
       .map(item => ({ ...item, idempotencyKey: item.idempotencyKey || item.id, baseVersion: Number.isSafeInteger(item.baseVersion) ? item.baseVersion : 0 }))
       .sort((a,b) => a.createdAt - b.createdAt);
 
-    for (const operation of pending) {
-      if (pausedDrafts.has(operation.draftId)) { deferred++; continue; }
+    for (const queuedOperation of pending) {
+      if (pausedDrafts.has(queuedOperation.draftId)) { deferred++; continue; }
       if (typeof navigator !== "undefined" && !navigator.onLine) { deferred++; break; }
+      const currentTx = db.transaction(OUTBOX_STORE, "readonly");
+      const currentDone = transactionDone(currentTx);
+      const latest = await requestResult(currentTx.objectStore(OUTBOX_STORE).get(queuedOperation.id)) as OfflineOperation | undefined;
+      await currentDone;
+      if (!latest || latest.status !== "PENDING") continue;
+      const operation: OfflineOperation = {
+        ...latest,
+        idempotencyKey: latest.idempotencyKey || latest.id,
+        baseVersion: Number.isSafeInteger(latest.baseVersion) ? latest.baseVersion : 0,
+      };
       let result: OfflineSyncResult;
       try { result = await send(operation); } catch { result = { status: "RETRY" }; }
 
