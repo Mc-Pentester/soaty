@@ -101,9 +101,16 @@ export async function POST(request: Request) {
 
       const status = input.decision === "APPROVE" ? ExpenseApprovalStatus.APPROVED : input.decision === "REQUEST_CHANGES" ? ExpenseApprovalStatus.CHANGES_REQUESTED : ExpenseApprovalStatus.REJECTED;
       const decidedAt = new Date();
-      const updated = await tx.expenseApproval.update({
-        where: { id: approval.id },
+      // Compare-and-set the state so a second approver cannot overwrite a
+      // decision made after the initial read, even if transaction isolation changes.
+      const claimed = await tx.expenseApproval.updateMany({
+        where: { id: approval.id, status: ExpenseApprovalStatus.PENDING },
         data: { status, decidedById: actor.id, decisionReason: input.reason, decidedAt },
+      });
+      if (claimed.count !== 1) throw new Error("APPROVAL_ALREADY_DECIDED");
+
+      const updated = await tx.expenseApproval.findUniqueOrThrow({
+        where: { id: approval.id },
       });
       await tx.auditLog.create({
         data: {
