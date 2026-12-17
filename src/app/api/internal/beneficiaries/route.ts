@@ -41,7 +41,7 @@ export async function GET(request:Request) {
     const where:Prisma.BeneficiaryFamilyWhereInput=q?{OR:[
       {reference:{contains:q,mode:"insensitive"}},{guardianName:{contains:q,mode:"insensitive"}},
       {beneficiaries:{some:{OR:[{reference:{contains:q,mode:"insensitive"}},{name:{contains:q,mode:"insensitive"}}]}}},
-      {guardianPhone:{contains:q,mode:"insensitive"}},{locality:{contains:q,mode:"insensitive"}}
+      {guardianPhone:{contains:q,mode:"insensitive"}},{guardian2Name:{contains:q,mode:"insensitive"}},{guardian2Phone:{contains:q,mode:"insensitive"}},{guardian3Name:{contains:q,mode:"insensitive"}},{guardian3Phone:{contains:q,mode:"insensitive"}},{locality:{contains:q,mode:"insensitive"}}
     ]}:{};
     const [total, families]=await Promise.all([
       prisma.beneficiaryFamily.count({where}),
