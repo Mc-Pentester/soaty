@@ -338,3 +338,99 @@
   .soaty-mission{grid-template-columns:1fr;min-height:0}
   .soaty-mission-picture{width:230px;height:210px;margin:0 auto}
 }
+
+
+/* Mobile-first public navigation: compact header with an accessible disclosure menu. */
+.soaty-mobile-menu-toggle,
+.soaty-mobile-languages { display: none; }
+
+@media (max-width: 820px) {
+  .soaty-header { position: relative; z-index: 20; }
+  .soaty-header-inner { position: relative; }
+  .soaty-mobile-menu-toggle {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border: 1px solid #d6e2e9;
+    border-radius: 10px;
+    background: #fff;
+    color: #123761;
+    font: 700 12px/1 "DM Sans", Arial, sans-serif;
+    cursor: pointer;
+  }
+  .soaty-mobile-menu-toggle > span:first-child { font-size: 19px; line-height: 1; }
+  .soaty-nav {
+    display: none;
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    flex-basis: auto;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 2px;
+    padding: 10px;
+    border: 1px solid #dce7ed;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 16px 36px rgba(15, 44, 66, .18);
+  }
+  .soaty-nav.is-open { display: flex; }
+  .soaty-nav a {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: 8px;
+    color: #173b59;
+    font-size: 14px;
+    text-decoration: none;
+  }
+  .soaty-nav a:hover,
+  .soaty-nav a:focus-visible,
+  .soaty-nav a.active { background: #edf6ff; color: #145b96; }
+  .soaty-mobile-languages {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 10px 4px;
+    margin-top: 6px;
+    border-top: 1px solid #e5edf1;
+  }
+  .soaty-mobile-languages > span {
+    margin-right: auto;
+    color: #526779;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .soaty-mobile-languages a {
+    display: inline-flex;
+    min-width: 42px;
+    min-height: 40px;
+    justify-content: center;
+    align-items: center;
+    border: 1px solid #dce7ed;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .soaty-mobile-languages a[aria-current="page"] {
+    background: #e7f5ec;
+    border-color: #159b62;
+    color: #145b3e;
+  }
+}
+
+@media (max-width: 420px) {
+  .soaty-header-inner { width: calc(100% - 24px); gap: 8px; }
+  .soaty-brand { width: 136px; }
+  .soaty-header-tools { gap: 6px; }
+  .soaty-header-tools > a:first-child { margin-right: 0 !important; font-size: 11px !important; }
+  .soaty-donate { padding: 10px 11px; font-size: 11px; }
+  .soaty-donate span { display: none; }
+}
