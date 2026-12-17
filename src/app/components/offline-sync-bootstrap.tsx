@@ -81,7 +81,7 @@ export function OfflineSyncBootstrap() {
           serverVersion: conflict.serverVersion as number,
         });
       } else {
-        const serverDrafts = await fetchServerOfflineDrafts();
+        const serverDrafts = await fetchServerOfflineDrafts(conflict.draftId);
         const serverDraft = serverDrafts.find(item => item.draftId === conflict.draftId);
         if (!serverDraft) throw new Error("La version serveur de ce brouillon est introuvable ou n'est plus autorisée.");
         await resolveOfflineConflict(ownerId, conflict.draftId, { strategy: "USE_SERVER", serverDraft });
