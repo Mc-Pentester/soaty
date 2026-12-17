@@ -27,9 +27,17 @@ export async function settleTranzakAttempt(input: {
     // where two different attempts both receive a successful provider confirmation.
     await tx.$queryRaw`SELECT "id" FROM "DonationIntent" WHERE "id" = ${attempt.donationIntentId} FOR UPDATE`;
 
-    await tx.providerWebhookEvent.create({
-      data: { id: input.eventId, provider: "TRANZAK", eventType: input.eventType, transactionId: input.transactionId },
-    });
+    // PostgreSQL ON CONFLICT DO NOTHING makes replay detection atomic without
+    // depending on Prisma model mocks or treating unrelated P2002 errors as replays.
+    const insertedEvents = await tx.$queryRaw<Array<{ id: string }>>`
+      INSERT INTO "ProviderWebhookEvent" ("id", "provider", "eventType", "transactionId")
+      VALUES (${input.eventId}, 'TRANZAK', ${input.eventType}, ${input.transactionId})
+      ON CONFLICT ("id") DO NOTHING
+      RETURNING "id"
+    `;
+    if (insertedEvents.length === 0) {
+      return { status: input.status, reference: attempt.reference, duplicatePayment: false, duplicateEvent: true };
+    }
 
     const current = await tx.paymentAttempt.findUnique({ where: { id: attempt.id } });
     if (!current) throw new Error("PAYMENT_ATTEMPT_NOT_FOUND");
@@ -109,7 +117,7 @@ export async function settleTranzakAttempt(input: {
             },
           },
         });
-        return { status: input.status, reference: attempt.reference, duplicatePayment: true };
+        return { status: input.status, reference: attempt.reference, duplicatePayment: true, duplicateEvent: false };
       }
 
       const existingDonation = await tx.donation.findUnique({ where: { paymentAttemptId: attempt.id } });
@@ -193,7 +201,7 @@ export async function settleTranzakAttempt(input: {
           before: { status: current.status }, after: { status: "FAILED", provider: "TRANZAK" } },
       });
     }
-    return { status: input.status, reference: attempt.reference, duplicatePayment: false };
+    return { status: input.status, reference: attempt.reference, duplicatePayment: false, duplicateEvent: false };
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 

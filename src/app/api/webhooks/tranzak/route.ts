@@ -84,18 +84,19 @@ export async function POST(request: Request) {
     // signal. Verify its raw-body signature and all order fields before settlement. The
     // optional GET /payments/{transaction_id} check is also used by the return and
     // reconciliation paths; do not delay webhook acknowledgement on a second API request.
-    await settleTranzakAttempt({
+    const settlement = await settleTranzakAttempt({
       reference: attempt.reference,
       transactionId: input.data.transaction_id,
       eventId: input.event + ":" + input.data.transaction_id,
       eventType: input.event,
       status: success ? "completed" : "failed",
     });
-    return NextResponse.json({ received: true }, { status: 200 });
-  } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "P2002") {
-      return NextResponse.json({ received: true, duplicate: true }, { status: 200 });
-    }
+    return NextResponse.json(
+      settlement.duplicateEvent ? { received: true, duplicate: true } : { received: true },
+      { status: 200 },
+    );
+  } catch {
+    // Unexpected unique-constraint errors are real processing failures, not replays.
     return NextResponse.json({ error: "WEBHOOK_PROCESSING_FAILED" }, { status: 500 });
   }
 }

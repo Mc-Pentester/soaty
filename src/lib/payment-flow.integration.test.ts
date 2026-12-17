@@ -76,6 +76,7 @@ describe("complete simulated Tranzak settlement", () => {
 
       expect(webhookResponse.status).toBe(200);
       expect(await webhookResponse.json()).toEqual({ received: true });
+      expect(await prisma.providerWebhookEvent.count({ where: { id: eventId } })).toBe(1);
 
       const settledAttempt = await prisma.paymentAttempt.findUnique({
         where: { id: attempt.id },
@@ -115,6 +116,9 @@ describe("complete simulated Tranzak settlement", () => {
       }));
       expect(replayResponse.status).toBe(200);
       expect(await replayResponse.json()).toMatchObject({ received: true, duplicate: true });
+      expect(await prisma.providerWebhookEvent.count({ where: { id: eventId } })).toBe(1);
+      expect(await prisma.donation.count({ where: { paymentAttemptId: attempt.id } })).toBe(1);
+      expect(await prisma.emailOutbox.count({ where: { dedupeKey: "donation-receipt:" + (settledAttempt?.donation?.id ?? "") } })).toBe(1);
       expect(await prisma.donation.count({ where: { paymentAttemptId: attempt.id } })).toBe(1);
 
       const deliveryResponse = await deliverReceiptOutbox(new Request("https://soaty.test/api/cron/payment-email-outbox", {
