@@ -140,6 +140,7 @@ export async function syncPendingDrafts(
         const attempts = operation.attempts + 1;
         outbox.put({ ...operation, attempts, nextAttemptAt: Date.now() +
           Math.max(1_000, Math.min(result.retryAfterMs ?? retryDelayMs(attempts), 30 * 60_000)) });
+        pausedDrafts.add(operation.draftId);
         deferred++;
       }
       await done;
