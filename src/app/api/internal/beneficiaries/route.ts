@@ -10,8 +10,8 @@ export const runtime = "nodejs";
 const familyInput = z.object({
   guardianName: z.string().trim().min(2).max(120),
   guardianPhone: z.string().trim().min(7).max(40),
-  guardian2Name: z.string().trim().min(2).max(120).optional().or(z.literal("")),
-  guardian2Phone: z.string().trim().min(7).max(40).optional().or(z.literal("")),
+  guardian2Name: z.string().trim().min(2).max(120),
+  guardian2Phone: z.string().trim().min(7).max(40),
   guardian3Name: z.string().trim().min(2).max(120).optional().or(z.literal("")),
   guardian3Phone: z.string().trim().min(7).max(40).optional().or(z.literal("")),
   locality: z.string().trim().min(2).max(120),
@@ -46,7 +46,7 @@ export async function GET(request:Request) {
     const [total, families]=await Promise.all([
       prisma.beneficiaryFamily.count({where}),
       prisma.beneficiaryFamily.findMany({where,orderBy:{createdAt:"desc"},skip:(page-1)*20,take:20,
-        select:{id:true,reference:true,guardianName:true,guardianPhone:true,locality:true,householdSize:true,consentAt:true,active:true,createdAt:true,
+        select:{id:true,reference:true,guardianName:true,guardianPhone:true,guardian2Name:true,guardian2Phone:true,guardian3Name:true,guardian3Phone:true,locality:true,householdSize:true,consentAt:true,active:true,createdAt:true,
           beneficiaries:{select:{id:true,reference:true,name:true,ageBand:true,gender:true,active:true,createdAt:true}}}})
     ]);
     return NextResponse.json({families,page,pageSize:20,total,totalPages:Math.max(1,Math.ceil(total/20))},
