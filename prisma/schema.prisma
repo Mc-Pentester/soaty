@@ -267,6 +267,7 @@ model Campaign {
   donationIntents DonationIntent[]
   recurringDonations RecurringDonation[]
   budgets Budget[]
+  expenses Expense[]
   auditEntries AuditLog[]
   createdAt DateTime @default(now())
   @@index([createdById, status, createdAt])
@@ -426,6 +427,10 @@ model Expense {
   documentUrl String?
   budgetId String?
   budget Budget? @relation(fields: [budgetId], references: [id], onDelete: Restrict)
+  campaignId String?
+  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  programId String?
+  program HumanitarianProgram? @relation(fields: [programId], references: [id], onDelete: Restrict)
   incurredAt DateTime
   createdAt DateTime @default(now())
   auditEntries AuditLog[]
@@ -433,6 +438,8 @@ model Expense {
   approval ExpenseApproval?
   treasuryPayments TreasuryExpensePayment[]
   @@index([budgetId, incurredAt])
+  @@index([campaignId, incurredAt])
+  @@index([programId, incurredAt])
 }
 
 model ExpenseDocument {
@@ -563,6 +570,7 @@ model HumanitarianProgram {
   distributions AssistanceDistribution[]
   assessments ImpactAssessment[]
   budgets Budget[]
+  expenses Expense[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([status, type])
