@@ -5,7 +5,7 @@ import { resolveUiLanguage } from "@/lib/ui-language";
 import { adminFormText } from "@/lib/admin-form-language";
 type Program={id:string;reference:string;title:string;type:string;description:string;locality:string;status:string;_count:{enrollments:number;distributions:number;assessments:number}};
 type Family={id:string;reference:string;beneficiaries:{id:string;reference:string;name:string;active:boolean}[]};
-type Enrollment={id:string;reference:string;status:string;program:{id:string;title:string;type:string;status:string};beneficiary:{id:string;reference:string;ageBand:string;family:{reference:string;locality:string}}};
+type Enrollment={id:string;reference:string;status:string;program:{id:string;title:string;type:string;status:string};beneficiary:{id:string;reference:string;name:string;ageBand:string;family:{reference:string;locality:string}}};
 const field={padding:"10px 12px",border:"1px solid #ccd8cf",borderRadius:8,font:"inherit",width:"100%"} as const;
 export default function ProgramsPage(){
  const searchParams=useSearchParams();
@@ -32,6 +32,6 @@ export default function ProgramsPage(){
  <label>{t("Programme")}<select required value={programId} onChange={e=>setProgramId(e.target.value)} style={field}><option value="">{t("Choisir")}</option>{programs.filter(p=>p.status==="ACTIVE").map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></label>
  <label>Rechercher l’enfant par nom ou code<input value={beneficiarySearch} onChange={e=>setBeneficiarySearch(e.target.value)} placeholder="Nom de l’enfant ou code bénéficiaire" style={field}/></label>
  <label>{t("Bénéficiaire (enfant)")}<select required value={beneficiaryId} onChange={e=>setBeneficiaryId(e.target.value)} style={field}><option value="">{t("Choisir")}</option>{children.map(b=><option key={b.id} value={b.id}>{b.name || "Nom à compléter"} · {b.reference}</option>)}</select></label><button>{t("Enregistrer l’inscription")}</button></form></section>
- <h2>{t("Inscriptions récentes")}</h2>{enrollments.map(e=><p key={e.id}>{e.reference} · {e.program.title} · {e.beneficiary.reference} · {e.status}</p>)}
+ <h2>{t("Inscriptions récentes")}</h2>{enrollments.map(e=><p key={e.id}>{e.reference} · {e.program.title} · {e.beneficiary.name} · {e.beneficiary.reference} · {e.status}</p>)}
  </main>;
 }
