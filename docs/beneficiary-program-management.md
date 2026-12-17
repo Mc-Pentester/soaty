@@ -1,7 +1,8 @@
 # Phase 8.3 — Bénéficiaires et programmes humanitaires
 
 ## Périmètre livré
-- Dossiers familiaux avec responsable légal, téléphone, localité, taille du foyer facultative et consentement horodaté.
+- Dossiers individuels par enfant, avec nom, code bénéficiaire unique, tranche d’âge et genre facultatif.
+- Deux responsables légaux sont obligatoires et un troisième est facultatif; chacun dispose d’un nom et d’un téléphone.
 - Profils bénéficiaires pseudonymisés par référence interne, tranche d'âge et genre facultatif.
 - Programmes scolaires, alimentaires, sanitaires et généraux avec cycle de vie brouillon/actif/en pause/terminé/archivé.
 - Inscriptions des bénéficiaires aux programmes.
@@ -10,9 +11,9 @@
 - Journal d'audit des créations et changements sensibles.
 
 ## Protection de l'enfance et confidentialité
-- Aucun nom d'enfant, date de naissance exacte, photographie, adresse précise ou diagnostic médical n'est demandé par ces écrans.
-- Les enfants sont désignés par des références internes générées par le serveur.
-- Les informations du responsable légal sont limitées au nom, téléphone et à la localité, nécessaires au suivi.
+- Aucune date de naissance exacte, adresse précise ou diagnostic médical n'est demandé. Une photographie d'identification est facultative, recueillie uniquement avec le consentement explicite du responsable légal et conservée dans un stockage privé.
+- Chaque enfant possède un dossier et une référence interne unique générée par le serveur. Les listes permettent une recherche par nom ou code.
+- Deux responsables légaux sont obligatoires et un troisième peut être associé au dossier familial; leurs informations sont limitées au nom et au téléphone. La localité reste une information du foyer.
 - Le consentement du responsable légal est obligatoire à la création du dossier familial et horodaté.
 - Les API sont internes, vérifient les permissions côté serveur à chaque requête et renvoient les réponses sensibles avec `Cache-Control: private, no-store`.
 - Aucune donnée de bénéficiaire n'est publiée sur le portail de dons.

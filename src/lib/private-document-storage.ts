@@ -125,3 +125,13 @@ export async function deletePrivateDocument(key: string) {
   const response = await fetch(request.url, request.init);
   if (!response.ok && response.status !== 404) throw new Error("DOCUMENT_STORAGE_DELETE_FAILED");
 }
+
+
+export function validateBeneficiaryPhoto(bytes: Uint8Array, declaredType: string) {
+  const maxBytes = 5 * 1024 * 1024;
+  if (bytes.byteLength < 12 || bytes.byteLength > maxBytes) return false;
+  if (declaredType === "image/jpeg") return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (declaredType === "image/png") return bytes[0] === 0x89 && Buffer.from(bytes.subarray(1, 4)).toString("ascii") === "PNG" && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
+  if (declaredType === "image/webp") return Buffer.from(bytes.subarray(0, 4)).toString("ascii") === "RIFF" && Buffer.from(bytes.subarray(8, 12)).toString("ascii") === "WEBP";
+  return false;
+}
