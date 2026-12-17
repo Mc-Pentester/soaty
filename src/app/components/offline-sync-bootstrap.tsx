@@ -106,7 +106,7 @@ export function OfflineSyncBootstrap() {
             <button type="button" disabled={resolving !== null} onClick={() => void resolveConflict(conflict, "KEEP_LOCAL")}>
               {resolving === conflict.draftId ? "Résolution…" : "Garder ma version"}
             </button>
-            <button type="button" disabled={resolving !== null} onClick={() => void resolveConflict(conflict, "USE_SERVER")}>
+            <button type="button" disabled={resolving !== null || conflict.serverVersion === 0} onClick={() => void resolveConflict(conflict, "USE_SERVER")}>
               Utiliser la version serveur
             </button>
           </li>
