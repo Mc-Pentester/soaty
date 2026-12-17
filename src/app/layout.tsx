@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./approved-homepage.css";
 import "./application-design.css";
+import { OfflineSyncBootstrap } from "@/app/components/offline-sync-bootstrap";
 
 export const metadata: Metadata = {
   title: "SOATY — Sove Avni Timoun Yo",
@@ -33,5 +34,5 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="fr"><body>{children}</body></html>;
+  return <html lang="fr"><body><OfflineSyncBootstrap />{children}</body></html>;
 }
