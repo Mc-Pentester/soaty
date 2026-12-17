@@ -56,7 +56,12 @@ export async function GET(request: Request) {
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     const page = Math.min(pageValue, totalPages);
     const rows = await prisma.expense.findMany({ where, orderBy: [{ incurredAt: "desc" }, { id: "asc" }], skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE, include: { campaign: { select: { id: true, title: true } }, program: { select: { id: true, title: true } }, approval: { select: { status: true, submittedById: true, decidedById: true, decisionReason: true, decidedAt: true } }, documents: { orderBy: { createdAt: "desc" }, select: { id: true, originalName: true, mimeType: true, sizeBytes: true, createdAt: true } } } });
-    return NextResponse.json({ expenses: rows.map((row) => ({ ...serialize(row), approval: row.approval, documents: row.documents.map((document) => ({ ...document, createdAt: document.createdAt.toISOString() })) })), page, pageSize: PAGE_SIZE, total, totalPages }, { headers: { "Cache-Control": "private, no-store" } });
+    const paidGroups = rows.length ? await prisma.treasuryExpensePayment.groupBy({ by: ["expenseId"], where: { expenseId: { in: rows.map((row) => row.id) } }, _sum: { amountMinor: true } }) : [];
+    const paidByExpense = new Map(paidGroups.map((group) => [group.expenseId, group._sum.amountMinor ?? 0n]));
+    return NextResponse.json({ expenses: rows.map((row) => {
+      const paidMinor = paidByExpense.get(row.id) ?? 0n;
+      return { ...serialize(row), paidMinor: paidMinor.toString(), remainingMinor: (row.amountMinor - paidMinor).toString(), approval: row.approval, documents: row.documents.map((document) => ({ ...document, createdAt: document.createdAt.toISOString() })) };
+    }), page, pageSize: PAGE_SIZE, total, totalPages }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error instanceof Error && error.message === "INVALID_DATE") return NextResponse.json({ error: "INVALID_DATE" }, { status: 400 });
     if (error instanceof Error && error.message === "INVALID_DATE_RANGE") return NextResponse.json({ error: "INVALID_DATE_RANGE" }, { status: 400 });
