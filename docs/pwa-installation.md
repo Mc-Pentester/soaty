@@ -1,6 +1,6 @@
 # Installation de SOATY comme application
 
-SOATY fournit un manifeste Web App et une icône vectorielle adaptée aux écrans de différentes densités. Le site doit être servi en HTTPS (ou depuis localhost en développement) pour être installé.
+SOATY fournit un manifeste Web App, une icône vectorielle et un Service Worker à portée limitée. Le site doit être servi en HTTPS (ou depuis localhost en développement).
 
 ## Installer
 
@@ -9,15 +9,20 @@ SOATY fournit un manifeste Web App et une icône vectorielle adaptée aux écran
 
 Le manifeste configure le nom, l’icône, la couleur du thème, l’écran de lancement et le mode autonome.
 
-## Politique hors ligne et sécurité
+## Politique du Service Worker
 
-Cette étape rend l’application installable, mais ne met volontairement aucune page ni donnée en cache et n’ajoute pas de service worker. Les espaces administratifs, les sessions, les informations personnelles, les justificatifs et les parcours de paiement ne doivent jamais être servis depuis un cache hors ligne non contrôlé.
+- Les navigations restent réseau d'abord. Si le réseau est indisponible, le navigateur reçoit uniquement la page publique `/offline.html`.
+- Seuls les fichiers immuables `/_next/static/*`, l'icône publique et le manifeste peuvent être mis en cache.
+- Les requêtes `/api/*), sessions, espaces privés, données personnelles, justificatifs et parcours de paiement ne sont jamais mis en cache par ce Service Worker.
+- Les écritures ne sont jamais interceptées. La synchronisation des brouillons chiffrés reste gérée par IndexedDB et `/api/sync/offline`.
+- Un paiement ne peut être considéré comme confirmé qu'après validation en ligne côté serveur et par le prestataire.
 
-Le fonctionnement hors ligne et la synchronisation locale feront l’objet d’une étape distincte avec une politique d’accès, d’expiration et de révocation explicite. Un paiement ne peut être considéré comme confirmé qu'après validation côté serveur et par le prestataire.
+Cette page de secours ne rend pas les espaces privés utilisables hors ligne. Elle évite seulement une page réseau vide et indique clairement les limites.
 
 ## Vérification après déploiement
 
 1. Ouvrir `/manifest.webmanifest` et vérifier que le JSON est valide.
-2. Vérifier que `/icon.svg` répond avec le type MIME `image/svg+xml`.
-3. Dans les outils de développement du navigateur, vérifier les informations du manifeste et l’absence d’erreurs d’installation.
-4. Tester l’ajout à l’écran d’accueil sur Android et iOS.
+2. Vérifier que `/icon.svg`, `/sw.js` et `/offline.html` répondent correctement.
+3. Dans DevTools > Application > Service Workers, vérifier l'enregistrement du worker à la racine.
+4. Dans DevTools > Network, confirmer que les requêtes `/api/*` restent réseau uniquement et ne figurent dans aucun cache.
+5. Après avoir visité l'application en ligne, couper le réseau et vérifier que la navigation affiche la page de secours, sans prétendre qu'un paiement ou un espace privé est disponible hors ligne.
