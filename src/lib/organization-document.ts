@@ -1,15 +1,6 @@
 import { PDFPage, PDFFont, rgb } from "pdf-lib";
 
-/** Official SOATY identity shared by every generated document. */
-export const ORGANIZATION_DOCUMENT_IDENTITY = {
-  name: "SOATY",
-  fullName: "Sove Avni Timoun Yo",
-  logoPath: "/brand/soaty-logo.svg",
-  website: process.env.NEXT_PUBLIC_SOATY_WEBSITE ?? "",
-  email: process.env.NEXT_PUBLIC_SOATY_EMAIL ?? "",
-  phone: process.env.NEXT_PUBLIC_SOATY_PHONE ?? "",
-  address: process.env.NEXT_PUBLIC_SOATY_ADDRESS ?? "",
-} as const;
+import { ORGANIZATION_DOCUMENT_IDENTITY } from "@/lib/organization-identity";
 
 function safeText(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, " ").slice(0, 110);
