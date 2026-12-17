@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { InvalidJsonBodyError, parseJsonBody } from "@/lib/request-json";
+import { InvalidJsonBodyError } from "@/lib/request-json";
 import { canSyncOfflineDraft, permittedOfflineDraftTypes } from "@/lib/offline/server-policy";
 
 export const runtime = "nodejs";
@@ -28,7 +28,7 @@ const bodySchema = z.object({
 type SyncResponse =
   | { status: "SYNCED"; draftId: string; version: number; updatedAt: string }
   | { status: "CONFLICT"; draftId: string; currentVersion: number }
-  | { status: "REPLAYED"; original: Record<string, unknown> }
+  | { status: "REPLAYED"; draftId: string; original: Record<string, unknown> }
   | { status: "FORBIDDEN"; draftId: string };
 
 class SyncRequestError extends Error {
@@ -86,7 +86,7 @@ async function processOperation(
         });
         if (prior) {
           if (prior.payloadHash !== hash) throw new SyncRequestError(409, "IDEMPOTENCY_KEY_REUSED");
-          return { status: "REPLAYED", draftId: operation.draftId, original: prior.result as Record<string, unknown> };
+          return { status: "REPLAYED", draftId: operation.draftId, original: prior.result as unknown as Record<string, unknown> };
         }
 
         const existing = await tx.offlineDraft.findUnique({
