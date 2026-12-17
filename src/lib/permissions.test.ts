@@ -138,3 +138,49 @@ describe("organization-wide financial report access", () => {
     expect(hasPermission("MEMBER", "treasury:manage")).toBe(false);
   });
 });
+
+
+describe("optional specialist staff roles", () => {
+  it("separates expense preparation, approval and treasury payment", () => {
+    expect(hasPermission("EXPENSE_MANAGER", "expenses:create")).toBe(true);
+    expect(hasPermission("EXPENSE_MANAGER", "expenses:manage")).toBe(true);
+    expect(hasPermission("EXPENSE_MANAGER", "expenses:approve")).toBe(false);
+    expect(hasPermission("EXPENSE_MANAGER", "treasury:manage")).toBe(false);
+    expect(hasPermission("FINANCE_APPROVER", "expenses:approve")).toBe(true);
+    expect(hasPermission("FINANCE_APPROVER", "expenses:create")).toBe(false);
+    expect(hasPermission("FINANCE_APPROVER", "treasury:manage")).toBe(false);
+    expect(hasPermission("ACCOUNTANT", "treasury:read")).toBe(true);
+    expect(hasPermission("ACCOUNTANT", "treasury:manage")).toBe(false);
+  });
+
+  it("limits program, beneficiary and impact specialists to their domains", () => {
+    expect(hasPermission("PROGRAM_MANAGER", "programs:manage")).toBe(true);
+    expect(hasPermission("PROGRAM_MANAGER", "treasury:read")).toBe(false);
+    expect(hasPermission("BENEFICIARY_MANAGER", "beneficiaries:manage")).toBe(true);
+    expect(hasPermission("BENEFICIARY_MANAGER", "donors:read")).toBe(false);
+    expect(hasPermission("IMPACT_OFFICER", "impact:manage")).toBe(true);
+    expect(hasPermission("IMPACT_OFFICER", "expenses:read")).toBe(false);
+  });
+
+  it("keeps communications and volunteer coordination away from private financial data", () => {
+    expect(hasPermission("COMMUNICATIONS_MANAGER", "campaigns:manage")).toBe(true);
+    expect(hasPermission("COMMUNICATIONS_MANAGER", "donors:read")).toBe(false);
+    expect(hasPermission("COMMUNICATIONS_MANAGER", "treasury:read")).toBe(false);
+    expect(hasPermission("VOLUNTEER_COORDINATOR", "programs:read")).toBe(true);
+    expect(hasPermission("VOLUNTEER_COORDINATOR", "beneficiaries:read")).toBe(true);
+    expect(hasPermission("VOLUNTEER_COORDINATOR", "treasury:read")).toBe(false);
+  });
+
+  it("makes auditors read-only across operational and financial records", () => {
+    for (const permission of [
+      "campaigns:read", "donors:read", "donations:read", "expenses:read", "budgets:read",
+      "treasury:read", "reports:read", "audit:read", "beneficiaries:read", "programs:read",
+      "assistance:read", "impact:read",
+    ] as const) expect(hasPermission("AUDITOR", permission)).toBe(true);
+    for (const permission of [
+      "users:manage", "campaigns:manage", "donations:validate", "expenses:create",
+      "expenses:manage", "expenses:approve", "treasury:manage", "beneficiaries:manage",
+      "programs:manage", "assistance:manage", "impact:manage",
+    ] as const) expect(hasPermission("AUDITOR", permission)).toBe(false);
+  });
+});
