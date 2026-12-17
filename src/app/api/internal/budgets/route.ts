@@ -1,4 +1,4 @@
-import { Currency, ExpenseApprovalStatus, Prisma } from "@prisma/client";
+import { Currency, Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
