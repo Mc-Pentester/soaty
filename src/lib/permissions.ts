@@ -50,7 +50,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     "donors:create", "donors:read", "donors:manage",
     "donations:create", "donations:read", "donations:validate", "donation-intents:read", "donation-intents:manage", "refund-cases:read", "refund-cases:manage",
     "recurring-donations:read", "recurring-donations:manage",
-    "expenses:create", "expenses:read", "expenses:manage", "expenses:approve", "budgets:read", "budgets:create",
+    "expenses:read", "budgets:read", "budgets:create",
     "treasury:read", "treasury:manage", "reports:read", "audit:read",
     "beneficiaries:read", "beneficiaries:manage", "programs:read", "programs:manage",
     "assistance:read", "assistance:manage", "impact:read", "impact:manage",
