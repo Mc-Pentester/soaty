@@ -6,7 +6,7 @@ import { adminFormText } from "@/lib/admin-form-language";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type ExpenseDocument = { id: string; originalName: string; mimeType: string; sizeBytes: number; createdAt: string };
-type Expense = { id: string; budgetId?: string | null; campaignId?: string | null; programId?: string | null; campaign?: { id: string; title: string } | null; program?: { id: string; title: string } | null; description: string; amountMinor: string; currency: "HTG" | "USD"; category: string; documents: ExpenseDocument[]; approval: { status: "PENDING" | "APPROVED" | "REJECTED" | "CHANGES_REQUESTED"; decisionReason?: string | null } | null; incurredAt: string; createdAt: string };
+type Expense = { id: string; paidMinor: string; remainingMinor: string; budgetId?: string | null; campaignId?: string | null; programId?: string | null; campaign?: { id: string; title: string } | null; program?: { id: string; title: string } | null; description: string; amountMinor: string; currency: "HTG" | "USD"; category: string; documents: ExpenseDocument[]; approval: { status: "PENDING" | "APPROVED" | "REJECTED" | "CHANGES_REQUESTED"; decisionReason?: string | null } | null; incurredAt: string; createdAt: string };
 type Payload = { expenses: Expense[]; page: number; total: number; totalPages: number };
 type BudgetOption = { id: string; name: string; amountMinor: string; currency: "HTG" | "USD"; scopeName: string; campaignId?: string | null; programId?: string | null; startsAt: string; endsAt: string };
 type ScopeOption = { id: string; title: string; status?: string };
@@ -150,13 +150,15 @@ export default function ExpensesPage() {
         <button type="submit" style={field}>{t("Rechercher")}</button>
       </form>
       <div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{[t("Date"), t("Description"), t("Projet / programme"), t("Catégorie"), t("Montant"), "Validation", t("Pièces justificatives")].map(x => <th key={x} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}</tr></thead><tbody>
+        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{[t("Date"), t("Description"), t("Projet / programme"), t("Catégorie"), t("Montant approuvé"), t("Déjà payé"), t("Reste à payer"), "Validation", t("Pièces justificatives")].map(x => <th key={x} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}</tr></thead><tbody>
           {rows.map(row => <tr key={row.id}>
             <td style={{ padding: 12 }}>{new Date(row.incurredAt).toLocaleDateString(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT")}</td>
             <td style={{ padding: 12 }}>{row.description}</td>
             <td style={{ padding: 12 }}>{row.campaign?.title ?? row.program?.title ?? t("Fonctionnement général / non affecté")}</td>
             <td style={{ padding: 12 }}>{row.category}</td>
             <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(row.amountMinor, row.currency)}</td>
+            <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(row.paidMinor, row.currency)}</td>
+            <td style={{ padding: 12, whiteSpace: "nowrap", fontWeight: 700 }}>{money(row.remainingMinor, row.currency)}{row.approval?.status === "APPROVED" && BigInt(row.remainingMinor) > 0n && <div><a href={"/admin/tresorerie/affectations?expenseId=" + encodeURIComponent(row.id) + (lang ? "&lang=" + lang : "")} style={{ color: "var(--brand)", fontSize: 12 }}>{t("Régler cette dépense")}</a></div>}</td>
             <td style={{ padding: 12, whiteSpace: "nowrap" }}>{row.approval?.status === "APPROVED" ? t("Approuvée") : row.approval?.status === "REJECTED" ? t("Rejetée") : row.approval?.status === "CHANGES_REQUESTED" ? t("Corrections demandées") : t("En attente")}</td>
             <td style={{ padding: 12, minWidth: 230 }}>
               <div style={{ display: "grid", gap: 6 }}>
@@ -185,7 +187,7 @@ export default function ExpensesPage() {
               </div>
             </td>
           </tr>)}
-          {rows.length === 0 && <tr><td colSpan={7} style={{ padding: 18 }}>{t("Aucune dépense enregistrée.")}</td></tr>}
+          {rows.length === 0 && <tr><td colSpan={9} style={{ padding: 18 }}>{t("Aucune dépense enregistrée.")}</td></tr>}
         </tbody></table>
       </div>
       <div style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "end", marginTop: 12 }}><button disabled={page <= 1} onClick={() => setPage(x => x - 1)} style={field}>{t("Précédent")}</button><span>Page {page} / {totalPages}</span><button disabled={page >= totalPages} onClick={() => setPage(x => x + 1)} style={field}>{t("Suivant")}</button></div>
