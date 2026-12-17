@@ -28,17 +28,17 @@ export default function ExpensesPage() {
   const [scopeKey, setScopeKey] = useState("GENERAL");
   const [campaigns, setCampaigns] = useState<ScopeOption[]>([]); const [programs, setPrograms] = useState<ScopeOption[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [search, setSearch] = useState(""); const [searchInput, setSearchInput] = useState(""); const [currencyFilter, setCurrencyFilter] = useState("");
+  const [search, setSearch] = useState(""); const [searchInput, setSearchInput] = useState(""); const [currencyFilter, setCurrencyFilter] = useState(""); const [scopeFilter, setScopeFilter] = useState("");
   const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [message, setMessage] = useState("");
 
   const load = useCallback(async (target: number) => {
     const params = new URLSearchParams({ page: String(target) });
-    if (search) params.set("q", search); if (currencyFilter) params.set("currency", currencyFilter);
+    if (search) params.set("q", search); if (currencyFilter) params.set("currency", currencyFilter); if (scopeFilter) params.set("scope", scopeFilter);
     const response = await fetch("/api/internal/expenses?" + params.toString(), { cache: "no-store" });
     const data = await response.json() as Payload & { error?: string };
     if (!response.ok) throw new Error(data.error ?? "Chargement du registre impossible.");
     setRows(data.expenses); setPage(data.page); setTotal(data.total); setTotalPages(data.totalPages);
-  }, [search, currencyFilter]);
+  }, [search, currencyFilter, scopeFilter]);
   useEffect(() => { let active = true; void load(page).catch(e => { if (active) setError(e instanceof Error ? e.message : "Erreur réseau."); }); return () => { active = false; }; }, [load, page]);
   useEffect(() => {
     let active = true;
@@ -135,7 +135,7 @@ export default function ExpensesPage() {
         <label style={{ display: "grid", gap: 6 }}>{t("Catégorie")}<select value={category} onChange={e => setCategory(e.target.value)} style={field}>{categories.map(x => <option key={x}>{x}</option>)}</select></label>
         <label style={{ display: "grid", gap: 6 }}>{t("Date de la dépense")}<input required type="date" value={incurredAt} onChange={e => setIncurredAt(e.target.value)} style={field} /></label>
         <label style={{ display: "grid", gap: 6 }}>{t("Projet / programme concerné")}<select value={scopeKey} onChange={e => setScopeKey(e.target.value)} style={field}><option value="GENERAL">{t("Fonctionnement général / non affecté")}</option><optgroup label={t("Projets / campagnes")}>{campaigns.map(item => <option key={item.id} value={"CAMPAIGN:" + item.id}>{item.title}</option>)}</optgroup><optgroup label={t("Programmes")}>{programs.map(item => <option key={item.id} value={"PROGRAM:" + item.id}>{item.title}</option>)}</optgroup></select></label>
-        <label style={{ display: "grid", gap: 6 }}>{t("Budget à imputer (facultatif)")}<select value={budgetId} onChange={e => setBudgetId(e.target.value)} style={field}><option value="">Aucun budget</option>{budgets.filter(item => item.currency === currency && incurredAt >= item.startsAt.slice(0, 10) && incurredAt <= item.endsAt.slice(0, 10)).map(item => <option key={item.id} value={item.id}>{item.scopeName} — {item.name}</option>)}</select></label>
+        <label style={{ display: "grid", gap: 6 }}>{t("Budget à imputer (facultatif)")}<select value={budgetId} onChange={e => { const id = e.target.value; setBudgetId(id); const selected = budgets.find(item => item.id === id); if (selected?.campaignId) setScopeKey("CAMPAIGN:" + selected.campaignId); else if (selected?.programId) setScopeKey("PROGRAM:" + selected.programId); }} style={field}><option value="">Aucun budget</option>{budgets.filter(item => item.currency === currency && incurredAt >= item.startsAt.slice(0, 10) && incurredAt <= item.endsAt.slice(0, 10)).map(item => <option key={item.id} value={item.id}>{item.scopeName} — {item.name}</option>)}</select></label>
         <label style={{ display: "grid", gap: 6, gridColumn: "1 / -1" }}>{t("Motif de la dépense")}<textarea required minLength={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} style={{ ...field, minHeight: 76 }} /></label>
         <div><button disabled={busy} type="submit" style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "Enregistrement…" : "Enregistrer la dépense"}</button></div>
       </form>
@@ -146,6 +146,7 @@ export default function ExpensesPage() {
       <form onSubmit={e => { e.preventDefault(); setPage(1); setSearch(searchInput.trim()); }} style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
         <input aria-label="Rechercher une dépense" placeholder="Rechercher une description" value={searchInput} onChange={e => setSearchInput(e.target.value)} style={field} />
         <select aria-label="Filtrer par devise" value={currencyFilter} onChange={e => { setCurrencyFilter(e.target.value); setPage(1); }} style={field}><option value="">{t("Toutes les devises")}</option><option value="HTG">HTG</option><option value="USD">USD</option></select>
+        <select aria-label="Filtrer par projet ou programme" value={scopeFilter} onChange={e => { setScopeFilter(e.target.value); setPage(1); }} style={field}><option value="">{t("Tous les projets et programmes")}</option><option value="GENERAL">{t("Fonctionnement général / non affecté")}</option><optgroup label={t("Projets / campagnes")}>{campaigns.map(item => <option key={item.id} value={"CAMPAIGN:" + item.id}>{item.title}</option>)}</optgroup><optgroup label={t("Programmes")}>{programs.map(item => <option key={item.id} value={"PROGRAM:" + item.id}>{item.title}</option>)}</optgroup></select>
         <button type="submit" style={field}>{t("Rechercher")}</button>
       </form>
       <div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
@@ -172,7 +173,7 @@ export default function ExpensesPage() {
                   <label>{t("Catégorie")}<select value={category} onChange={e => setCategory(e.target.value)} style={field}>{categories.map(x => <option key={x}>{x}</option>)}</select></label>
                   <label>{t("Date de la dépense")}<input required type="date" value={incurredAt} onChange={e => setIncurredAt(e.target.value)} style={field} /></label>
                   <label>{t("Projet / programme concerné")}<select value={scopeKey} onChange={e => setScopeKey(e.target.value)} style={field}><option value="GENERAL">{t("Fonctionnement général / non affecté")}</option><optgroup label={t("Projets / campagnes")}>{campaigns.map(item => <option key={item.id} value={"CAMPAIGN:" + item.id}>{item.title}</option>)}</optgroup><optgroup label={t("Programmes")}>{programs.map(item => <option key={item.id} value={"PROGRAM:" + item.id}>{item.title}</option>)}</optgroup></select></label>
-                  <label>{t("Budget à imputer (facultatif)")}<select value={budgetId} onChange={e => setBudgetId(e.target.value)} style={field}><option value="">Aucun budget</option>{budgets.filter(item => item.currency === currency && incurredAt >= item.startsAt.slice(0, 10) && incurredAt <= item.endsAt.slice(0, 10)).map(item => <option key={item.id} value={item.id}>{item.scopeName} — {item.name}</option>)}</select></label>
+                  <label>{t("Budget à imputer (facultatif)")}<select value={budgetId} onChange={e => { const id = e.target.value; setBudgetId(id); const selected = budgets.find(item => item.id === id); if (selected?.campaignId) setScopeKey("CAMPAIGN:" + selected.campaignId); else if (selected?.programId) setScopeKey("PROGRAM:" + selected.programId); }} style={field}><option value="">Aucun budget</option>{budgets.filter(item => item.currency === currency && incurredAt >= item.startsAt.slice(0, 10) && incurredAt <= item.endsAt.slice(0, 10)).map(item => <option key={item.id} value={item.id}>{item.scopeName} — {item.name}</option>)}</select></label>
                   <label>{t("Motif des corrections")}<textarea required minLength={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} style={field} /></label>
                   <div style={{ display: "flex", gap: 8 }}><button disabled={busy} type="submit" style={{ ...field, background: "var(--brand)", color: "white" }}>{t("Resoumettre")}</button><button type="button" onClick={() => setEditingId(null)} style={field}>{t("Annuler")}</button></div>
                 </form>}
