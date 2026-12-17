@@ -208,6 +208,8 @@ model User {
   matchedTreasuryBankLines TreasuryBankStatementLine[]
   recordedTreasuryCashCounts TreasuryCashCount[]
   reviewedTreasuryCashCountResolutions TreasuryCashCountResolution[]
+  offlineDrafts OfflineDraft[]
+  offlineSyncReceipts OfflineSyncReceipt[]
 }
 
 model EmailVerificationToken {
@@ -852,4 +854,33 @@ model TreasuryCashCountResolution {
   createdAt DateTime @default(now())
   @@index([status, reviewedAt])
   @@index([reviewedById, reviewedAt])
+}
+
+
+model OfflineDraft {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type String
+  draftId String
+  ciphertext String @db.Text
+  iv String
+  keyVersion Int
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([userId, type, draftId])
+  @@index([userId, updatedAt])
+}
+
+model OfflineSyncReceipt {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  idempotencyKey String
+  payloadHash String
+  result Json
+  createdAt DateTime @default(now())
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
 }
