@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
 import { parseReportDateRange } from "@/lib/report-date-range";
 import { prisma } from "@/lib/prisma";
+import { ORGANIZATION_DOCUMENT_IDENTITY } from "@/lib/organization-identity";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -100,6 +101,10 @@ export async function GET(request: Request) {
 
     if (params.get("format") === "csv") {
       const lines = [
+        [ORGANIZATION_DOCUMENT_IDENTITY.name, ORGANIZATION_DOCUMENT_IDENTITY.fullName].map(csvCell).join(","),
+        [ORGANIZATION_DOCUMENT_IDENTITY.address, ORGANIZATION_DOCUMENT_IDENTITY.phone, ORGANIZATION_DOCUMENT_IDENTITY.email, ORGANIZATION_DOCUMENT_IDENTITY.website].filter((value): value is string => Boolean(value)).map(csvCell).join(","),
+        ["Document officiel", "État de transparence financière", "Édité le", new Date().toISOString()].map(csvCell).join(","),
+        [],
         ["SYNTHÈSE", "Devise", "Dons validés (unités mineures)", "Nombre de dons validés", "Dépenses (unités mineures)", "Nombre de dépenses", "Solde (unités mineures)"].map(csvCell).join(","),
         ...summary.map((row) => ["", row.currency, row.validatedDonationsMinor, row.validatedDonationCount, row.expensesMinor, row.expenseCount, row.balanceMinor].map(csvCell).join(",")),
         [],

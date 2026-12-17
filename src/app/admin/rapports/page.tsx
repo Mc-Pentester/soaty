@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { resolveUiLanguage } from "@/lib/ui-language";
 import { adminFormText } from "@/lib/admin-form-language";
+import { ORGANIZATION_DOCUMENT_IDENTITY } from "@/lib/organization-identity";
 import { useCallback, useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
 
@@ -45,17 +46,20 @@ export default function FinancialReportsPage() {
     const query = new URLSearchParams({ format: "csv" }); if (from) query.set("from", from); if (to) query.set("to", to);
     window.location.assign("/api/internal/reports/financial?" + query.toString());
   }
-  return <main style={{ maxWidth: 1180, margin: "0 auto", padding: "32px 24px 72px" }}>
+  return <main className="financial-report-document" style={{ maxWidth: 1180, margin: "0 auto", padding: "32px 24px 72px" }}>
+    <style jsx global>{`@media print{@page{size:A4;margin:14mm}body *{visibility:hidden!important}.financial-report-document,.financial-report-document *{visibility:visible!important}.financial-report-document{position:absolute!important;left:0!important;top:0!important;width:100%!important;max-width:none!important;padding:0!important;background:#fff!important;color:#111!important}.financial-print-header{display:flex!important;align-items:center;gap:16px;border-bottom:2px solid #159b62;padding-bottom:12px;margin-bottom:18px}.financial-print-header img{width:72px;height:72px;object-fit:contain}.financial-print-header h1{font-size:20px;margin:0}.financial-print-header p{margin:4px 0}.financial-report-controls,.financial-report-document>a,.financial-report-document button{display:none!important}section{break-inside:avoid}table{font-size:9px!important}}`}</style>
+    <header className="financial-print-header" style={{display:"none"}}><img src={ORGANIZATION_DOCUMENT_IDENTITY.logoPath} alt="Logo SOATY"/><div><h1>{ORGANIZATION_DOCUMENT_IDENTITY.name} — {ORGANIZATION_DOCUMENT_IDENTITY.fullName}</h1><p>{[ORGANIZATION_DOCUMENT_IDENTITY.address,ORGANIZATION_DOCUMENT_IDENTITY.phone,ORGANIZATION_DOCUMENT_IDENTITY.email,ORGANIZATION_DOCUMENT_IDENTITY.website].filter(Boolean).join(" · ")}</p><p>Rapport financier et transparence · {new Date().toLocaleDateString("fr-HT")}</p></div></header>
     <a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>{t("← Espace administration")}</a>
     <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
       <div><h1 style={{ fontSize: 34 }}>{t("Rapports financiers et transparence")}</h1><p style={{ color: "var(--muted)" }}>{t("Vue consolidée des dons validés, dépenses, budgets et affectations. HTG et USD sont toujours présentés séparément.")}</p></div>
       <button onClick={() => void signOut({ callbackUrl: "/connexion" })} style={field}>{t("Déconnexion")}</button>
     </header>
-    <section style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "end", padding: 16, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
+    <section className="financial-report-controls" style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "end", padding: 16, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
       <label style={{ display: "grid", gap: 5 }}>{t("Du (heure d’Haïti)")}<input type="date" value={from} onChange={e => setFrom(e.target.value)} style={field} /></label>
       <label style={{ display: "grid", gap: 5 }}>{t("Au (heure d’Haïti)")}<input type="date" value={to} onChange={e => setTo(e.target.value)} style={field} /></label>
       <button onClick={() => void load()} disabled={loading} style={{ ...field, background: "var(--brand)", color: "white" }}>{loading ? "Chargement…" : t("Appliquer")}</button>
       <button onClick={exportCsv} style={field}>{t("Exporter l’état complet (CSV)")}</button>
+      <button onClick={() => window.print()} style={field}>{t("Imprimer / Enregistrer en PDF")}</button>
     </section>
     {error && <p role="alert" style={{ color: "#9f251d" }}>{error}</p>}
     {report && <>
