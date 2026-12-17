@@ -109,7 +109,8 @@ export default function BudgetsPage() {
       <p style={{ color: "var(--muted)", fontSize: 12 }}>{t("Les budgets ne sont jamais additionnés entre HTG et USD. Les périodes qui se chevauchent sont refusées pour une même cible et une même devise. Les budgets créés sont conservés dans l’audit.")}</p>
     </section>
     <section style={{ marginTop: 28 }}>
-      <h2>Suivi des enveloppes ({budgets.length})</h2>\n      <p style={{ color: "var(--muted)", fontSize: 13 }}>Les demandes en attente et les dépenses approuvées consomment le disponible. Les paiements sont affichés séparément et ne libèrent pas artificiellement le budget engagé.</p>
+      <h2>Suivi des enveloppes ({budgets.length})</h2>
+      <p style={{ color: "var(--muted)", fontSize: 13 }}>Les demandes en attente et les dépenses approuvées consomment le disponible. Les paiements sont affichés séparément et ne libèrent pas artificiellement le budget engagé.</p>
       <div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
         <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
           <thead><tr>{["Cible", "Devise", "Période", "Prévu", "En attente", "Approuvé", "Payé", "Engagé", "Disponible"].map(label => <th key={label} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{label}</th>)}</tr></thead>
