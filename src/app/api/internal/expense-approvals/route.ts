@@ -96,7 +96,6 @@ export async function POST(request: Request) {
           _sum: { amountMinor: true },
         });
         const committedMinor = committed._sum.amountMinor ?? 0n;
-        const availableMinor = budget.amountMinor - committedMinor;
         if (isBudgetLimitExceeded(budget.amountMinor, committedMinor, approval.expense.amountMinor)) throw new Error("BUDGET_LIMIT_EXCEEDED");
       }
 
