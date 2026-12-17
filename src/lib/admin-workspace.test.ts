@@ -32,10 +32,20 @@ describe("role-aware administration workspace", () => {
     const hrefs = getAdminModulesForRole("TREASURER").map((module) => module.href);
     expect(hrefs).toContain("/admin/tresorerie");
     expect(hrefs).toContain("/admin/tresorerie/controles-physiques");
-    expect(hrefs).toContain("/admin/approbation-depenses");
+    expect(hrefs).not.toContain("/admin/approbation-depenses");
     expect(hrefs).toContain("/admin/rapports");
     expect(hrefs).not.toContain("/admin/utilisateurs");
     expect(hrefs).not.toContain("/admin/beneficiaires");
+  });
+
+
+  it("shows expense approval to finance approvers without treasury payment access", () => {
+    const hrefs = getAdminModulesForRole("FINANCE_APPROVER").map((module) => module.href);
+    expect(hrefs).toContain("/admin/approbation-depenses");
+    expect(hrefs).toContain("/admin/depenses");
+    expect(hrefs).not.toContain("/admin/tresorerie");
+    expect(hrefs).not.toContain("/admin/tresorerie/affectations");
+    expect(hrefs).not.toContain("/admin/utilisateurs");
   });
 
   it("groups only accessible destinations and omits the dashboard self-link", () => {

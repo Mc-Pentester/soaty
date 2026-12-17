@@ -5,21 +5,21 @@ import { z } from "zod";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
 import { InvalidJsonBodyError, parseJsonBody } from "@/lib/request-json";
 import { prisma } from "@/lib/prisma";
+import { STAFF_ROLES } from "@/lib/roles";
 
 export const runtime = "nodejs";
 const USERS_PER_PAGE = 20;
-// Ordinary admins manage operational staff; ADMIN accounts are platform-managed.
-const STAFF_ROLES = [UserRole.TREASURER, UserRole.COLLECTOR, UserRole.PROJECT_MANAGER];
+// Platform ADMIN and SUPERADMIN accounts remain separately managed.
 const createUserSchema = z.object({
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   name: z.string().trim().min(2).max(120),
-  role: z.enum(["TREASURER", "COLLECTOR", "PROJECT_MANAGER"]),
+  role: z.enum(STAFF_ROLES),
   password: z.string().min(14).max(128),
 });
 const updateUserSchema = z.object({
   id: z.string().min(1).max(64),
   name: z.string().trim().min(2).max(120).optional(),
-  role: z.enum(["TREASURER", "COLLECTOR", "PROJECT_MANAGER"]).optional(),
+  role: z.enum(STAFF_ROLES).optional(),
   active: z.boolean().optional(),
 }).refine((value) => value.name !== undefined || value.role !== undefined || value.active !== undefined, { message: "NO_CHANGES" });
 
@@ -42,7 +42,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "INVALID_PAGE" }, { status: 400 });
     }
 
-    const where = { role: { in: STAFF_ROLES } };
+    const where = { role: { in: [...STAFF_ROLES] } };
     const total = await prisma.user.count({ where });
     const totalPages = Math.max(1, Math.ceil(total / USERS_PER_PAGE));
     const page = Math.min(requestedPage, totalPages);
