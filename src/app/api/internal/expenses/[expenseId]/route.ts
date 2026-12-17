@@ -20,8 +20,10 @@ const schema = z.object({
   category: z.string().trim().min(2).max(60),
   incurredAt: z.string().datetime({ offset: true }),
   budgetId: z.string().min(1).max(64).nullable().optional(),
+  campaignId: z.string().min(1).max(64).nullable().optional(),
+  programId: z.string().min(1).max(64).nullable().optional(),
   reason: z.string().trim().min(3).max(500),
-});
+}).refine((v) => !(v.campaignId && v.programId), { message: "EXPENSE_SCOPE_CONFLICT", path: ["campaignId"] });
 
 function fail(error: unknown) {
   if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message === "UNAUTHENTICATED" ? 401 : 403 });
@@ -46,12 +48,18 @@ export async function PATCH(request: Request, context: { params: Promise<{ expen
       if (approval.submittedById !== actor.id) throw new Error("EXPENSE_OWNER_REQUIRED");
 
       const incurredAt = new Date(input.incurredAt);
+      let campaignId = input.campaignId ?? null;
+      let programId = input.programId ?? null;
       if (input.budgetId) {
         const budget = await tx.budget.findUnique({ where: { id: input.budgetId } });
         if (!budget) throw new Error("BUDGET_NOT_FOUND");
         if (budget.currency !== input.currency) throw new Error("BUDGET_CURRENCY_MISMATCH");
         if (incurredAt < budget.startsAt || incurredAt >= budget.endsAt) throw new Error("EXPENSE_OUTSIDE_BUDGET_PERIOD");
+        if ((campaignId && campaignId !== budget.campaignId) || (programId && programId !== budget.programId)) throw new Error("EXPENSE_SCOPE_BUDGET_MISMATCH");
+        if (!campaignId && !programId) { campaignId = budget.campaignId; programId = budget.programId; }
       }
+      if (campaignId && !await tx.campaign.findUnique({ where: { id: campaignId }, select: { id: true } })) throw new Error("EXPENSE_SCOPE_NOT_FOUND");
+      if (programId && !await tx.humanitarianProgram.findUnique({ where: { id: programId }, select: { id: true } })) throw new Error("EXPENSE_SCOPE_NOT_FOUND");
 
       const before = {
         description: approval.expense.description,
@@ -59,6 +67,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ expen
         currency: approval.expense.currency,
         category: approval.expense.category,
         budgetId: approval.expense.budgetId,
+        campaignId: approval.expense.campaignId,
+        programId: approval.expense.programId,
         incurredAt: approval.expense.incurredAt.toISOString(),
       };
       const expense = await tx.expense.update({
@@ -70,6 +80,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ expen
           category: input.category,
           incurredAt,
           budgetId: input.budgetId ?? null,
+          campaignId,
+          programId,
         },
       });
       await tx.expenseApproval.update({
@@ -97,6 +109,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ expen
             currency: expense.currency,
             category: expense.category,
             budgetId: expense.budgetId,
+            campaignId: expense.campaignId,
+            programId: expense.programId,
             incurredAt: expense.incurredAt.toISOString(),
             resubmittedForApproval: true,
           },
@@ -113,14 +127,16 @@ export async function PATCH(request: Request, context: { params: Promise<{ expen
         currency: updated.currency,
         category: updated.category,
         budgetId: updated.budgetId,
+        campaignId: updated.campaignId,
+        programId: updated.programId,
         incurredAt: updated.incurredAt.toISOString(),
         createdAt: updated.createdAt.toISOString(),
       },
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error instanceof Error && error.message === "EXPENSE_NOT_FOUND") return NextResponse.json({ error: error.message }, { status: 404 });
-    if (error instanceof Error && ["EXPENSE_NOT_EDITABLE", "EXPENSE_OWNER_REQUIRED", "BUDGET_CURRENCY_MISMATCH", "EXPENSE_OUTSIDE_BUDGET_PERIOD"].includes(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });
-    if (error instanceof Error && error.message === "BUDGET_NOT_FOUND") return NextResponse.json({ error: error.message }, { status: 404 });
+    if (error instanceof Error && ["EXPENSE_NOT_EDITABLE", "EXPENSE_OWNER_REQUIRED", "BUDGET_CURRENCY_MISMATCH", "EXPENSE_OUTSIDE_BUDGET_PERIOD", "EXPENSE_SCOPE_BUDGET_MISMATCH"].includes(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });
+    if (error instanceof Error && ["BUDGET_NOT_FOUND", "EXPENSE_SCOPE_NOT_FOUND"].includes(error.message)) return NextResponse.json({ error: error.message }, { status: 404 });
     return fail(error);
   }
 }

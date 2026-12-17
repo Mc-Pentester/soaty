@@ -6,9 +6,10 @@ import { adminFormText } from "@/lib/admin-form-language";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type ExpenseDocument = { id: string; originalName: string; mimeType: string; sizeBytes: number; createdAt: string };
-type Expense = { id: string; budgetId?: string | null; description: string; amountMinor: string; currency: "HTG" | "USD"; category: string; documents: ExpenseDocument[]; approval: { status: "PENDING" | "APPROVED" | "REJECTED" | "CHANGES_REQUESTED"; decisionReason?: string | null } | null; incurredAt: string; createdAt: string };
+type Expense = { id: string; budgetId?: string | null; campaignId?: string | null; programId?: string | null; campaign?: { id: string; title: string } | null; program?: { id: string; title: string } | null; description: string; amountMinor: string; currency: "HTG" | "USD"; category: string; documents: ExpenseDocument[]; approval: { status: "PENDING" | "APPROVED" | "REJECTED" | "CHANGES_REQUESTED"; decisionReason?: string | null } | null; incurredAt: string; createdAt: string };
 type Payload = { expenses: Expense[]; page: number; total: number; totalPages: number };
-type BudgetOption = { id: string; name: string; amountMinor: string; currency: "HTG" | "USD"; scopeName: string; startsAt: string; endsAt: string };
+type BudgetOption = { id: string; name: string; amountMinor: string; currency: "HTG" | "USD"; scopeName: string; campaignId?: string | null; programId?: string | null; startsAt: string; endsAt: string };
+type ScopeOption = { id: string; title: string; status?: string };
 const field = { padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 8, font: "inherit", minWidth: 0 };
 const money = (minor: string, currency: string) => new Intl.NumberFormat("fr-HT", { style: "currency", currency }).format(Number(minor) / 100);
 const categories = ["Transport", "Alimentation", "Éducation", "Santé", "Fournitures", "Logistique", "Communication", "Administration", "Autre"];
@@ -24,20 +25,28 @@ export default function ExpensesPage() {
   const [category, setCategory] = useState("Transport"); const [incurredAt, setIncurredAt] = useState(new Date().toISOString().slice(0, 10));
   const [reason, setReason] = useState(""); const [uploadBusyId, setUploadBusyId] = useState<string | null>(null);
   const [budgetId, setBudgetId] = useState(""); const [budgets, setBudgets] = useState<BudgetOption[]>([]);
+  const [scopeKey, setScopeKey] = useState("GENERAL");
+  const [campaigns, setCampaigns] = useState<ScopeOption[]>([]); const [programs, setPrograms] = useState<ScopeOption[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [search, setSearch] = useState(""); const [searchInput, setSearchInput] = useState(""); const [currencyFilter, setCurrencyFilter] = useState("");
+  const [search, setSearch] = useState(""); const [searchInput, setSearchInput] = useState(""); const [currencyFilter, setCurrencyFilter] = useState(""); const [scopeFilter, setScopeFilter] = useState("");
   const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [message, setMessage] = useState("");
 
   const load = useCallback(async (target: number) => {
     const params = new URLSearchParams({ page: String(target) });
-    if (search) params.set("q", search); if (currencyFilter) params.set("currency", currencyFilter);
+    if (search) params.set("q", search); if (currencyFilter) params.set("currency", currencyFilter); if (scopeFilter) params.set("scope", scopeFilter);
     const response = await fetch("/api/internal/expenses?" + params.toString(), { cache: "no-store" });
     const data = await response.json() as Payload & { error?: string };
     if (!response.ok) throw new Error(data.error ?? "Chargement du registre impossible.");
     setRows(data.expenses); setPage(data.page); setTotal(data.total); setTotalPages(data.totalPages);
-  }, [search, currencyFilter]);
+  }, [search, currencyFilter, scopeFilter]);
   useEffect(() => { let active = true; void load(page).catch(e => { if (active) setError(e instanceof Error ? e.message : "Erreur réseau."); }); return () => { active = false; }; }, [load, page]);
-  useEffect(() => { let active = true; void fetch("/api/internal/budgets", { cache: "no-store" }).then(async response => response.ok ? response.json() as Promise<{ budgets: BudgetOption[] }> : null).then(data => { if (active && data) setBudgets(data.budgets); }).catch(() => undefined); return () => { active = false; }; }, []);
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/internal/budgets", { cache: "no-store" }).then(async response => response.ok ? response.json() as Promise<{ budgets: BudgetOption[] }> : null).then(data => { if (active && data) setBudgets(data.budgets); }).catch(() => undefined);
+    void fetch("/api/internal/campaigns", { cache: "no-store" }).then(async response => response.ok ? response.json() as Promise<{ campaigns: ScopeOption[] }> : null).then(data => { if (active && data) setCampaigns(data.campaigns); }).catch(() => undefined);
+    void fetch("/api/internal/programs", { cache: "no-store" }).then(async response => response.ok ? response.json() as Promise<{ programs: ScopeOption[] }> : null).then(data => { if (active && data) setPrograms(data.programs); }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   async function uploadDocument(expenseId: string, file: File) {
     setUploadBusyId(expenseId); setError(""); setMessage("");
@@ -66,6 +75,7 @@ export default function ExpensesPage() {
     setCategory(row.category);
     setIncurredAt(new Date(row.incurredAt).toISOString().slice(0, 10));
     setBudgetId(row.budgetId ?? "");
+    setScopeKey(row.campaignId ? "CAMPAIGN:" + row.campaignId : row.programId ? "PROGRAM:" + row.programId : "GENERAL");
     setReason(row.approval?.decisionReason ?? "");
     setError(""); setMessage("");
   }
@@ -80,13 +90,16 @@ export default function ExpensesPage() {
         body: JSON.stringify({
           description, amount, currency, category,
           incurredAt: new Date(incurredAt + "T12:00:00.000Z").toISOString(),
-          budgetId: budgetId || null, reason,
+          budgetId: budgetId || null,
+          campaignId: scopeKey.startsWith("CAMPAIGN:") ? scopeKey.slice(9) : null,
+          programId: scopeKey.startsWith("PROGRAM:") ? scopeKey.slice(8) : null,
+          reason,
         }),
       });
       const data = await response.json() as { error?: string };
       if (!response.ok) throw new Error(data.error ?? "Correction impossible.");
       setEditingId(null); setMessage(t("Demande corrigée et soumise à nouveau pour approbation."));
-      setDescription(""); setAmount(""); setReason(""); setBudgetId("");
+      setDescription(""); setAmount(""); setReason(""); setBudgetId(""); setScopeKey("GENERAL");
       await load(page);
     } catch (e) { setError(e instanceof Error ? e.message : "Erreur réseau."); }
     finally { setBusy(false); }
@@ -97,11 +110,14 @@ export default function ExpensesPage() {
     try {
       const response = await fetch("/api/internal/expenses", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
         description, amount, currency, category, incurredAt: new Date(incurredAt + "T12:00:00.000Z").toISOString(),
-        budgetId: budgetId || null, reason,
+        budgetId: budgetId || null,
+        campaignId: scopeKey.startsWith("CAMPAIGN:") ? scopeKey.slice(9) : null,
+        programId: scopeKey.startsWith("PROGRAM:") ? scopeKey.slice(8) : null,
+        reason,
       }) });
       const data = await response.json() as { expense?: Expense; error?: string };
       if (!response.ok) throw new Error(data.error === "VALIDATION_ERROR" ? "Vérifiez les champs obligatoires et le montant." : data.error ?? "Enregistrement impossible.");
-      setMessage(t("Dépense soumise à approbation. Elle ne sera comptabilisée qu’après validation.")); setDescription(""); setAmount(""); setReason(""); setBudgetId(""); setPage(1); await load(1);
+      setMessage(t("Dépense soumise à approbation. Elle ne sera comptabilisée qu’après validation.")); setDescription(""); setAmount(""); setReason(""); setBudgetId(""); setScopeKey("GENERAL"); setPage(1); await load(1);
     } catch (e) { setError(e instanceof Error ? e.message : "Erreur réseau."); } finally { setBusy(false); }
   }
 
@@ -118,7 +134,8 @@ export default function ExpensesPage() {
         <label style={{ display: "grid", gap: 6 }}>{t("Devise")}<select value={currency} onChange={e => setCurrency(e.target.value as "HTG" | "USD")} style={field}><option value="HTG">{t("HTG — Gourde")}</option><option value="USD">{t("USD — Dollar US")}</option></select></label>
         <label style={{ display: "grid", gap: 6 }}>{t("Catégorie")}<select value={category} onChange={e => setCategory(e.target.value)} style={field}>{categories.map(x => <option key={x}>{x}</option>)}</select></label>
         <label style={{ display: "grid", gap: 6 }}>{t("Date de la dépense")}<input required type="date" value={incurredAt} onChange={e => setIncurredAt(e.target.value)} style={field} /></label>
-        <label style={{ display: "grid", gap: 6 }}>{t("Budget à imputer (facultatif)")}<select value={budgetId} onChange={e => setBudgetId(e.target.value)} style={field}><option value="">Aucun budget</option>{budgets.filter(item => item.currency === currency && incurredAt >= item.startsAt.slice(0, 10) && incurredAt <= item.endsAt.slice(0, 10)).map(item => <option key={item.id} value={item.id}>{item.scopeName} — {item.name}</option>)}</select></label>
+        <label style={{ display: "grid", gap: 6 }}>{t("Projet / programme concerné")}<select value={scopeKey} onChange={e => setScopeKey(e.target.value)} style={field}><option value="GENERAL">{t("Fonctionnement général / non affecté")}</option><optgroup label={t("Projets / campagnes")}>{campaigns.map(item => <option key={item.id} value={"CAMPAIGN:" + item.id}>{item.title}</option>)}</optgroup><optgroup label={t("Programmes")}>{programs.map(item => <option key={item.id} value={"PROGRAM:" + item.id}>{item.title}</option>)}</optgroup></select></label>
+        <label style={{ display: "grid", gap: 6 }}>{t("Budget à imputer (facultatif)")}<select value={budgetId} onChange={e => { const id = e.target.value; setBudgetId(id); const selected = budgets.find(item => item.id === id); if (selected?.campaignId) setScopeKey("CAMPAIGN:" + selected.campaignId); else if (selected?.programId) setScopeKey("PROGRAM:" + selected.programId); }} style={field}><option value="">Aucun budget</option>{budgets.filter(item => item.currency === currency && incurredAt >= item.startsAt.slice(0, 10) && incurredAt <= item.endsAt.slice(0, 10)).map(item => <option key={item.id} value={item.id}>{item.scopeName} — {item.name}</option>)}</select></label>
         <label style={{ display: "grid", gap: 6, gridColumn: "1 / -1" }}>{t("Motif de la dépense")}<textarea required minLength={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} style={{ ...field, minHeight: 76 }} /></label>
         <div><button disabled={busy} type="submit" style={{ ...field, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "Enregistrement…" : "Enregistrer la dépense"}</button></div>
       </form>
@@ -129,13 +146,15 @@ export default function ExpensesPage() {
       <form onSubmit={e => { e.preventDefault(); setPage(1); setSearch(searchInput.trim()); }} style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
         <input aria-label="Rechercher une dépense" placeholder="Rechercher une description" value={searchInput} onChange={e => setSearchInput(e.target.value)} style={field} />
         <select aria-label="Filtrer par devise" value={currencyFilter} onChange={e => { setCurrencyFilter(e.target.value); setPage(1); }} style={field}><option value="">{t("Toutes les devises")}</option><option value="HTG">HTG</option><option value="USD">USD</option></select>
+        <select aria-label="Filtrer par projet ou programme" value={scopeFilter} onChange={e => { setScopeFilter(e.target.value); setPage(1); }} style={field}><option value="">{t("Tous les projets et programmes")}</option><option value="GENERAL">{t("Fonctionnement général / non affecté")}</option><optgroup label={t("Projets / campagnes")}>{campaigns.map(item => <option key={item.id} value={"CAMPAIGN:" + item.id}>{item.title}</option>)}</optgroup><optgroup label={t("Programmes")}>{programs.map(item => <option key={item.id} value={"PROGRAM:" + item.id}>{item.title}</option>)}</optgroup></select>
         <button type="submit" style={field}>{t("Rechercher")}</button>
       </form>
       <div style={{ overflowX: "auto", background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{[t("Date"), t("Description"), t("Catégorie"), t("Montant"), "Validation", t("Pièces justificatives")].map(x => <th key={x} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}</tr></thead><tbody>
+        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}><thead><tr>{[t("Date"), t("Description"), t("Projet / programme"), t("Catégorie"), t("Montant"), "Validation", t("Pièces justificatives")].map(x => <th key={x} style={{ padding: 12, borderBottom: "1px solid #e2eae4" }}>{x}</th>)}</tr></thead><tbody>
           {rows.map(row => <tr key={row.id}>
             <td style={{ padding: 12 }}>{new Date(row.incurredAt).toLocaleDateString(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT")}</td>
             <td style={{ padding: 12 }}>{row.description}</td>
+            <td style={{ padding: 12 }}>{row.campaign?.title ?? row.program?.title ?? t("Fonctionnement général / non affecté")}</td>
             <td style={{ padding: 12 }}>{row.category}</td>
             <td style={{ padding: 12, whiteSpace: "nowrap" }}>{money(row.amountMinor, row.currency)}</td>
             <td style={{ padding: 12, whiteSpace: "nowrap" }}>{row.approval?.status === "APPROVED" ? t("Approuvée") : row.approval?.status === "REJECTED" ? t("Rejetée") : row.approval?.status === "CHANGES_REQUESTED" ? t("Corrections demandées") : t("En attente")}</td>
@@ -153,7 +172,8 @@ export default function ExpensesPage() {
                   <label>{t("Devise")}<select value={currency} onChange={e => setCurrency(e.target.value as "HTG" | "USD")} style={field}><option value="HTG">HTG</option><option value="USD">USD</option></select></label>
                   <label>{t("Catégorie")}<select value={category} onChange={e => setCategory(e.target.value)} style={field}>{categories.map(x => <option key={x}>{x}</option>)}</select></label>
                   <label>{t("Date de la dépense")}<input required type="date" value={incurredAt} onChange={e => setIncurredAt(e.target.value)} style={field} /></label>
-                  <label>{t("Budget à imputer (facultatif)")}<select value={budgetId} onChange={e => setBudgetId(e.target.value)} style={field}><option value="">Aucun budget</option>{budgets.filter(item => item.currency === currency && incurredAt >= item.startsAt.slice(0, 10) && incurredAt <= item.endsAt.slice(0, 10)).map(item => <option key={item.id} value={item.id}>{item.scopeName} — {item.name}</option>)}</select></label>
+                  <label>{t("Projet / programme concerné")}<select value={scopeKey} onChange={e => setScopeKey(e.target.value)} style={field}><option value="GENERAL">{t("Fonctionnement général / non affecté")}</option><optgroup label={t("Projets / campagnes")}>{campaigns.map(item => <option key={item.id} value={"CAMPAIGN:" + item.id}>{item.title}</option>)}</optgroup><optgroup label={t("Programmes")}>{programs.map(item => <option key={item.id} value={"PROGRAM:" + item.id}>{item.title}</option>)}</optgroup></select></label>
+                  <label>{t("Budget à imputer (facultatif)")}<select value={budgetId} onChange={e => { const id = e.target.value; setBudgetId(id); const selected = budgets.find(item => item.id === id); if (selected?.campaignId) setScopeKey("CAMPAIGN:" + selected.campaignId); else if (selected?.programId) setScopeKey("PROGRAM:" + selected.programId); }} style={field}><option value="">Aucun budget</option>{budgets.filter(item => item.currency === currency && incurredAt >= item.startsAt.slice(0, 10) && incurredAt <= item.endsAt.slice(0, 10)).map(item => <option key={item.id} value={item.id}>{item.scopeName} — {item.name}</option>)}</select></label>
                   <label>{t("Motif des corrections")}<textarea required minLength={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} style={field} /></label>
                   <div style={{ display: "flex", gap: 8 }}><button disabled={busy} type="submit" style={{ ...field, background: "var(--brand)", color: "white" }}>{t("Resoumettre")}</button><button type="button" onClick={() => setEditingId(null)} style={field}>{t("Annuler")}</button></div>
                 </form>}
@@ -165,7 +185,7 @@ export default function ExpensesPage() {
               </div>
             </td>
           </tr>)}
-          {rows.length === 0 && <tr><td colSpan={6} style={{ padding: 18 }}>{t("Aucune dépense enregistrée.")}</td></tr>}
+          {rows.length === 0 && <tr><td colSpan={7} style={{ padding: 18 }}>{t("Aucune dépense enregistrée.")}</td></tr>}
         </tbody></table>
       </div>
       <div style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "end", marginTop: 12 }}><button disabled={page <= 1} onClick={() => setPage(x => x - 1)} style={field}>{t("Précédent")}</button><span>Page {page} / {totalPages}</span><button disabled={page >= totalPages} onClick={() => setPage(x => x + 1)} style={field}>{t("Suivant")}</button></div>
