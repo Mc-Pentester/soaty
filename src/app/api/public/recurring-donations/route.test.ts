@@ -76,6 +76,21 @@ describe("public recurring donation route", () => {
     expect(mocks.recurringCreate).not.toHaveBeenCalled();
   });
 
+  it("records an individual sponsorship pledge without assigning a public child profile", async () => {
+    const response = await POST(request({ purpose: "INDIVIDUAL_SPONSORSHIP" }));
+    expect(response.status).toBe(201);
+    expect(mocks.campaignFindFirst).not.toHaveBeenCalled();
+    expect(mocks.recurringCreate).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ purpose: "INDIVIDUAL_SPONSORSHIP", campaignId: null }),
+    }));
+  });
+
+  it("rejects a campaign attached to an individual sponsorship pledge", async () => {
+    const response = await POST(request({ purpose: "INDIVIDUAL_SPONSORSHIP", campaignId: "campaign-1" }));
+    expect(response.status).toBe(400);
+    expect(mocks.recurringCreate).not.toHaveBeenCalled();
+  });
+
   it("applies an independent donor contact rate limit", async () => {
     mocks.identifierRateLimit.mockResolvedValueOnce({ allowed: false, retryAfterSeconds: 120 });
     const response = await POST(request());

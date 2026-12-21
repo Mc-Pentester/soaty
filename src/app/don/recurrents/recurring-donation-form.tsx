@@ -7,7 +7,7 @@ type Language = "fr" | "ht" | "en";
 
 const copy = {
   fr: {
-    purpose: "Type de soutien", general: "Soutenir la mission générale", program: "Parrainer un programme",
+    purpose: "Type de soutien", general: "Soutenir la mission générale", program: "Parrainer un programme", individual: "Parrainer un enfant (affectation confidentielle par SOATY)",
     campaign: "Programme", amount: "Montant par échéance", currency: "Devise", frequency: "Fréquence",
     monthly: "Chaque mois", quarterly: "Tous les 3 mois", yearly: "Chaque année",
     name: "Nom complet", email: "Adresse e-mail", phone: "Téléphone / WhatsApp",
@@ -16,10 +16,10 @@ const copy = {
     success: "Votre engagement a été enregistré.", noCharge: "Aucun paiement n’a été effectué. Cet engagement n’autorise pas un prélèvement automatique. SOATY vous contactera pour organiser chaque contribution réelle.",
     reference: "Référence", due: "Première échéance à organiser", error: "Impossible d’enregistrer votre engagement. Vérifiez les informations et réessayez.",
     required: "Veuillez fournir un e-mail ou un téléphone.", notice: "Vous pouvez demander une pause ou l’annulation de votre engagement en contactant SOATY.",
-    privacy: "Le parrainage concerne les programmes publiés par SOATY. Les informations personnelles des enfants ne sont pas affichées."
+    privacy: "Pour un parrainage individuel, SOATY associera votre engagement à un enfant déjà inscrit après vérification. Aucun profil ni renseignement personnel d’enfant n’est publié."
   },
   ht: {
-    purpose: "Kalite sipò", general: "Soutni misyon jeneral la", program: "Parennaj yon pwogram",
+    purpose: "Kalite sipò", general: "Soutni misyon jeneral la", program: "Fè parennaj yon pwogram", individual: "Fè parennaj yon timoun (SOATY ap fè afektasyon an an prive)",
     campaign: "Pwogram", amount: "Montan pou chak peryòd", currency: "Lajan", frequency: "Frekans",
     monthly: "Chak mwa", quarterly: "Chak 3 mwa", yearly: "Chak ane",
     name: "Non konplè", email: "Adrès imèl", phone: "Telefòn / WhatsApp",
@@ -28,10 +28,10 @@ const copy = {
     success: "Nou anrejistre angajman ou an.", noCharge: "Pa gen okenn peman ki fèt. Angajman sa a pa otorize retrè otomatik. SOATY ap kontakte w pou òganize chak kontribisyon reyèl.",
     reference: "Referans", due: "Premye dat pou òganize kontribisyon an", error: "Nou pa kapab anrejistre angajman an. Verifye enfòmasyon yo epi eseye ankò.",
     required: "Tanpri bay yon imèl oswa yon nimewo telefòn.", notice: "Ou ka mande pou kanpe oswa anile angajman ou an lè w kontakte SOATY.",
-    privacy: "Parennaj la konsène pwogram SOATY ki pibliye yo. Enfòmasyon pèsonèl timoun yo pa parèt."
+    privacy: "Pou parennaj endividyèl, SOATY ap asosye angajman ou an ak yon timoun ki deja nan rejis la apre verifikasyon. Nou pa pibliye pwofil oswa enfòmasyon pèsonèl timoun yo."
   },
   en: {
-    purpose: "Type of support", general: "Support the general mission", program: "Sponsor a program",
+    purpose: "Type of support", general: "Support the general mission", program: "Sponsor a program", individual: "Sponsor a child (SOATY assigns privately)",
     campaign: "Program", amount: "Amount per installment", currency: "Currency", frequency: "Frequency",
     monthly: "Monthly", quarterly: "Every 3 months", yearly: "Yearly",
     name: "Full name", email: "Email address", phone: "Phone / WhatsApp",
@@ -40,7 +40,7 @@ const copy = {
     success: "Your commitment has been recorded.", noCharge: "No payment has been made. This commitment does not authorize automatic charges. SOATY will contact you to arrange each real contribution.",
     reference: "Reference", due: "First installment to arrange", error: "We could not record your commitment. Check the details and try again.",
     required: "Please provide an email address or phone number.", notice: "You can request a pause or cancellation by contacting SOATY.",
-    privacy: "Sponsorship applies to programs published by SOATY. Children's personal information is not displayed."
+    privacy: "For individual sponsorship, SOATY will privately assign your commitment to an already registered child after review. No child profile or personal details are published."
   }
 } as const;
 
@@ -48,7 +48,7 @@ const field = { width: "100%", padding: "11px 12px", border: "1px solid #d8e1d8"
 
 export default function RecurringDonationForm({ campaigns, language }: { campaigns: Campaign[]; language: Language }) {
   const t = copy[language];
-  const [purpose, setPurpose] = useState<"GENERAL" | "PROGRAM_SPONSORSHIP">("GENERAL");
+  const [purpose, setPurpose] = useState<"GENERAL" | "PROGRAM_SPONSORSHIP" | "INDIVIDUAL_SPONSORSHIP">("GENERAL");
   const [campaignId, setCampaignId] = useState("");
   const [currency, setCurrency] = useState<"HTG" | "USD">("HTG");
   const [frequency, setFrequency] = useState<"MONTHLY" | "QUARTERLY" | "YEARLY">("MONTHLY");
@@ -91,7 +91,7 @@ export default function RecurringDonationForm({ campaigns, language }: { campaig
   return <form onSubmit={submit} style={{ display: "grid", gap: 12, background: "white", padding: 22, border: "1px solid #e2e8e1", borderRadius: 10 }}>
     <label style={{ display: "grid", gap: 5 }}>{t.purpose}
       <select value={purpose} onChange={event => { setPurpose(event.target.value as typeof purpose); setCampaignId(""); }} style={field}>
-        <option value="GENERAL">{t.general}</option><option value="PROGRAM_SPONSORSHIP">{t.program}</option>
+        <option value="GENERAL">{t.general}</option><option value="PROGRAM_SPONSORSHIP">{t.program}</option><option value="INDIVIDUAL_SPONSORSHIP">{t.individual}</option>
       </select>
     </label>
     {purpose === "PROGRAM_SPONSORSHIP" && <label style={{ display: "grid", gap: 5 }}>{t.campaign}

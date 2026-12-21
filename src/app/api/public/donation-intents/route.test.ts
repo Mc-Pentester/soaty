@@ -49,6 +49,21 @@ describe("public donation intent route", () => {
 
 
 
+  it("records an individual sponsorship request without exposing or selecting a child", async () => {
+    const response = await POST(request({ purpose: "INDIVIDUAL_SPONSORSHIP" }));
+    expect(response.status).toBe(201);
+    expect(mocks.campaignFindFirst).not.toHaveBeenCalled();
+    expect(mocks.intentCreate).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ purpose: "INDIVIDUAL_SPONSORSHIP", campaignId: null }),
+    }));
+  });
+
+  it("rejects an individual sponsorship request that also selects a campaign", async () => {
+    const response = await POST(request({ purpose: "INDIVIDUAL_SPONSORSHIP", campaignId: "campaign-1" }));
+    expect(response.status).toBe(400);
+    expect(mocks.intentCreate).not.toHaveBeenCalled();
+  });
+
   it("applies an independent rate limit to a donor email", async () => {
     mocks.identifierRateLimit.mockResolvedValueOnce({ allowed: false, retryAfterSeconds: 120 });
     const response = await POST(request());

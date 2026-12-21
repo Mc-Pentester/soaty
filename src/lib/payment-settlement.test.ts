@@ -28,6 +28,8 @@ const attempt = {
     email: "donor@example.test",
     phone: null,
     campaignId: null,
+    beneficiaryId: null as string | null,
+    purpose: "GENERAL" as string,
     status: "OPEN",
   },
 };
@@ -39,6 +41,8 @@ describe("Tranzak payment settlement state transitions", () => {
   let attemptFailureReason: string | null;
   let attemptUpdate: ReturnType<typeof vi.fn>;
   beforeEach(() => {
+    attempt.donationIntent.purpose = "GENERAL";
+    attempt.donationIntent.beneficiaryId = null;
     vi.clearAllMocks();
     mocks.refundCaseUpsert.mockResolvedValue({ id: "refund-case-1", status: "PENDING_REVIEW" });
     status = "PENDING";
@@ -72,7 +76,7 @@ describe("Tranzak payment settlement state transitions", () => {
         findFirst: vi.fn().mockResolvedValue(null),
         create: vi.fn().mockResolvedValue({ id: "donor-1" }),
       },
-      donationIntent: { update: vi.fn() },
+      donationIntent: { findUniqueOrThrow: vi.fn().mockResolvedValue(attempt.donationIntent), update: vi.fn() },
       refundCase: { findUnique: vi.fn().mockResolvedValue(null), upsert: mocks.refundCaseUpsert },
       auditLog: { create: vi.fn() },
     };
@@ -88,6 +92,18 @@ describe("Tranzak payment settlement state transitions", () => {
     await settle("success:" + transactionId, "payment.success", "completed");
     expect(status).toBe("COMPLETED");
     expect(mocks.donationCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it("copies the private beneficiary allocation to the confirmed donation", async () => {
+    attempt.donationIntent.purpose = "INDIVIDUAL_SPONSORSHIP";
+    attempt.donationIntent.beneficiaryId = "beneficiary-1";
+    await settle("sponsored-success:" + transactionId, "payment.success", "completed");
+    expect(mocks.donationCreate).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        purpose: "INDIVIDUAL_SPONSORSHIP",
+        beneficiaryId: "beneficiary-1",
+      }),
+    }));
   });
 
   it("never downgrades a completed payment when a late failure arrives", async () => {
