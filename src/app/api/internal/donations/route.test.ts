@@ -21,7 +21,7 @@ function request(overrides: Record<string, unknown> = {}) {
   return new Request("https://soaty.test/api/internal/donations", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ amount: "125.00", currency: "HTG", channel: "CASH", ...overrides }),
+    body: JSON.stringify({ amount: "125.00", currency: "HTG", channel: "FIELD", ...overrides }),
   });
 }
 
@@ -32,7 +32,7 @@ describe("internal donation creation purpose", () => {
     mocks.campaignFindUnique.mockResolvedValue({ active: true, status: "PUBLISHED", targetCurrency: "HTG" });
     mocks.donationCreate.mockResolvedValue({
       id: "donation-1", receiptNumber: "SOATY-TMP-1", finalReceiptNumber: null, receiptIssuedAt: null,
-      amountMinor: 12500n, currency: "HTG", purpose: "CAMPAIGN", channel: "CASH", status: "PENDING",
+      amountMinor: 12500n, currency: "HTG", purpose: "CAMPAIGN", channel: "FIELD", status: "PENDING",
       createdAt: new Date("2026-12-21T12:00:00Z"), validatedAt: null, donor: null, campaign: null,
     });
     mocks.auditCreate.mockResolvedValue({});
