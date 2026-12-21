@@ -41,6 +41,8 @@ describe("Tranzak payment settlement state transitions", () => {
   let attemptFailureReason: string | null;
   let attemptUpdate: ReturnType<typeof vi.fn>;
   beforeEach(() => {
+    attempt.donationIntent.purpose = "GENERAL";
+    attempt.donationIntent.beneficiaryId = null;
     vi.clearAllMocks();
     mocks.refundCaseUpsert.mockResolvedValue({ id: "refund-case-1", status: "PENDING_REVIEW" });
     status = "PENDING";
@@ -90,6 +92,18 @@ describe("Tranzak payment settlement state transitions", () => {
     await settle("success:" + transactionId, "payment.success", "completed");
     expect(status).toBe("COMPLETED");
     expect(mocks.donationCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it("copies the private beneficiary allocation to the confirmed donation", async () => {
+    attempt.donationIntent.purpose = "INDIVIDUAL_SPONSORSHIP";
+    attempt.donationIntent.beneficiaryId = "beneficiary-1";
+    await settle("sponsored-success:" + transactionId, "payment.success", "completed");
+    expect(mocks.donationCreate).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        purpose: "INDIVIDUAL_SPONSORSHIP",
+        beneficiaryId: "beneficiary-1",
+      }),
+    }));
   });
 
   it("never downgrades a completed payment when a late failure arrives", async () => {
