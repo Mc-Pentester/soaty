@@ -391,7 +391,7 @@ const translations: Record<string, Partial<Record<UiLanguage, string>>> = {
   "Dons enregistrés à rattacher au parrainage": { ht: "Don ki anrejistre pou mare ak parennaj la", en: "Recorded donations to link to sponsorship" },
   "Cette liste inclut les dons non encore associés à un enfant. N’affectez ici que les contributions explicitement destinées au parrainage individuel.": { ht: "Lis sa a gen don ki poko mare ak yon timoun. Afekte sèlman kontribisyon ki fèt espesyalman pou parennaj endividyèl.", en: "This list includes donations not yet linked to a child. Allocate only contributions explicitly intended for individual sponsorship." },
   "Aucun don enregistré à rattacher.": { ht: "Pa gen don anrejistre pou mare.", en: "No recorded donations to link." },
-  "Don enregistré": { ht: "Don anrejistre", en: "Recorded donation" }
+  "Don enregistré": { ht: "Don anrejistre", en: "Recorded donation" },
 
   "Affectation du don": { ht: "Afektasyon don an", en: "Donation allocation" },
   "Don général": { ht: "Don jeneral", en: "General donation" },
