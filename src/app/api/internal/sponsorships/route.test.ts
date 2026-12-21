@@ -84,6 +84,28 @@ describe("internal sponsorship route", () => {
     });
   });
 
+  it("excludes cancelled commitments and closed intents from assignment queues and counts", async () => {
+    await GET(new Request("https://soaty.test/api/internal/sponsorships"));
+    expect(mocks.recurringFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { purpose: "INDIVIDUAL_SPONSORSHIP", status: { not: "CANCELLED" } },
+    }));
+    expect(mocks.recurringCount).toHaveBeenCalledWith({
+      where: { purpose: "INDIVIDUAL_SPONSORSHIP", status: { not: "CANCELLED" } },
+    });
+    expect(mocks.intentFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { purpose: "INDIVIDUAL_SPONSORSHIP", status: { not: "CLOSED" } },
+    }));
+    expect(mocks.intentCount).toHaveBeenCalledWith({
+      where: { purpose: "INDIVIDUAL_SPONSORSHIP", status: { not: "CLOSED" } },
+    });
+    expect(mocks.recurringCount).toHaveBeenCalledWith({
+      where: { purpose: "INDIVIDUAL_SPONSORSHIP", beneficiaryId: null, status: { not: "CANCELLED" } },
+    });
+    expect(mocks.intentCount).toHaveBeenCalledWith({
+      where: { purpose: "INDIVIDUAL_SPONSORSHIP", beneficiaryId: null, status: { not: "CLOSED" } },
+    });
+  });
+
   it("assigns an active beneficiary to a commitment and audits the change", async () => {
     const tx = txBase();
     mocks.beneficiaryFindFirst.mockResolvedValue({ id: "beneficiary-1", reference: "BEN-001" });
