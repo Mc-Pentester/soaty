@@ -4,8 +4,9 @@ const mocks = vi.hoisted(() => ({
   requirePermission: vi.fn(),
   beneficiaryFindMany: vi.fn(), beneficiaryCount: vi.fn(), beneficiaryFindFirst: vi.fn(),
   recurringFindMany: vi.fn(), recurringCount: vi.fn(), recurringFindUnique: vi.fn(), recurringUpdate: vi.fn(),
-  intentFindMany: vi.fn(), intentCount: vi.fn(),
+  intentFindMany: vi.fn(), intentCount: vi.fn(), intentFindUnique: vi.fn(), intentUpdate: vi.fn(),
   donationFindMany: vi.fn(), donationCount: vi.fn(), donationGroupBy: vi.fn(),
+  donationFindUnique: vi.fn(), donationUpdate: vi.fn(), donationUpdateMany: vi.fn(),
   auditCreate: vi.fn(), transaction: vi.fn(),
 }));
 
@@ -27,6 +28,7 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
+import { AuthorizationError } from "@/lib/authorization";
 import { GET, PATCH } from "./route";
 
 describe("internal sponsorship route", () => {
@@ -44,6 +46,25 @@ describe("internal sponsorship route", () => {
     mocks.donationGroupBy.mockResolvedValue([]);
     mocks.auditCreate.mockResolvedValue({});
   });
+
+  const transaction = (tx: Record<string, unknown>) => {
+    mocks.transaction.mockImplementation(async (callback: (value: typeof tx) => Promise<unknown>) => callback(tx));
+  };
+
+  const txBase = () => ({
+    beneficiary: { findFirst: mocks.beneficiaryFindFirst },
+    recurringDonation: { findUnique: mocks.recurringFindUnique, update: mocks.recurringUpdate },
+    donationIntent: { findUnique: mocks.intentFindUnique, update: mocks.intentUpdate },
+    donation: { findUnique: mocks.donationFindUnique, update: mocks.donationUpdate, updateMany: mocks.donationUpdateMany },
+    auditLog: { create: mocks.auditCreate },
+  });
+
+  const patch = (targetType: "COMMITMENT" | "INTENT" | "DONATION", targetId: string, beneficiaryId: string | null) =>
+    PATCH(new Request("https://soaty.test/api/internal/sponsorships", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ targetType, targetId, beneficiaryId }),
+    }));
 
   it("requires read permission and includes assigned beneficiaries outside the current beneficiary page", async () => {
     const assigned = { id: "beneficiary-page-9", reference: "BEN-009", name: "Child Nine", ageBand: "AGE_10_14" };
@@ -63,38 +84,89 @@ describe("internal sponsorship route", () => {
     });
   });
 
-  it("assigns an active beneficiary to an individual sponsorship commitment and audits the change", async () => {
-    const tx = {
-      beneficiary: { findFirst: mocks.beneficiaryFindFirst },
-      recurringDonation: { findUnique: mocks.recurringFindUnique, update: mocks.recurringUpdate },
-      donationIntent: { findUnique: vi.fn(), update: vi.fn() },
-      donation: { findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
-      auditLog: { create: mocks.auditCreate },
-    };
+  it("assigns an active beneficiary to a commitment and audits the change", async () => {
+    const tx = txBase();
     mocks.beneficiaryFindFirst.mockResolvedValue({ id: "beneficiary-1", reference: "BEN-001" });
     mocks.recurringFindUnique.mockResolvedValue({
       id: "commitment-1", purpose: "INDIVIDUAL_SPONSORSHIP", status: "ACTIVE", beneficiaryId: null,
     });
     mocks.recurringUpdate.mockResolvedValue({});
-    mocks.transaction.mockImplementation(async (callback: (value: typeof tx) => Promise<unknown>) => callback(tx));
+    transaction(tx);
 
-    const response = await PATCH(new Request("https://soaty.test/api/internal/sponsorships", {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ targetType: "COMMITMENT", targetId: "commitment-1", beneficiaryId: "beneficiary-1" }),
-    }));
-
+    const response = await patch("COMMITMENT", "commitment-1", "beneficiary-1");
     expect(response.status).toBe(200);
     expect(mocks.requirePermission).toHaveBeenCalledWith("sponsorships:manage");
     expect(mocks.recurringUpdate).toHaveBeenCalledWith({
       where: { id: "commitment-1" }, data: { beneficiaryId: "beneficiary-1" },
     });
     expect(mocks.auditCreate).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({
-        entityType: "RecurringDonation",
-        before: { beneficiaryId: null },
-        after: { beneficiaryId: "beneficiary-1", assignmentType: "INDIVIDUAL_SPONSORSHIP" },
-      }),
+      data: expect.objectContaining({ entityType: "RecurringDonation", before: { beneficiaryId: null },
+        after: { beneficiaryId: "beneficiary-1", assignmentType: "INDIVIDUAL_SPONSORSHIP" } }),
     }));
+  });
+
+  it("propagates an intent assignment to its already-created donations and audits each update", async () => {
+    const tx = txBase();
+    mocks.beneficiaryFindFirst.mockResolvedValue({ id: "beneficiary-2", reference: "BEN-002" });
+    mocks.intentFindUnique.mockResolvedValue({
+      id: "intent-1", purpose: "INDIVIDUAL_SPONSORSHIP", status: "OPEN", beneficiaryId: null,
+      paymentAttempts: [{ donation: { id: "donation-paid-1", beneficiaryId: null } }],
+    });
+    mocks.intentUpdate.mockResolvedValue({});
+    mocks.donationUpdateMany.mockResolvedValue({ count: 1 });
+    transaction(tx);
+
+    const response = await patch("INTENT", "intent-1", "beneficiary-2");
+    expect(response.status).toBe(200);
+    expect(mocks.intentUpdate).toHaveBeenCalledWith({
+      where: { id: "intent-1" }, data: { beneficiaryId: "beneficiary-2" },
+    });
+    expect(mocks.donationUpdateMany).toHaveBeenCalledWith({
+      where: { id: { in: ["donation-paid-1"] } }, data: { beneficiaryId: "beneficiary-2" },
+    });
+    expect(mocks.auditCreate).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ entityType: "Donation", entityId: "donation-paid-1",
+        before: { beneficiaryId: null },
+        after: { beneficiaryId: "beneficiary-2", assignmentType: "INDIVIDUAL_SPONSORSHIP", sourceIntentId: "intent-1" } }),
+    }));
+  });
+
+  it("assigns a manually recorded sponsorship donation and audits the change", async () => {
+    const tx = txBase();
+    mocks.beneficiaryFindFirst.mockResolvedValue({ id: "beneficiary-3", reference: "BEN-003" });
+    mocks.donationFindUnique.mockResolvedValue({
+      id: "donation-manual-1", purpose: "INDIVIDUAL_SPONSORSHIP", status: "PENDING", beneficiaryId: null,
+    });
+    mocks.donationUpdate.mockResolvedValue({});
+    transaction(tx);
+
+    const response = await patch("DONATION", "donation-manual-1", "beneficiary-3");
+    expect(response.status).toBe(200);
+    expect(mocks.donationUpdate).toHaveBeenCalledWith({
+      where: { id: "donation-manual-1" }, data: { beneficiaryId: "beneficiary-3" },
+    });
+    expect(mocks.auditCreate).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ entityType: "Donation", entityId: "donation-manual-1",
+        before: { beneficiaryId: null },
+        after: { beneficiaryId: "beneficiary-3", assignmentType: "INDIVIDUAL_SPONSORSHIP" } }),
+    }));
+  });
+
+  it("rejects an inactive beneficiary before changing the target", async () => {
+    const tx = txBase();
+    mocks.beneficiaryFindFirst.mockResolvedValue(null);
+    transaction(tx);
+
+    const response = await patch("COMMITMENT", "commitment-1", "inactive-beneficiary");
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: "BENEFICIARY_UNAVAILABLE" });
+    expect(mocks.recurringUpdate).not.toHaveBeenCalled();
+  });
+
+  it("rejects callers without sponsorship management permission", async () => {
+    mocks.requirePermission.mockRejectedValue(new AuthorizationError("FORBIDDEN"));
+    const response = await patch("DONATION", "donation-1", "beneficiary-1");
+    expect(response.status).toBe(403);
+    expect(mocks.transaction).not.toHaveBeenCalled();
   });
 });
