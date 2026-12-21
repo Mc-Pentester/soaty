@@ -349,6 +349,8 @@ model RecurringDonation {
   language DonationLanguage @default(FR)
   campaignId String?
   campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  beneficiaryId String?
+  beneficiary Beneficiary? @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict)
   consentedAt DateTime
   nextDueAt DateTime
   pausedAt DateTime?
@@ -357,6 +359,7 @@ model RecurringDonation {
   updatedAt DateTime @updatedAt
   @@index([status, nextDueAt])
   @@index([campaignId, status])
+  @@index([beneficiaryId, status])
   @@index([email])
   @@index([phone])
 }
@@ -574,6 +577,7 @@ model Beneficiary {
   gender String?
   active Boolean @default(true)
   enrollments ProgramEnrollment[]
+  recurringDonations RecurringDonation[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([name])
