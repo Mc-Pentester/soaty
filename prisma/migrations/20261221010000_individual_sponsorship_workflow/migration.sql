@@ -14,7 +14,8 @@ ALTER TABLE "DonationIntent"
   ADD COLUMN "beneficiaryId" TEXT;
 
 ALTER TABLE "Donation"
-  ADD COLUMN "beneficiaryId" TEXT;
+  ADD COLUMN "beneficiaryId" TEXT,
+  ADD COLUMN "purpose" "DonationIntentPurpose" NOT NULL DEFAULT 'GENERAL';
 
 CREATE INDEX "DonationIntent_beneficiaryId_status_idx"
   ON "DonationIntent"("beneficiaryId", "status");
