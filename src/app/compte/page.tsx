@@ -142,7 +142,8 @@ export default async function ComptePage({
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", marginTop: 28 }}>
             <Link href="/" style={{ display: "inline-block", padding: "12px 16px", borderRadius: 7, background: "#176b4b", color: "white", fontWeight: 700, textDecoration: "none" }}>{t.campaigns}</Link>
-            <Link href="/changer-mot-de-passe" style={{ display: "inline-block", padding: "12px 16px", borderRadius: 7, border: "1px solid #176b4b", color: "#176b4b", fontWeight: 700, textDecoration: "none" }}>Changer mon mot de passe</Link>\n            <SignOutButton label={getSignOutLabel(lang)} />
+            <Link href="/changer-mot-de-passe" style={{ display: "inline-block", padding: "12px 16px", borderRadius: 7, border: "1px solid #176b4b", color: "#176b4b", fontWeight: 700, textDecoration: "none" }}>Changer mon mot de passe</Link>
+            <SignOutButton label={getSignOutLabel(lang)} />
           </div>
         </section>
       </main>
