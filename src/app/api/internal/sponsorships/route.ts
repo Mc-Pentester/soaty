@@ -20,7 +20,7 @@ const beneficiarySummary = { id: true, reference: true, name: true, ageBand: tru
 export async function GET() {
   try {
     await requirePermission("sponsorships:read");
-    const [beneficiaries, commitments, intents] = await Promise.all([
+    const [beneficiaries, commitments, intents, donations] = await Promise.all([
       prisma.beneficiary.findMany({
         where: { active: true, family: { active: true } },
         orderBy: [{ reference: "asc" }],
@@ -40,6 +40,13 @@ export async function GET() {
         take: 200,
         select: { id: true, reference: true, name: true, email: true, phone: true, amountMinor: true, currency: true,
           status: true, createdAt: true, beneficiary: { select: beneficiarySummary } },
+      }),
+      prisma.donation.findMany({
+        where: { beneficiaryId: null, status: { in: [DonationStatus.PENDING, DonationStatus.VALIDATED] } },
+        orderBy: { createdAt: "desc" },
+        take: 100,
+        select: { id: true, receiptNumber: true, amountMinor: true, currency: true, status: true, channel: true, createdAt: true,
+          donor: { select: { name: true } }, campaign: { select: { title: true } } },
       }),
     ]);
     const beneficiaryIds = beneficiaries.map(item => item.id);
@@ -61,6 +68,7 @@ export async function GET() {
       beneficiaries: beneficiaries.map(item => ({ ...item, giving: giving.get(item.id) ?? { HTG: "0", USD: "0", count: 0 } })),
       commitments: commitments.map(item => ({ ...item, amountMinor: item.amountMinor.toString() })),
       intents: intents.map(item => ({ ...item, amountMinor: item.amountMinor.toString() })),
+      donations: donations.map(item => ({ ...item, name: item.donor?.name ?? "Donateur non renseigné", reference: item.receiptNumber, amountMinor: item.amountMinor.toString(), email: null, phone: null })),
       rules: { childProfilesPublic: false, onlyValidatedDonationsCount: true, currenciesSeparated: true, automaticRecurringCharge: false },
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) { return fail(error); }
