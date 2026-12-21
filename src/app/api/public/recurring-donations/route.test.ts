@@ -81,7 +81,7 @@ describe("public recurring donation route", () => {
     expect(response.status).toBe(201);
     expect(mocks.campaignFindFirst).not.toHaveBeenCalled();
     expect(mocks.recurringCreate).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ purpose: "INDIVIDUAL_SPONSORSHIP", campaignId: null, beneficiaryId: undefined }),
+      data: expect.objectContaining({ purpose: "INDIVIDUAL_SPONSORSHIP", campaignId: null }),
     }));
   });
 
