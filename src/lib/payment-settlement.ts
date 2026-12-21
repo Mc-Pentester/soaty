@@ -26,6 +26,12 @@ export async function settleTranzakAttempt(input: {
     // Serialize every settlement for the same donation intent. This closes the race
     // where two different attempts both receive a successful provider confirmation.
     await tx.$queryRaw`SELECT "id" FROM "DonationIntent" WHERE "id" = ${attempt.donationIntentId} FOR UPDATE`;
+    // Read the allocation only after locking the intent so a concurrent staff
+    // assignment cannot be lost between webhook lookup and donation creation.
+    const donationIntent = await tx.donationIntent.findUniqueOrThrow({
+      where: { id: attempt.donationIntentId },
+      include: { campaign: { select: { title: true } } },
+    });
 
     // PostgreSQL ON CONFLICT DO NOTHING makes replay detection atomic without
     // depending on Prisma model mocks or treating unrelated P2002 errors as replays.
@@ -122,13 +128,13 @@ export async function settleTranzakAttempt(input: {
 
       const existingDonation = await tx.donation.findUnique({ where: { paymentAttemptId: attempt.id } });
       if (!existingDonation) {
-        const existingDonor = attempt.donationIntent.email
-          ? await tx.donor.findFirst({ where: { email: attempt.donationIntent.email } })
-          : attempt.donationIntent.phone
-            ? await tx.donor.findFirst({ where: { phone: attempt.donationIntent.phone } })
+        const existingDonor = donationIntent.email
+          ? await tx.donor.findFirst({ where: { email: donationIntent.email } })
+          : donationIntent.phone
+            ? await tx.donor.findFirst({ where: { phone: donationIntent.phone } })
             : null;
         const donor = existingDonor ?? await tx.donor.create({
-          data: { name: attempt.donationIntent.name, email: attempt.donationIntent.email, phone: attempt.donationIntent.phone },
+          data: { name: donationIntent.name, email: donationIntent.email, phone: donationIntent.phone },
         });
         if (!existingDonor) {
           await tx.auditLog.create({
@@ -144,9 +150,9 @@ export async function settleTranzakAttempt(input: {
             finalReceiptNumber,
             receiptIssuedAt: validatedAt,
             donorId: donor.id,
-            campaignId: attempt.donationIntent.campaignId,
-            purpose: attempt.donationIntent.purpose,
-            beneficiaryId: attempt.donationIntent.beneficiaryId,
+            campaignId: donationIntent.campaignId,
+            purpose: donationIntent.purpose,
+            beneficiaryId: donationIntent.beneficiaryId,
             amountMinor: attempt.amountMinor,
             currency: attempt.currency,
             channel: DonationChannel.MOBILE_MONEY,
@@ -164,16 +170,16 @@ export async function settleTranzakAttempt(input: {
             data: {
               dedupeKey: "donation-receipt:" + donation.id,
               recipient: donor.email,
-              subject: attempt.donationIntent.language === "HT" ? "Konfimasyon don SOATY ou" : attempt.donationIntent.language === "EN" ? "Your SOATY donation confirmation" : "Confirmation de votre don SOATY",
+              subject: donationIntent.language === "HT" ? "Konfimasyon don SOATY ou" : donationIntent.language === "EN" ? "Your SOATY donation confirmation" : "Confirmation de votre don SOATY",
               payload: {
                 donationId: donation.id,
-                language: attempt.donationIntent.language,
+                language: donationIntent.language,
                 donorName: donor.name,
                 amountMinor: attempt.amountMinor.toString(),
                 currency: attempt.currency,
                 receiptNumber: finalReceiptNumber,
                 issuedAt: validatedAt.toISOString(),
-                campaignTitle: attempt.donationIntent.campaign?.title ?? null,
+                campaignTitle: donationIntent.campaign?.title ?? null,
                 channel: DonationChannel.MOBILE_MONEY,
               },
             },
@@ -191,7 +197,7 @@ export async function settleTranzakAttempt(input: {
       });
       await tx.auditLog.create({
         data: { action: "UPDATE", entityType: "DonationIntent", entityId: attempt.donationIntentId,
-          before: { status: attempt.donationIntent.status }, after: { status: "PAID" } },
+          before: { status: donationIntent.status }, after: { status: "PAID" } },
       });
     } else if (input.status === "failed" && current.status !== PaymentAttemptStatus.COMPLETED) {
       await tx.paymentAttempt.update({
