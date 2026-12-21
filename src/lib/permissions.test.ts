@@ -13,6 +13,8 @@ describe("role permissions", () => {
     expect(hasPermission("ADMIN", "expenses:approve")).toBe(true);
     expect(hasPermission("ADMIN", "treasury:manage")).toBe(true);
     expect(hasPermission("ADMIN", "audit:read")).toBe(true);
+    expect(hasPermission("ADMIN", "sponsorships:read")).toBe(true);
+    expect(hasPermission("ADMIN", "sponsorships:manage")).toBe(true);
     expect(hasPermission("ADMIN", "donations:validate")).toBe(true);
     expect(hasPermission("ADMIN", "campaigns:read")).toBe(true);
     expect(hasPermission("ADMIN", "campaigns:submit")).toBe(true);
@@ -83,6 +85,8 @@ describe("role permissions", () => {
     expect(hasPermission("TREASURER", "donors:manage")).toBe(false);
     expect(hasPermission("TREASURER", "users:manage")).toBe(false);
     expect(hasPermission("TREASURER", "campaigns:manage")).toBe(false);
+    expect(hasPermission("TREASURER", "sponsorships:read")).toBe(false);
+    expect(hasPermission("TREASURER", "sponsorships:manage")).toBe(false);
     expect(hasPermission("TREASURER", "beneficiaries:read")).toBe(false);
     expect(hasPermission("TREASURER", "beneficiaries:manage")).toBe(false);
     expect(hasPermission("TREASURER", "programs:read")).toBe(true);
