@@ -9,6 +9,7 @@ import { resolveUiLanguage } from "@/lib/ui-language";
 type Beneficiary = {
   id: string; reference: string; name: string; ageBand: string;
   giving: { HTG: string; USD: string; count: number };
+  _count: { recurringDonations: number; donationIntents: number; donations: number };
 };
 type Assignment = { id: string; reference: string; name: string; email: string | null; phone: string | null;
   amountMinor: string; currency: "HTG" | "USD"; status: string; createdAt: string;
