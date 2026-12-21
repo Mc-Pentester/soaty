@@ -17,6 +17,15 @@ ALTER TABLE "Donation"
   ADD COLUMN "beneficiaryId" TEXT,
   ADD COLUMN "purpose" "DonationIntentPurpose" NOT NULL DEFAULT 'GENERAL';
 
+-- Preserve the historical meaning of records already linked to a campaign.
+UPDATE "DonationIntent"
+SET "purpose" = 'CAMPAIGN'
+WHERE "campaignId" IS NOT NULL;
+
+UPDATE "Donation"
+SET "purpose" = 'CAMPAIGN'
+WHERE "campaignId" IS NOT NULL;
+
 CREATE INDEX "DonationIntent_beneficiaryId_status_idx"
   ON "DonationIntent"("beneficiaryId", "status");
 
