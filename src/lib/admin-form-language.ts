@@ -380,7 +380,6 @@ const translations: Record<string, Partial<Record<UiLanguage, string>>> = {
   "Demande de contribution ponctuelle": { ht: "Demann kontribisyon yon sèl fwa", en: "One-time contribution request" },
   "Affectation du parrainage mise à jour.": { ht: "Afektasyon parennaj la mete ajou.", en: "Sponsorship assignment updated." },
   "Accès non autorisé.": { ht: "Aksè pa otorize.", en: "Access denied." },
-  "Chargement impossible.": { ht: "Pa kapab chaje done yo.", en: "Unable to load data." },
   "Affectation impossible.": { ht: "Pa kapab fè afektasyon an.", en: "Unable to update assignment." },
   "Protection de l’enfance : aucun profil individuel n’est affiché au public. Les affectations sont réservées à l’équipe autorisée. Les paiements ne sont confirmés que par le parcours de validation existant. Les engagements récurrents ne déclenchent aucun prélèvement automatique.": { ht: "Pwoteksyon timoun: okenn pwofil endividyèl pa parèt piblikman. Se ekip ki gen otorizasyon ki fè afektasyon yo. Peman yo konfime sèlman atravè pwosesis validasyon ki egziste a. Angajman regilye pa retire lajan otomatikman.", en: "Child safeguarding: no individual profile is shown publicly. Assignments are restricted to authorized staff. Payments are confirmed only through the existing validation process. Recurring pledges do not trigger automatic charges." },
   "ACTIVE": { ht: "Aktif", en: "Active" },
