@@ -26,7 +26,7 @@ const COPY: Record<UiLanguage, WorkspaceCopy> = {
     groups: { Pilotage: "Jesyon", Collecte: "Koleksyon", Finances: "Finans", Programmes: "Pwogram", Administration: "Administrasyon" },
     modules: {
       "/admin": "Apèsi jeneral", "/admin/campagnes": "Kanpay", "/admin/donateurs": "Donatè", "/admin/intentions": "Demann kontribisyon",
-      "/admin/dons": "Rejis don yo", "/admin/engagements-recurrents": "Angajman regilye", "/admin/depenses": "Rejis depans",
+      "/admin/dons": "Rejis don yo", "/admin/engagements-recurrents": "Angajman regilye", "/admin/parrainages": "Parennaj endividyèl", "/admin/depenses": "Rejis depans",
       "/admin/approbation-depenses": "Apwobasyon depans", "/admin/budgets": "Bidjè", "/admin/tresorerie": "Trezò",
       "/admin/tresorerie/controles-physiques": "Kontwòl fizik", "/admin/tresorerie/affectations": "Afektasyon ak peman",
       "/admin/tresorerie/rapprochement-bancaire": "Rekonsilyasyon labank", "/admin/rapprochement": "Rekonsilyasyon Tranzak",
@@ -65,7 +65,7 @@ const COPY: Record<UiLanguage, WorkspaceCopy> = {
     descriptions: {
       "/admin/campagnes": "Prepare campaigns, their targets and publication.", "/admin/donateurs": "Review donor records and perform authorized follow-up.",
       "/admin/intentions": "Track contribution requests submitted through the public portal.", "/admin/dons": "Review donations and their validation status.",
-      "/admin/engagements-recurrents": "Track recurring commitments and change requests.", "/admin/depenses": "Review and process expenses according to your permissions.",
+      "/admin/engagements-recurrents": "Track recurring commitments and change requests.", "/admin/parrainages": "Assign individual sponsorship commitments to existing beneficiaries and track confirmed contributions.", "/admin/depenses": "Review and process expenses according to your permissions.",
       "/admin/approbation-depenses": "Review expenses awaiting your approval.", "/admin/budgets": "Review project budgets and allocations.",
       "/admin/tresorerie": "Review treasury balances and movements.", "/admin/tresorerie/controles-physiques": "Record cash counts and resolve discrepancies.",
       "/admin/tresorerie/affectations": "Manage authorized allocations and payments.", "/admin/tresorerie/rapprochement-bancaire": "Track bank statements and reconciliation.",
