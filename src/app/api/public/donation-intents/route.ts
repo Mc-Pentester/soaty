@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { Currency, DonationLanguage, Prisma } from "@prisma/client";
+import { Currency, DonationIntentPurpose, DonationLanguage, Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -19,6 +19,7 @@ const schema = z.object({
   phone: z.string().trim().min(7).max(30).optional().or(z.literal("")),
   amount,
   currency: z.nativeEnum(Currency),
+  purpose: z.nativeEnum(DonationIntentPurpose).optional(),
   campaignId: z.string().min(1).max(64).optional().or(z.literal("")),
   message: z.string().trim().max(500).optional(),
   language: z.nativeEnum(DonationLanguage).default(DonationLanguage.FR),
@@ -66,6 +67,10 @@ export async function POST(request: Request) {
     }
 
     const campaignId = input.campaignId || null;
+    const purpose = input.purpose ?? (campaignId ? DonationIntentPurpose.CAMPAIGN : DonationIntentPurpose.GENERAL);
+    if ((purpose === DonationIntentPurpose.CAMPAIGN || purpose === DonationIntentPurpose.PROGRAM_SPONSORSHIP) !== Boolean(campaignId)) {
+      return NextResponse.json({ error: "PURPOSE_CAMPAIGN_MISMATCH" }, { status: 400 });
+    }
     const reference = `SOATY-INT-${randomUUID().replaceAll("-", "").toUpperCase()}`;
     const intent = await prisma.$transaction(async (tx) => {
       if (campaignId) {
@@ -79,12 +84,12 @@ export async function POST(request: Request) {
       }
       const created = await tx.donationIntent.create({
         data: { reference, name: input.name, email: input.email || null, phone: input.phone || null,
-          amountMinor: input.amount, currency: input.currency, campaignId, message: input.message || null, language: input.language },
+          amountMinor: input.amount, currency: input.currency, purpose, campaignId, message: input.message || null, language: input.language },
         select: { id: true, reference: true, createdAt: true },
       });
       await tx.auditLog.create({
         data: { action: "CREATE", entityType: "DonationIntent", entityId: created.id,
-          after: { amountMinor: input.amount.toString(), currency: input.currency, campaignId, status: "OPEN" } },
+          after: { amountMinor: input.amount.toString(), currency: input.currency, purpose, campaignId, status: "OPEN" } },
       });
       return created;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
