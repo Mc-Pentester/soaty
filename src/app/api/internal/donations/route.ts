@@ -19,6 +19,8 @@ const createSchema = z.object({
   currency: z.nativeEnum(Currency),
   purpose: z.nativeEnum(DonationIntentPurpose).default(DonationIntentPurpose.GENERAL),
   channel: z.nativeEnum(DonationChannel),
+}).refine(value => value.purpose !== DonationIntentPurpose.INDIVIDUAL_SPONSORSHIP || !value.campaignId, {
+  message: "INDIVIDUAL_SPONSORSHIP_MUST_NOT_SELECT_CAMPAIGN", path: ["campaignId"],
 });
 function fail(error: unknown) {
   if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message === "UNAUTHENTICATED" ? 401 : 403 });
