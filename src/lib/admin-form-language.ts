@@ -392,6 +392,11 @@ const translations: Record<string, Partial<Record<UiLanguage, string>>> = {
   "Cette liste inclut les dons non encore associés à un enfant. N’affectez ici que les contributions explicitement destinées au parrainage individuel.": { ht: "Lis sa a gen don ki poko mare ak yon timoun. Afekte sèlman kontribisyon ki fèt espesyalman pou parennaj endividyèl.", en: "This list includes donations not yet linked to a child. Allocate only contributions explicitly intended for individual sponsorship." },
   "Aucun don enregistré à rattacher.": { ht: "Pa gen don anrejistre pou mare.", en: "No recorded donations to link." },
   "Don enregistré": { ht: "Don anrejistre", en: "Recorded donation" }
+
+  "Affectation du don": { ht: "Afektasyon don an", en: "Donation allocation" },
+  "Don général": { ht: "Don jeneral", en: "General donation" },
+  "Parrainage individuel d’un enfant": { ht: "Parennaj endividyèl yon timoun", en: "Individual child sponsorship" }
+
 };
 export function adminFormText(language: UiLanguage, french: string): string {
   return language === "fr" ? french : translations[french]?.[language] ?? french;
