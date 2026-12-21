@@ -183,6 +183,7 @@ enum RecurringPurpose {
 
 enum DonationIntentPurpose {
   GENERAL
+  CAMPAIGN
   PROGRAM_SPONSORSHIP
   INDIVIDUAL_SPONSORSHIP
 }
