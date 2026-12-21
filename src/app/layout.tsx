@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./approved-homepage.css";
+import "./about-page.css";
 import "./application-design.css";
 import { OfflineSyncBootstrap } from "@/app/components/offline-sync-bootstrap";
 import { ServiceWorkerRegister } from "@/app/components/service-worker-register";
