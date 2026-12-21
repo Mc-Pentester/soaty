@@ -28,8 +28,8 @@ const attempt = {
     email: "donor@example.test",
     phone: null,
     campaignId: null,
-    beneficiaryId: null,
-    purpose: "GENERAL",
+    beneficiaryId: null as string | null,
+    purpose: "GENERAL" as string,
     status: "OPEN",
   },
 };
