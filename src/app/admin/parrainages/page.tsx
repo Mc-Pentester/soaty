@@ -13,9 +13,10 @@ type Beneficiary = {
 };
 type Assignment = { id: string; reference: string; name: string; email: string | null; phone: string | null;
   amountMinor: string; currency: "HTG" | "USD"; status: string; createdAt: string;
-  beneficiary: Pick<Beneficiary, "id" | "reference" | "name" | "ageBand"> | null;
+  beneficiary?: Pick<Beneficiary, "id" | "reference" | "name" | "ageBand"> | null;
+  channel?: string;
   frequency?: "MONTHLY" | "QUARTERLY" | "YEARLY"; nextDueAt?: string; };
-type Data = { beneficiaries: Beneficiary[]; commitments: Assignment[]; intents: Assignment[] };
+type Data = { beneficiaries: Beneficiary[]; commitments: Assignment[]; intents: Assignment[]; donations: Assignment[] };
 const field = { width: "100%", padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 7, background: "#fff", font: "inherit" } as const;
 const currency = (minor: string, code: string, lang: string) => new Intl.NumberFormat(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency: code }).format(Number(minor) / 100);
 const ageLabel = (age: string) => ({ UNDER_5: "< 5 ans", AGE_5_9: "5–9 ans", AGE_10_14: "10–14 ans", AGE_15_17: "15–17 ans" }[age] ?? age);
@@ -24,7 +25,7 @@ export default function SponsorshipsPage() {
   const params = useSearchParams();
   const lang = resolveUiLanguage(params.get("lang"));
   const t = (value: string) => adminFormText(lang, value);
-  const [data, setData] = useState<Data>({ beneficiaries: [], commitments: [], intents: [] });
+  const [data, setData] = useState<Data>({ beneficiaries: [], commitments: [], intents: [], donations: [] });
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState("");
@@ -39,7 +40,7 @@ export default function SponsorshipsPage() {
 
   useEffect(() => { void load().catch(reason => setError(reason instanceof Error ? reason.message : t("Erreur réseau."))); }, [load]);
 
-  async function assign(targetType: "COMMITMENT" | "INTENT", row: Assignment, beneficiaryId: string) {
+  async function assign(targetType: "COMMITMENT" | "INTENT" | "DONATION", row: Assignment, beneficiaryId: string) {
     setBusy(row.id); setError(""); setMessage("");
     try {
       const response = await fetch("/api/internal/sponsorships", {
@@ -57,10 +58,10 @@ export default function SponsorshipsPage() {
   const children = data.beneficiaries.filter(item => !query.trim()
     || item.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
     || item.reference.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
-  const unassigned = data.commitments.filter(row => !row.beneficiary).length + data.intents.filter(row => !row.beneficiary).length;
+  const unassigned = data.commitments.filter(row => !row.beneficiary).length + data.intents.filter(row => !row.beneficiary).length + data.donations.length;
   const activeChildren = data.beneficiaries.length;
 
-  function assignmentCard(row: Assignment, targetType: "COMMITMENT" | "INTENT") {
+  function assignmentCard(row: Assignment, targetType: "COMMITMENT" | "INTENT" | "DONATION") {
     const frequency = row.frequency === "MONTHLY" ? "mensuel" : row.frequency === "QUARTERLY" ? "trimestriel" : row.frequency === "YEARLY" ? "annuel" : "";
     return <article key={row.id} style={{ background: "white", border: "1px solid #e2eae4", borderRadius: 10, padding: 16, display: "grid", gap: 12 }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "baseline" }}>
@@ -68,7 +69,7 @@ export default function SponsorshipsPage() {
         <span style={{ fontSize: 12, color: "var(--muted)" }}>{row.reference}</span>
       </div>
       <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>{row.email ?? "—"} · {row.phone ?? "—"}</p>
-      <p style={{ margin: 0, fontSize: 13 }}>{targetType === "COMMITMENT" ? t("Engagement récurrent") + " · " + frequency + " · " + t(row.status) : t("Demande de contribution ponctuelle") + " · " + t(row.status)}</p>
+      <p style={{ margin: 0, fontSize: 13 }}>{targetType === "COMMITMENT" ? t("Engagement récurrent") + " · " + frequency + " · " + t(row.status) : targetType === "INTENT" ? t("Demande de contribution ponctuelle") + " · " + t(row.status) : t("Don enregistré") + " · " + t(row.status) + " · " + (row.channel ?? "")}</p>
       <label style={{ display: "grid", gap: 5, maxWidth: 620 }}>
         <span>{t("Bénéficiaire associé — visible uniquement par l’équipe autorisée")}</span>
         <select value={row.beneficiary?.id ?? ""} disabled={busy === row.id} onChange={event => void assign(targetType, row, event.target.value)} style={field}>
@@ -120,6 +121,12 @@ export default function SponsorshipsPage() {
       <h2>{t("Demandes ponctuelles à affecter")}</h2>
       <div style={{ display: "grid", gap: 10 }}>{data.intents.map(row => assignmentCard(row, "INTENT"))}
         {data.intents.length === 0 && <p>{t("Aucune demande de parrainage ponctuelle.")}</p>}</div>
+    </section>
+    <section style={{ marginTop: 28 }}>
+      <h2>{t("Dons enregistrés à rattacher au parrainage")}</h2>
+      <p style={{ color: "var(--muted)", fontSize: 13 }}>{t("Cette liste inclut les dons non encore associés à un enfant. N’affectez ici que les contributions explicitement destinées au parrainage individuel.")}</p>
+      <div style={{ display: "grid", gap: 10 }}>{data.donations.map(row => assignmentCard(row, "DONATION"))}
+        {data.donations.length === 0 && <p>{t("Aucun don enregistré à rattacher.")}</p>}</div>
     </section>
     <aside style={{ marginTop: 24, padding: 14, border: "1px solid #d9e5dc", borderRadius: 9, color: "var(--muted)", fontSize: 13 }}>
       {t("Protection de l’enfance : aucun profil individuel n’est affiché au public. Les affectations sont réservées à l’équipe autorisée. Les paiements ne sont confirmés que par le parcours de validation existant. Les engagements récurrents ne déclenchent aucun prélèvement automatique.")}
