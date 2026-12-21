@@ -19,7 +19,8 @@ type Assignment = { id: string; reference: string; name: string; email: string |
 type Data = { beneficiaries: Beneficiary[]; commitments: Assignment[]; intents: Assignment[]; donations: Assignment[] };
 const field = { width: "100%", padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 7, background: "#fff", font: "inherit" } as const;
 const currency = (minor: string, code: string, lang: string) => new Intl.NumberFormat(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency: code }).format(Number(minor) / 100);
-const ageLabel = (age: string) => ({ UNDER_5: "< 5 ans", AGE_5_9: "5–9 ans", AGE_10_14: "10–14 ans", AGE_15_17: "15–17 ans" }[age] ?? age);
+const AGE_LABELS: Record<string, string> = { UNDER_5: "< 5 ans", AGE_5_9: "5–9 ans", AGE_10_14: "10–14 ans", AGE_15_17: "15–17 ans" };
+const ageLabel = (age: string) => AGE_LABELS[age] ?? age;
 
 export default function SponsorshipsPage() {
   const params = useSearchParams();
