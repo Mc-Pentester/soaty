@@ -308,6 +308,7 @@ model Donation {
   beneficiary Beneficiary? @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict)
   amountMinor BigInt
   currency Currency
+  purpose DonationIntentPurpose @default(GENERAL)
   channel DonationChannel
   status DonationStatus @default(PENDING)
   recordedById String?
