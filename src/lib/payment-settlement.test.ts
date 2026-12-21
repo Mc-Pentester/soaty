@@ -28,6 +28,8 @@ const attempt = {
     email: "donor@example.test",
     phone: null,
     campaignId: null,
+    beneficiaryId: null,
+    purpose: "GENERAL",
     status: "OPEN",
   },
 };
@@ -72,7 +74,7 @@ describe("Tranzak payment settlement state transitions", () => {
         findFirst: vi.fn().mockResolvedValue(null),
         create: vi.fn().mockResolvedValue({ id: "donor-1" }),
       },
-      donationIntent: { update: vi.fn() },
+      donationIntent: { findUniqueOrThrow: vi.fn().mockResolvedValue(attempt.donationIntent), update: vi.fn() },
       refundCase: { findUnique: vi.fn().mockResolvedValue(null), upsert: mocks.refundCaseUpsert },
       auditLog: { create: vi.fn() },
     };
