@@ -128,8 +128,8 @@ export default function SponsorshipsPage() {
     <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12, marginTop: 22 }}>
       <div style={{ background: "white", padding: 16, border: "1px solid #e2eae4", borderRadius: 10 }}><small>{t("Bénéficiaires actifs")}</small><h2 style={{ margin: "5px 0" }}>{activeChildren}</h2></div>
       <div style={{ background: "white", padding: 16, border: "1px solid #e2eae4", borderRadius: 10 }}><small>{t("Demandes à affecter")}</small><h2 style={{ margin: "5px 0" }}>{unassigned}</h2></div>
-      <div style={{ background: "white", padding: 16, border: "1px solid #e2eae4", borderRadius: 10 }}><small>{t("Engagements individuels")}</small><h2 style={{ margin: "5px 0" }}>{data.commitments.length}</h2></div>
-      <div style={{ background: "white", padding: 16, border: "1px solid #e2eae4", borderRadius: 10 }}><small>{t("Demandes ponctuelles")}</small><h2 style={{ margin: "5px 0" }}>{data.intents.length}</h2></div>
+      <div style={{ background: "white", padding: 16, border: "1px solid #e2eae4", borderRadius: 10 }}><small>{t("Engagements individuels")}</small><h2 style={{ margin: "5px 0" }}>{data.pagination.commitments.total}</h2></div>
+      <div style={{ background: "white", padding: 16, border: "1px solid #e2eae4", borderRadius: 10 }}><small>{t("Demandes ponctuelles")}</small><h2 style={{ margin: "5px 0" }}>{data.pagination.intents.total}</h2></div>
     </section>
 
     {message && <p role="status" style={{ padding: 12, background: "#edf7ef", borderRadius: 8 }}>{message}</p>}
