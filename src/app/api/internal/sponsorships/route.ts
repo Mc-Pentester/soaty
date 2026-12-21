@@ -106,19 +106,29 @@ export async function PATCH(request: Request) {
       } else if (input.targetType === "INTENT") {
         const before = await tx.donationIntent.findUnique({
           where: { id: input.targetId },
-          select: { id: true, purpose: true, status: true, beneficiaryId: true, paymentAttempts: { select: { donation: { select: { id: true } } } } },
+          select: { id: true, purpose: true, status: true, beneficiaryId: true, paymentAttempts: { select: { donation: { select: { id: true, beneficiaryId: true } } } } },
         });
         if (!before) throw new Error("TARGET_NOT_FOUND");
         if (before.purpose !== "INDIVIDUAL_SPONSORSHIP") throw new Error("NOT_INDIVIDUAL_SPONSORSHIP");
         if (before.status === DonationIntentStatus.CLOSED) throw new Error("TARGET_CLOSED");
         beforeBeneficiaryId = before.beneficiaryId;
         await tx.donationIntent.update({ where: { id: before.id }, data: { beneficiaryId: input.beneficiaryId } });
-        const linkedDonationIds = before.paymentAttempts.flatMap(attempt => attempt.donation?.id ? [attempt.donation.id] : []);
-        if (linkedDonationIds.length) await tx.donation.updateMany({ where: { id: { in: linkedDonationIds } }, data: { beneficiaryId: input.beneficiaryId } });
+        const linkedDonations = before.paymentAttempts.flatMap(attempt => attempt.donation ? [attempt.donation] : []);
+        const linkedDonationIds = linkedDonations.map(donation => donation.id);
+        if (linkedDonationIds.length) {
+          await tx.donation.updateMany({ where: { id: { in: linkedDonationIds } }, data: { beneficiaryId: input.beneficiaryId } });
+          for (const donation of linkedDonations) {
+            await tx.auditLog.create({ data: { action: "UPDATE", entityType: "Donation", entityId: donation.id, actorId: actor.id,
+              before: { beneficiaryId: donation.beneficiaryId },
+              after: { beneficiaryId: input.beneficiaryId, assignmentType: "INDIVIDUAL_SPONSORSHIP", sourceIntentId: before.id } } });
+          }
+        }
         entityType = "DonationIntent";
       } else {
-        const before = await tx.donation.findUnique({ where: { id: input.targetId }, select: { id: true, beneficiaryId: true, status: true } });
+        const before = await tx.donation.findUnique({ where: { id: input.targetId }, select: { id: true, beneficiaryId: true, status: true, purpose: true } });
         if (!before) throw new Error("TARGET_NOT_FOUND");
+        if (before.purpose !== "INDIVIDUAL_SPONSORSHIP") throw new Error("NOT_INDIVIDUAL_SPONSORSHIP");
+        if (before.status === DonationStatus.CANCELLED) throw new Error("TARGET_CLOSED");
         beforeBeneficiaryId = before.beneficiaryId;
         await tx.donation.update({ where: { id: before.id }, data: { beneficiaryId: input.beneficiaryId } });
         entityType = "Donation";
