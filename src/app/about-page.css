@@ -1,0 +1,51 @@
+.soaty-about-page{min-height:100vh;background:#f7f8f4;color:#17251f}
+.about-container{width:min(1120px,calc(100% - 48px));margin-inline:auto}
+.about-hero{position:relative;overflow:hidden;padding:86px 0 78px;background:linear-gradient(120deg,#123f30 0%,#176b4b 58%,#5c8d5b 100%);color:#fff}
+.about-hero:after{content:"";position:absolute;width:430px;height:430px;right:-110px;top:-190px;border:1px solid #ffffff30;border-radius:50%;box-shadow:0 0 0 38px #ffffff0c,0 0 0 82px #ffffff08}
+.about-hero .about-container{position:relative;z-index:1}
+.about-eyebrow,.about-kicker{display:inline-block;color:#cde7a0;font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+.about-hero h1{max-width:800px;margin:18px 0 14px;color:#fff;font:800 clamp(36px,5vw,58px)/1.08 Manrope,sans-serif;letter-spacing:-.05em}
+.about-subtitle{margin:0;color:#e5f1e7;font-size:17px;line-height:1.7}
+.about-content{padding-top:48px;padding-bottom:64px}
+.about-panel{border:1px solid #e2e8e1;border-radius:18px;background:#fff;box-shadow:0 12px 32px #17251f0a}
+.about-intro{display:grid;grid-template-columns:100px 1fr;gap:28px;align-items:center;padding:34px;margin-bottom:24px}
+.about-mark{width:88px;height:88px;display:grid;place-items:center;border-radius:26px;background:#e8f0df;color:#176b4b;font:800 52px Manrope,sans-serif;transform:rotate(-5deg)}
+.about-content h2{margin:8px 0 12px;color:#17251f;font:750 clamp(25px,3vw,34px)/1.2 Manrope,sans-serif;letter-spacing:-.04em}
+.about-content p{color:#65736b;font-size:14px;line-height:1.85}
+.about-intro p,.about-mission p,.about-trust p,.about-vision p{max-width:800px;margin-bottom:0}
+.about-kicker{color:#176b4b}
+.about-mission{display:grid;grid-template-columns:1.4fr .6fr;gap:28px;align-items:center;padding:34px;margin-bottom:70px}
+.about-mission-art{min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:14px;background:linear-gradient(145deg,#e5efd9,#f5f2e7);color:#176b4b}
+.about-mission-art span{font-size:76px;line-height:1}
+.about-mission-art small{margin-top:12px;font-size:11px;font-weight:900;letter-spacing:.2em}
+.about-section-heading{max-width:720px;margin-bottom:24px}
+.about-section-heading>p{margin:0}
+.about-card-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.about-card{min-height:210px;padding:24px 20px;border:1px solid #e2e8e1;border-radius:13px;background:#fff}
+.about-card-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#edf3e7;color:#176b4b;font-size:20px}
+.about-card h3,.about-two-columns h3,.about-partner-grid h3{margin:19px 0 8px;color:#17251f;font:750 16px Manrope,sans-serif}
+.about-card p,.about-two-columns p,.about-partner-grid p{margin:0;font-size:12px;line-height:1.75}
+.about-sponsorship{margin-top:70px;padding:34px}
+.about-two-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.about-two-columns article{padding:22px;border-radius:12px;background:#f5f7f1}
+.about-two-columns h3{margin-top:0}
+.about-privacy{margin:20px 0 0;padding:13px 16px;border-radius:10px;background:#edf3e7;color:#355d42!important;font-size:12px!important}
+.about-why{margin:70px 0;padding:44px;border-radius:18px;background:#eaf0e3}
+.about-why h2{max-width:650px}
+.about-why p{max-width:800px;margin-bottom:0}
+.about-trust{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:34px}
+.about-trust ul{margin:0;padding:0;list-style:none}
+.about-trust li{position:relative;margin:0 0 12px;padding:0 0 12px 25px;border-bottom:1px solid #edf0ea;color:#526158;font-size:13px;line-height:1.6}
+.about-trust li:before{content:"✓";position:absolute;left:0;color:#176b4b;font-weight:900}
+.about-trust-note{grid-column:1/-1;margin:0;padding:12px 15px;border-radius:10px;background:#f5f7f1;font-size:12px!important}
+.about-partners{margin-top:70px}
+.about-partner-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.about-partner-grid article{padding:22px;border:1px solid #e2e8e1;border-radius:12px;background:#fff}
+.about-partner-grid h3{margin-top:0}
+.about-vision{margin-top:70px;padding:34px;background:#fff}
+.about-callout{padding:64px 0;background:#153d2f;color:#fff}
+.about-callout h2{max-width:720px;margin:0 0 12px;color:#fff;font:800 clamp(28px,4vw,42px)/1.15 Manrope,sans-serif;letter-spacing:-.04em}
+.about-callout p{max-width:680px;color:#d3e2d6;font-size:14px;line-height:1.8}
+.about-callout a{display:inline-flex;gap:16px;align-items:center;margin-top:12px;padding:14px 20px;border-radius:8px;background:#d8ed9a;color:#173e30;text-decoration:none;font-size:12px;font-weight:800}
+@media(max-width:850px){.about-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.about-partner-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.about-container{width:calc(100% - 36px)}.about-hero{padding:64px 0 58px}.about-subtitle{font-size:14px}.about-content{padding-top:26px;padding-bottom:42px}.about-intro{grid-template-columns:1fr;gap:18px;padding:24px}.about-mark{width:66px;height:66px;font-size:40px;border-radius:19px}.about-mission{grid-template-columns:1fr;padding:24px;margin-bottom:48px}.about-mission-art{min-height:130px}.about-content h2{font-size:26px}.about-card-grid,.about-two-columns,.about-trust,.about-partner-grid{grid-template-columns:1fr}.about-card{min-height:0}.about-sponsorship{margin-top:48px;padding:24px}.about-why{margin:48px 0;padding:26px}.about-trust{padding:24px}.about-trust-note{grid-column:auto}.about-partners,.about-vision{margin-top:48px}.about-vision{padding:24px}.about-callout{padding:48px 0}}
