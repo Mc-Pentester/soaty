@@ -163,7 +163,7 @@ export async function settleTranzakAttempt(input: {
         });
         await tx.auditLog.create({
           data: { action: "CREATE", entityType: "Donation", entityId: donation.id, donationId: donation.id,
-            after: { status: "VALIDATED", finalReceiptNumber, provider: "TRANZAK", providerTransactionId: input.transactionId, amountMinor: attempt.amountMinor.toString(), currency: attempt.currency } },
+            after: { status: "VALIDATED", purpose: donationIntent.purpose, beneficiaryId: donationIntent.beneficiaryId, finalReceiptNumber, provider: "TRANZAK", providerTransactionId: input.transactionId, amountMinor: attempt.amountMinor.toString(), currency: attempt.currency } },
         });
         if (donor.email) {
           await tx.emailOutbox.create({
