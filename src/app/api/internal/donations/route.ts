@@ -17,10 +17,14 @@ const createSchema = z.object({
   campaignId: z.string().min(1).max(64).nullable().optional(),
   amount,
   currency: z.nativeEnum(Currency),
-  purpose: z.nativeEnum(DonationIntentPurpose).default(DonationIntentPurpose.GENERAL),
+  purpose: z.nativeEnum(DonationIntentPurpose).optional(),
   channel: z.nativeEnum(DonationChannel),
-}).refine(value => value.purpose !== DonationIntentPurpose.INDIVIDUAL_SPONSORSHIP || !value.campaignId, {
-  message: "INDIVIDUAL_SPONSORSHIP_MUST_NOT_SELECT_CAMPAIGN", path: ["campaignId"],
+}).refine(value => {
+  if (value.campaignId && value.purpose === DonationIntentPurpose.INDIVIDUAL_SPONSORSHIP) return false;
+  if (value.campaignId && value.purpose && ![DonationIntentPurpose.CAMPAIGN, DonationIntentPurpose.PROGRAM_SPONSORSHIP].includes(value.purpose)) return false;
+  return !(!value.campaignId && [DonationIntentPurpose.CAMPAIGN, DonationIntentPurpose.PROGRAM_SPONSORSHIP].includes(value.purpose as DonationIntentPurpose));
+}, {
+  message: "PURPOSE_CAMPAIGN_MISMATCH", path: ["campaignId"],
 });
 function fail(error: unknown) {
   if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message === "UNAUTHENTICATED" ? 401 : 403 });
@@ -87,7 +91,9 @@ export async function POST(request: Request) {
       }
       const created = await tx.donation.create({
         data: { receiptNumber, donorId: input.donorId ?? null, campaignId: input.campaignId ?? null,
-          amountMinor: input.amount, currency: input.currency, purpose: input.purpose, channel: input.channel, status: DonationStatus.PENDING, recordedById: actor.id },
+          amountMinor: input.amount, currency: input.currency,
+          purpose: input.purpose ?? (input.campaignId ? DonationIntentPurpose.CAMPAIGN : DonationIntentPurpose.GENERAL),
+          channel: input.channel, status: DonationStatus.PENDING, recordedById: actor.id },
         include: { donor: { select: { id: true, name: true } }, campaign: { select: { id: true, title: true } } },
       });
       await tx.auditLog.create({
