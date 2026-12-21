@@ -145,6 +145,7 @@ export async function settleTranzakAttempt(input: {
             receiptIssuedAt: validatedAt,
             donorId: donor.id,
             campaignId: attempt.donationIntent.campaignId,
+            purpose: attempt.donationIntent.purpose,
             beneficiaryId: attempt.donationIntent.beneficiaryId,
             amountMinor: attempt.amountMinor,
             currency: attempt.currency,
