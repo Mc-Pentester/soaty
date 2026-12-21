@@ -84,6 +84,11 @@ export async function GET(request: Request) {
       prisma.recurringDonation.count({ where: { purpose: "INDIVIDUAL_SPONSORSHIP", beneficiaryId: null } }),
       prisma.donationIntent.count({ where: { purpose: "INDIVIDUAL_SPONSORSHIP", beneficiaryId: null } }),
     ]);
+    const assignmentBeneficiariesById = new Map<string, { id: string; reference: string; name: string; ageBand: string }>();
+    for (const item of [...commitments, ...intents]) {
+      if (item.beneficiary) assignmentBeneficiariesById.set(item.beneficiary.id, item.beneficiary);
+    }
+    const assignmentBeneficiaries = [...assignmentBeneficiariesById.values()];
     const beneficiaryIds = beneficiaries.map(item => item.id);
     const totals = beneficiaryIds.length ? await prisma.donation.groupBy({
       by: ["beneficiaryId", "currency"],
@@ -101,6 +106,7 @@ export async function GET(request: Request) {
     }
     return NextResponse.json({
       beneficiaries: beneficiaries.map(item => ({ ...item, giving: giving.get(item.id) ?? { HTG: "0", USD: "0", count: 0 } })),
+      assignmentBeneficiaries,
       commitments: commitments.map(item => ({ ...item, amountMinor: item.amountMinor.toString() })),
       intents: intents.map(item => ({ ...item, amountMinor: item.amountMinor.toString() })),
       donations: donations.map(item => ({ ...item, name: item.donor?.name ?? "Donateur non renseigné", reference: item.receiptNumber, amountMinor: item.amountMinor.toString(), email: null, phone: null })),
