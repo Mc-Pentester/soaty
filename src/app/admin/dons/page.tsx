@@ -6,7 +6,7 @@ import { adminFormText } from "@/lib/admin-form-language";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { signOut } from "next-auth/react";
 
-type Donation = { id: string; receiptNumber: string; finalReceiptNumber: string | null; receiptIssuedAt: string | null; amountMinor: string; currency: "HTG" | "USD"; channel: string; status: "PENDING" | "VALIDATED" | "CANCELLED"; createdAt: string; validatedAt: string | null; donor: { id: string; name: string } | null; campaign: { id: string; title: string } | null };
+type Donation = { id: string; receiptNumber: string; finalReceiptNumber: string | null; receiptIssuedAt: string | null; amountMinor: string; currency: "HTG" | "USD"; purpose: "GENERAL" | "CAMPAIGN" | "PROGRAM_SPONSORSHIP" | "INDIVIDUAL_SPONSORSHIP"; channel: string; status: "PENDING" | "VALIDATED" | "CANCELLED"; createdAt: string; validatedAt: string | null; donor: { id: string; name: string } | null; campaign: { id: string; title: string } | null };
 type Donor = { id: string; name: string };
 type Campaign = { id: string; title: string; targetCurrency: "HTG" | "USD" };
 type Payload = { donations: Donation[]; page: number; total: number; totalPages: number; permissions: { canCreate: boolean; canValidate: boolean } };
@@ -22,7 +22,7 @@ export default function DonationsPage() {
   const [page, setPage] = useState(1); const [total, setTotal] = useState(0); const [totalPages, setTotalPages] = useState(1);
   const [canCreate, setCanCreate] = useState(false); const [canValidate, setCanValidate] = useState(false);
   const [donorId, setDonorId] = useState(""); const [campaignId, setCampaignId] = useState(""); const [amount, setAmount] = useState("");
-  const [currency, setCurrency] = useState<"HTG" | "USD">("HTG"); const [channel, setChannel] = useState("FIELD");
+  const [currency, setCurrency] = useState<"HTG" | "USD">("HTG"); const [purpose, setPurpose] = useState<"GENERAL" | "INDIVIDUAL_SPONSORSHIP">("GENERAL"); const [channel, setChannel] = useState("FIELD");
   const [searchInput, setSearchInput] = useState(""); const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState(""); const [currencyFilter, setCurrencyFilter] = useState(""); const [channelFilter, setChannelFilter] = useState("");
   const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [message, setMessage] = useState("");
@@ -47,11 +47,11 @@ export default function DonationsPage() {
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setMessage("");
     try {
-      const response = await fetch("/api/internal/donations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ donorId: donorId || null, campaignId: campaignId || null, amount, currency, channel }) });
+      const response = await fetch("/api/internal/donations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ donorId: donorId || null, campaignId: campaignId || null, amount, currency, purpose, channel }) });
       const data = await response.json() as { donation?: Donation; error?: string };
       if (!response.ok) throw new Error(data.error === "CURRENCY_MISMATCH" ? t("La devise du don doit correspondre à celle de la campagne.") : data.error === "CAMPAIGN_UNAVAILABLE" ? t("Cette campagne n'est pas publiée ou n'est plus active.") : data.error ?? "Création impossible.");
       setMessage("Don enregistré. Reçu provisoire : " + data.donation?.receiptNumber + ". En attente de validation par la trésorerie.");
-      setAmount(""); setDonorId(""); setCampaignId(""); setPage(1); await load(1);
+      setAmount(""); setDonorId(""); setCampaignId(""); setPurpose("GENERAL"); setPage(1); await load(1);
     } catch (e) { setError(e instanceof Error ? e.message : "Erreur réseau."); } finally { setBusy(false); }
   }
   async function validate(id: string) {
@@ -75,9 +75,10 @@ export default function DonationsPage() {
     {message && <p role="status" style={{ padding: 12, background: "#edf7ef", borderRadius: 8 }}>{message}</p>}{error && <p role="alert" style={{ padding: 12, background: "#fff0ef", color: "#9f251d", borderRadius: 8 }}>{error}</p>}
     {canCreate && <section style={{ marginTop: 24, padding: 22, background: "white", border: "1px solid #e2eae4", borderRadius: 12 }}><h2 style={{ marginTop: 0 }}>{t("Enregistrer un don")}</h2><form onSubmit={create} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12 }}>
       <label style={{ display: "grid", gap: 6 }}>{t("Montant")}<input required type="number" min="0.01" max="999999999999.99" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} style={inputStyle} /></label>
+      <label style={{ display: "grid", gap: 6 }}>{t("Affectation du don")}<select value={purpose} onChange={e => { const value = e.target.value as typeof purpose; setPurpose(value); if (value === "INDIVIDUAL_SPONSORSHIP") setCampaignId(""); }} style={inputStyle}><option value="GENERAL">{t("Don général")}</option><option value="INDIVIDUAL_SPONSORSHIP">{t("Parrainage individuel d’un enfant")}</option></select></label>
       <label style={{ display: "grid", gap: 6 }}>{t("Devise")}<select value={currency} onChange={e => { setCurrency(e.target.value as "HTG" | "USD"); setCampaignId(""); }} style={inputStyle}><option value="HTG">{t("HTG — Gourde")}</option><option value="USD">{t("USD — Dollar US")}</option></select></label>
       <label style={{ display: "grid", gap: 6 }}>{t("Donateur (facultatif)")}<select value={donorId} onChange={e => setDonorId(e.target.value)} style={inputStyle}><option value="">{t("Don anonyme / non renseigné")}</option>{donors.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
-      <label style={{ display: "grid", gap: 6 }}>{t("Campagne (facultatif)")}<select value={campaignId} onChange={e => setCampaignId(e.target.value)} style={inputStyle}><option value="">{t("Fonds général / non affecté")}</option>{campaigns.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select></label>
+      <label style={{ display: "grid", gap: 6 }}>{t("Campagne (facultatif)")}<select disabled={purpose === "INDIVIDUAL_SPONSORSHIP"} value={campaignId} onChange={e => setCampaignId(e.target.value)} style={inputStyle}><option value="">{t("Fonds général / non affecté")}</option>{campaigns.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select></label>
       <label style={{ display: "grid", gap: 6 }}>{t("Canal")}<select value={channel} onChange={e => setChannel(e.target.value)} style={inputStyle}><option value="FIELD">{t("Collecte sur le terrain")}</option><option value="ONLINE">{t("En ligne")}</option><option value="BANK_TRANSFER">{t("Virement bancaire")}</option><option value="MOBILE_MONEY">{t("Monnaie mobile")}</option></select></label>
       <div style={{ display: "flex", alignItems: "end" }}><button disabled={busy} type="submit" style={{ ...inputStyle, background: "var(--brand)", color: "white", border: 0, fontWeight: 700 }}>{busy ? "En cours…" : "Enregistrer le don"}</button></div>
     </form><p style={{ color: "var(--muted)", fontSize: 12 }}>{t("Chaque saisie crée un reçu provisoire. Le reçu PDF définitif est émis uniquement après validation par l'administrateur ou le trésorier.")}</p></section>}
