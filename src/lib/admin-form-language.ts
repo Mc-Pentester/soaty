@@ -355,8 +355,7 @@ const translations: Record<string, Partial<Record<UiLanguage, string>>> = {
   "Besoins du projet (un par ligne)": { ht: "Bezwen pwojè a (youn sou chak liy)", en: "Project needs (one per line)" },
   "Objectifs du projet (un par ligne)": { ht: "Objektif pwojè a (youn sou chak liy)", en: "Project objectives (one per line)" },
   "Étapes du projet (une par ligne)": { ht: "Etap pwojè a (youn sou chak liy)", en: "Project stages (one per line)" },
-  "Rapport financier": { ht: "Rapò finansye", en: "Financial report" }
-
+  "Rapport financier": { ht: "Rapò finansye", en: "Financial report" },
   "Parrainages individuels": { ht: "Parennaj endividyèl", en: "Individual sponsorships" },
   "Associez les demandes et engagements à un enfant déjà enregistré, sans publier son dossier.": { ht: "Mare demann ak angajman yo ak yon timoun ki deja nan rejis la, san pibliye dosye li.", en: "Link requests and commitments to an already registered child without publishing their record." },
   "Bénéficiaires actifs": { ht: "Timoun benefisyè aktif", en: "Active beneficiaries" },
