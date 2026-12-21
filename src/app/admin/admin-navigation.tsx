@@ -31,6 +31,7 @@ export default function AdminNavigation({ items }: { items: NavigationItem[] }) 
         })}
       </nav>
       <div className="soaty-admin-actions">
+        <Link href={withUiLanguage("/changer-mot-de-passe", lang)} className="soaty-admin-signout">Changer mon mot de passe</Link>
         <button type="button" className="soaty-admin-signout"
           onClick={() => void signOut({ callbackUrl: withUiLanguage("/connexion", lang) })}>
           {copy.signOut}
