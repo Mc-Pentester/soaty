@@ -80,6 +80,10 @@ export async function GET(request: Request) {
       }),
       prisma.donation.count({ where: donationWhere }),
     ]);
+    const [unassignedCommitments, unassignedIntents] = await Promise.all([
+      prisma.recurringDonation.count({ where: { purpose: "INDIVIDUAL_SPONSORSHIP", beneficiaryId: null } }),
+      prisma.donationIntent.count({ where: { purpose: "INDIVIDUAL_SPONSORSHIP", beneficiaryId: null } }),
+    ]);
     const beneficiaryIds = beneficiaries.map(item => item.id);
     const totals = beneficiaryIds.length ? await prisma.donation.groupBy({
       by: ["beneficiaryId", "currency"],
@@ -100,6 +104,7 @@ export async function GET(request: Request) {
       commitments: commitments.map(item => ({ ...item, amountMinor: item.amountMinor.toString() })),
       intents: intents.map(item => ({ ...item, amountMinor: item.amountMinor.toString() })),
       donations: donations.map(item => ({ ...item, name: item.donor?.name ?? "Donateur non renseigné", reference: item.receiptNumber, amountMinor: item.amountMinor.toString(), email: null, phone: null })),
+      summary: { unassigned: unassignedCommitments + unassignedIntents + donationCount },
       pagination: {
         pageSize: PAGE_SIZE,
         beneficiaries: { page: pages.beneficiaries, total: beneficiaryCount, totalPages: Math.ceil(beneficiaryCount / PAGE_SIZE) },
