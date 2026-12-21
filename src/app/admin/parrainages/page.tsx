@@ -20,6 +20,7 @@ type PageInfo = { page: number; total: number; totalPages: number };
 type Data = {
   beneficiaries: Beneficiary[]; commitments: Assignment[]; intents: Assignment[]; donations: Assignment[];
   pagination: { pageSize: number; beneficiaries: PageInfo; commitments: PageInfo; intents: PageInfo; donations: PageInfo };
+  summary: { unassigned: number };
 };
 const field = { width: "100%", padding: "10px 12px", border: "1px solid #cbd5ce", borderRadius: 7, background: "#fff", font: "inherit" } as const;
 const currency = (minor: string, code: string, lang: string) => new Intl.NumberFormat(lang === "ht" ? "ht-HT" : lang === "en" ? "en-US" : "fr-HT", { style: "currency", currency: code }).format(Number(minor) / 100);
@@ -36,7 +37,7 @@ export default function SponsorshipsPage() {
     commitments: { page: 1, total: 0, totalPages: 0 },
     intents: { page: 1, total: 0, totalPages: 0 },
     donations: { page: 1, total: 0, totalPages: 0 },
-  } });
+  }, summary: { unassigned: 0 } });
   const [pages, setPages] = useState({ beneficiaries: 1, commitments: 1, intents: 1, donations: 1 });
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -77,7 +78,7 @@ export default function SponsorshipsPage() {
   const children = data.beneficiaries.filter(item => !query.trim()
     || item.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
     || item.reference.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
-  const unassigned = data.commitments.filter(row => !row.beneficiary).length + data.intents.filter(row => !row.beneficiary).length + data.donations.length;
+  const unassigned = data.summary.unassigned;
   const activeChildren = data.pagination.beneficiaries.total;
 
   function changePage(key: keyof typeof pages, page: number) {
