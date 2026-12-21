@@ -18,7 +18,8 @@ type Assignment = { id: string; reference: string; name: string; email: string |
   frequency?: "MONTHLY" | "QUARTERLY" | "YEARLY"; nextDueAt?: string; };
 type PageInfo = { page: number; total: number; totalPages: number };
 type Data = {
-  beneficiaries: Beneficiary[]; commitments: Assignment[]; intents: Assignment[]; donations: Assignment[];
+  beneficiaries: Beneficiary[]; assignmentBeneficiaries: Pick<Beneficiary, "id" | "reference" | "name" | "ageBand">[];
+  commitments: Assignment[]; intents: Assignment[]; donations: Assignment[];
   pagination: { pageSize: number; beneficiaries: PageInfo; commitments: PageInfo; intents: PageInfo; donations: PageInfo };
   summary: { unassigned: number };
 };
@@ -31,7 +32,7 @@ export default function SponsorshipsPage() {
   const params = useSearchParams();
   const lang = resolveUiLanguage(params.get("lang"));
   const t = (value: string) => adminFormText(lang, value);
-  const [data, setData] = useState<Data>({ beneficiaries: [], commitments: [], intents: [], donations: [], pagination: {
+  const [data, setData] = useState<Data>({ beneficiaries: [], assignmentBeneficiaries: [], commitments: [], intents: [], donations: [], pagination: {
     pageSize: 25,
     beneficiaries: { page: 1, total: 0, totalPages: 0 },
     commitments: { page: 1, total: 0, totalPages: 0 },
@@ -98,6 +99,9 @@ export default function SponsorshipsPage() {
   }
 
   function assignmentCard(row: Assignment, targetType: "COMMITMENT" | "INTENT" | "DONATION") {
+    const beneficiaryOptions = new Map<string, Pick<Beneficiary, "id" | "reference" | "name" | "ageBand">>();
+    for (const item of data.beneficiaries) beneficiaryOptions.set(item.id, item);
+    for (const item of data.assignmentBeneficiaries) beneficiaryOptions.set(item.id, item);
     const frequency = row.frequency === "MONTHLY" ? "mensuel" : row.frequency === "QUARTERLY" ? "trimestriel" : row.frequency === "YEARLY" ? "annuel" : "";
     return <article key={row.id} style={{ background: "white", border: "1px solid #e2eae4", borderRadius: 10, padding: 16, display: "grid", gap: 12 }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "baseline" }}>
@@ -110,7 +114,7 @@ export default function SponsorshipsPage() {
         <span>{t("Bénéficiaire associé — visible uniquement par l’équipe autorisée")}</span>
         <select value={row.beneficiary?.id ?? ""} disabled={busy === row.id} onChange={event => void assign(targetType, row, event.target.value)} style={field}>
           <option value="">{t("Non affecté")}</option>
-          {data.beneficiaries.map(child => <option key={child.id} value={child.id}>{child.name} · {child.reference} · {ageLabel(child.ageBand)}</option>)}
+          {[...beneficiaryOptions.values()].map(child => <option key={child.id} value={child.id}>{child.name} · {child.reference} · {ageLabel(child.ageBand)}</option>)}
         </select>
       </label>
     </article>;
