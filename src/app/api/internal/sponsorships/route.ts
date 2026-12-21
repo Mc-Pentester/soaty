@@ -42,7 +42,7 @@ export async function GET() {
           status: true, createdAt: true, beneficiary: { select: beneficiarySummary } },
       }),
       prisma.donation.findMany({
-        where: { beneficiaryId: null, status: { in: [DonationStatus.PENDING, DonationStatus.VALIDATED] } },
+        where: { purpose: "INDIVIDUAL_SPONSORSHIP", beneficiaryId: null, status: { in: [DonationStatus.PENDING, DonationStatus.VALIDATED] } },
         orderBy: { createdAt: "desc" },
         take: 100,
         select: { id: true, receiptNumber: true, amountMinor: true, currency: true, status: true, channel: true, createdAt: true,
