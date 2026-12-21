@@ -22,6 +22,8 @@ export type Permission =
   | "refund-cases:manage"
   | "recurring-donations:read"
   | "recurring-donations:manage"
+  | "sponsorships:read"
+  | "sponsorships:manage"
   | "expenses:create"
   | "expenses:read"
   | "expenses:manage"
@@ -49,7 +51,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     "campaigns:approve", "campaigns:publish", "campaigns:suspend", "campaigns:archive", "campaigns:feature",
     "donors:create", "donors:read", "donors:manage",
     "donations:create", "donations:read", "donations:validate", "donation-intents:read", "donation-intents:manage", "refund-cases:read", "refund-cases:manage",
-    "recurring-donations:read", "recurring-donations:manage",
+    "recurring-donations:read", "recurring-donations:manage", "sponsorships:read", "sponsorships:manage",
     "expenses:create", "expenses:read", "expenses:manage", "expenses:approve", "budgets:read", "budgets:create",
     "treasury:read", "treasury:manage", "reports:read", "audit:read",
     "beneficiaries:read", "beneficiaries:manage", "programs:read", "programs:manage",

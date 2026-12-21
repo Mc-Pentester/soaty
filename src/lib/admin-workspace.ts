@@ -18,6 +18,7 @@ export const ADMIN_MODULES: readonly AdminModule[] = [
   { href: "/admin/intentions", label: "Demandes de contribution", description: "Suivez les intentions transmises depuis le portail public.", permission: "donation-intents:read", group: "Collecte" },
   { href: "/admin/dons", label: "Registre des dons", description: "Consultez les dons et leur état de validation.", permission: "donations:read", group: "Collecte" },
   { href: "/admin/engagements-recurrents", label: "Engagements récurrents", description: "Suivez les engagements et demandes de modification.", permission: "recurring-donations:read", group: "Collecte" },
+  { href: "/admin/parrainages", label: "Parrainages individuels", description: "Associez les engagements aux bénéficiaires existants et suivez les contributions confirmées.", permission: "sponsorships:read", group: "Collecte" },
   { href: "/admin/depenses", label: "Registre des dépenses", description: "Consultez et traitez les dépenses selon vos autorisations.", permission: "expenses:read", group: "Finances" },
   { href: "/admin/approbation-depenses", label: "Approbation des dépenses", description: "Examinez les dépenses soumises à votre approbation.", permission: "expenses:approve", group: "Finances" },
   { href: "/admin/budgets", label: "Budgets", description: "Consultez les budgets et les enveloppes de projet.", permission: "budgets:read", group: "Finances" },

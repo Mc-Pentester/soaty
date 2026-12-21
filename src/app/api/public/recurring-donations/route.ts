@@ -29,8 +29,8 @@ const schema = z.object({
   message: "CONTACT_REQUIRED", path: ["email"],
 }).refine(value => value.purpose !== RecurringPurpose.PROGRAM_SPONSORSHIP || Boolean(value.campaignId), {
   message: "PROGRAM_REQUIRED", path: ["campaignId"],
-}).refine(value => value.purpose !== RecurringPurpose.GENERAL || !value.campaignId, {
-  message: "GENERAL_MUST_NOT_SELECT_PROGRAM", path: ["campaignId"],
+}).refine(value => value.purpose === RecurringPurpose.PROGRAM_SPONSORSHIP || !value.campaignId, {
+  message: "PURPOSE_MUST_NOT_SELECT_PROGRAM", path: ["campaignId"],
 });
 
 export async function POST(request: Request) {

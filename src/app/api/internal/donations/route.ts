@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { Currency, DonationChannel, DonationStatus, Prisma } from "@prisma/client";
+import { Currency, DonationChannel, DonationIntentPurpose, DonationStatus, Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AuthorizationError, requirePermission } from "@/lib/authorization";
@@ -17,7 +17,16 @@ const createSchema = z.object({
   campaignId: z.string().min(1).max(64).nullable().optional(),
   amount,
   currency: z.nativeEnum(Currency),
+  purpose: z.nativeEnum(DonationIntentPurpose).optional(),
   channel: z.nativeEnum(DonationChannel),
+}).refine(value => {
+  if (value.campaignId && value.purpose === DonationIntentPurpose.GENERAL) return false;
+  if (value.campaignId && value.purpose === DonationIntentPurpose.INDIVIDUAL_SPONSORSHIP) return false;
+  if (!value.campaignId && value.purpose === DonationIntentPurpose.CAMPAIGN) return false;
+  if (!value.campaignId && value.purpose === DonationIntentPurpose.PROGRAM_SPONSORSHIP) return false;
+  return true;
+}, {
+  message: "PURPOSE_CAMPAIGN_MISMATCH", path: ["campaignId"],
 });
 function fail(error: unknown) {
   if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message === "UNAUTHENTICATED" ? 401 : 403 });
@@ -28,7 +37,7 @@ function fail(error: unknown) {
 }
 const serialize = (donation: {
   id: string; receiptNumber: string; finalReceiptNumber: string | null; receiptIssuedAt: Date | null;
-  amountMinor: bigint; currency: Currency; channel: DonationChannel; status: DonationStatus;
+  amountMinor: bigint; currency: Currency; purpose: DonationIntentPurpose; channel: DonationChannel; status: DonationStatus;
   createdAt: Date; validatedAt: Date | null; donor: { id: string; name: string } | null;
   campaign: { id: string; title: string } | null;
 }) => ({ ...donation, amountMinor: donation.amountMinor.toString() });
@@ -84,12 +93,14 @@ export async function POST(request: Request) {
       }
       const created = await tx.donation.create({
         data: { receiptNumber, donorId: input.donorId ?? null, campaignId: input.campaignId ?? null,
-          amountMinor: input.amount, currency: input.currency, channel: input.channel, status: DonationStatus.PENDING, recordedById: actor.id },
+          amountMinor: input.amount, currency: input.currency,
+          purpose: input.purpose ?? (input.campaignId ? DonationIntentPurpose.CAMPAIGN : DonationIntentPurpose.GENERAL),
+          channel: input.channel, status: DonationStatus.PENDING, recordedById: actor.id },
         include: { donor: { select: { id: true, name: true } }, campaign: { select: { id: true, title: true } } },
       });
       await tx.auditLog.create({
         data: { action: "CREATE", entityType: "Donation", entityId: created.id, donationId: created.id, actorId: actor.id,
-          after: { receiptNumber, amountMinor: created.amountMinor.toString(), currency: created.currency, channel: created.channel, status: created.status } },
+          after: { receiptNumber, amountMinor: created.amountMinor.toString(), currency: created.currency, purpose: created.purpose, channel: created.channel, status: created.status } },
       });
       return created;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });

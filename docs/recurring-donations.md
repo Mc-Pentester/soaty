@@ -5,7 +5,7 @@
 Le portail public permet à un donateur d'enregistrer un engagement de soutien :
 - fréquence mensuelle, trimestrielle ou annuelle ;
 - montant en unités mineures, dans une seule devise (HTG ou USD) ;
-- soutien général ou parrainage d'un programme/campagne publié ;
+- soutien général, parrainage d'un programme/campagne publié ou parrainage individuel d'un enfant déjà inscrit ;
 - nom et au moins un moyen de contact ;
 - consentement explicite, horodaté et conservé avec l'engagement.
 
@@ -19,7 +19,7 @@ L'API n'enregistre aucune donnée de carte, aucun jeton de portefeuille et aucun
 
 ## Parrainage et protection des enfants
 
-Cette version permet le parrainage de programmes/campagnes SOATY publiés. Elle ne publie pas de profil individuel d'enfant et ne collecte pas d'identifiants ou de données personnelles d'enfants. Un éventuel parrainage nominatif nécessitera un processus de protection de l'enfance, de consentement du représentant légal, de contrôle d'accès et de minimisation des données avant activation.
+Le parrainage individuel est traité sans exposer les profils d'enfants au public. Le formulaire public enregistre une demande ou un engagement sans accepter d'identifiant enfant. L'équipe autorisée associe ensuite l'engagement ou l'intention à un dossier `Beneficiary` existant, après vérification. Plusieurs engagements et contributions peuvent être associés au même enfant. Les listes d'affectation ne renvoient que le nom, la référence interne et la tranche d'âge nécessaires au personnel autorisé; elles n'exposent ni responsables légaux, ni téléphone familial, ni photo, ni données de suivi. La contribution réellement reçue est liée au bénéficiaire; seules les donations `VALIDATED` entrent dans les totaux, séparés entre HTG et USD. Les affectations sont journalisées et les suppressions de bénéficiaires liés sont protégées par clé étrangère.
 
 ## Sécurité et confidentialité
 
@@ -29,5 +29,5 @@ Cette version permet le parrainage de programmes/campagnes SOATY publiés. Elle 
 - La campagne doit être publiée, active, dans sa période de validité et utiliser la même devise.
 - Le consentement est obligatoire.
 - Les consultations sont privées et non mises en cache.
-- Seuls ADMIN et TREASURER peuvent gérer les engagements ; PROJECT_MANAGER dispose d'un accès en lecture.
+- Seuls les rôles explicitement autorisés peuvent consulter et gérer les engagements. L'affectation individuelle et la consultation des données de parrainage sont réservées à ADMIN.
 - Les coordonnées ne sont pas affichées sur le portail public.

@@ -178,6 +178,14 @@ enum RecurringDonationStatus {
 enum RecurringPurpose {
   GENERAL
   PROGRAM_SPONSORSHIP
+  INDIVIDUAL_SPONSORSHIP
+}
+
+enum DonationIntentPurpose {
+  GENERAL
+  CAMPAIGN
+  PROGRAM_SPONSORSHIP
+  INDIVIDUAL_SPONSORSHIP
 }
 
 model User {
@@ -296,8 +304,11 @@ model Donation {
   donor Donor? @relation(fields: [donorId], references: [id])
   campaignId String?
   campaign Campaign? @relation(fields: [campaignId], references: [id])
+  beneficiaryId String?
+  beneficiary Beneficiary? @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict)
   amountMinor BigInt
   currency Currency
+  purpose DonationIntentPurpose @default(GENERAL)
   channel DonationChannel
   status DonationStatus @default(PENDING)
   recordedById String?
@@ -326,6 +337,9 @@ model DonationIntent {
   message String?
   language DonationLanguage @default(FR)
   status DonationIntentStatus @default(OPEN)
+  purpose DonationIntentPurpose @default(GENERAL)
+  beneficiaryId String?
+  beneficiary Beneficiary? @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict)
   campaignId String?
   campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
   paymentAttempts PaymentAttempt[]
@@ -333,6 +347,7 @@ model DonationIntent {
   updatedAt DateTime @updatedAt
   @@index([status, createdAt])
   @@index([campaignId])
+  @@index([beneficiaryId, status])
 }
 
 model RecurringDonation {
@@ -578,6 +593,8 @@ model Beneficiary {
   active Boolean @default(true)
   enrollments ProgramEnrollment[]
   recurringDonations RecurringDonation[]
+  donationIntents DonationIntent[]
+  donations Donation[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([name])
