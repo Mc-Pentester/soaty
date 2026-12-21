@@ -53,23 +53,23 @@ export async function GET(request: Request) {
       }),
       prisma.beneficiary.count({ where: beneficiaryWhere }),
       prisma.recurringDonation.findMany({
-        where: { purpose: "INDIVIDUAL_SPONSORSHIP" },
+        where: { purpose: "INDIVIDUAL_SPONSORSHIP", status: { not: RecurringDonationStatus.CANCELLED } },
         orderBy: [{ status: "asc" }, { createdAt: "desc" }],
         skip: (pages.commitments - 1) * PAGE_SIZE,
         take: PAGE_SIZE,
         select: { id: true, reference: true, name: true, email: true, phone: true, amountMinor: true, currency: true,
           frequency: true, status: true, nextDueAt: true, createdAt: true, beneficiary: { select: beneficiarySummary } },
       }),
-      prisma.recurringDonation.count({ where: { purpose: "INDIVIDUAL_SPONSORSHIP" } }),
+      prisma.recurringDonation.count({ where: { purpose: "INDIVIDUAL_SPONSORSHIP", status: { not: RecurringDonationStatus.CANCELLED } } }),
       prisma.donationIntent.findMany({
-        where: { purpose: "INDIVIDUAL_SPONSORSHIP" },
+        where: { purpose: "INDIVIDUAL_SPONSORSHIP", status: { not: DonationIntentStatus.CLOSED } },
         orderBy: { createdAt: "desc" },
         skip: (pages.intents - 1) * PAGE_SIZE,
         take: PAGE_SIZE,
         select: { id: true, reference: true, name: true, email: true, phone: true, amountMinor: true, currency: true,
           status: true, createdAt: true, beneficiary: { select: beneficiarySummary } },
       }),
-      prisma.donationIntent.count({ where: { purpose: "INDIVIDUAL_SPONSORSHIP" } }),
+      prisma.donationIntent.count({ where: { purpose: "INDIVIDUAL_SPONSORSHIP", status: { not: DonationIntentStatus.CLOSED } } }),
       prisma.donation.findMany({
         where: donationWhere,
         orderBy: { createdAt: "desc" },
@@ -81,8 +81,8 @@ export async function GET(request: Request) {
       prisma.donation.count({ where: donationWhere }),
     ]);
     const [unassignedCommitments, unassignedIntents] = await Promise.all([
-      prisma.recurringDonation.count({ where: { purpose: "INDIVIDUAL_SPONSORSHIP", beneficiaryId: null } }),
-      prisma.donationIntent.count({ where: { purpose: "INDIVIDUAL_SPONSORSHIP", beneficiaryId: null } }),
+      prisma.recurringDonation.count({ where: { purpose: "INDIVIDUAL_SPONSORSHIP", beneficiaryId: null, status: { not: RecurringDonationStatus.CANCELLED } } }),
+      prisma.donationIntent.count({ where: { purpose: "INDIVIDUAL_SPONSORSHIP", beneficiaryId: null, status: { not: DonationIntentStatus.CLOSED } } }),
     ]);
     const assignmentBeneficiariesById = new Map<string, { id: string; reference: string; name: string; ageBand: string }>();
     for (const item of [...commitments, ...intents]) {
