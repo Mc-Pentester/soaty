@@ -36,7 +36,7 @@ const COPY: Record<UiLanguage, WorkspaceCopy> = {
     descriptions: {
       "/admin/campagnes": "Prepare kanpay yo, objektif yo ak piblikasyon yo.", "/admin/donateurs": "Gade dosye donatè yo epi fè swivi ki otorize.",
       "/admin/intentions": "Swiv demann kontribisyon ki soti nan pòtay piblik la.", "/admin/dons": "Gade don yo ak estati validasyon yo.",
-      "/admin/engagements-recurrents": "Swiv angajman regilye yo ak demann chanjman yo.", "/admin/depenses": "Gade epi trete depans selon otorizasyon ou.",
+      "/admin/engagements-recurrents": "Swiv angajman regilye yo ak demann chanjman yo.", "/admin/parrainages": "Mare angajman ak don parennaj yo ak timoun ki deja nan rejis la, an prive.", "/admin/depenses": "Gade epi trete depans selon otorizasyon ou.",
       "/admin/approbation-depenses": "Egzamine depans ki bezwen apwobasyon ou.", "/admin/budgets": "Gade bidjè ak anvlòp pwojè yo.",
       "/admin/tresorerie": "Gade balans ak mouvman trezò yo.", "/admin/tresorerie/controles-physiques": "Anrejistre kontaj kès epi trete diferans yo.",
       "/admin/tresorerie/affectations": "Jere afektasyon ak peman ki otorize yo.", "/admin/tresorerie/rapprochement-bancaire": "Swiv relve ak rekonsilyasyon labank yo.",
@@ -55,7 +55,7 @@ const COPY: Record<UiLanguage, WorkspaceCopy> = {
     groups: { Pilotage: "Overview", Collecte: "Fundraising", Finances: "Finance", Programmes: "Programs", Administration: "Administration" },
     modules: {
       "/admin": "Overview", "/admin/campagnes": "Campaigns", "/admin/donateurs": "Donors", "/admin/intentions": "Contribution requests",
-      "/admin/dons": "Donation register", "/admin/engagements-recurrents": "Recurring commitments", "/admin/depenses": "Expense register",
+      "/admin/dons": "Donation register", "/admin/engagements-recurrents": "Recurring commitments", "/admin/parrainages": "Individual sponsorships", "/admin/depenses": "Expense register",
       "/admin/approbation-depenses": "Expense approvals", "/admin/budgets": "Budgets", "/admin/tresorerie": "Treasury",
       "/admin/tresorerie/controles-physiques": "Physical cash checks", "/admin/tresorerie/affectations": "Allocations and payments",
       "/admin/tresorerie/rapprochement-bancaire": "Bank reconciliation", "/admin/rapprochement": "Tranzak reconciliation", "/admin/remboursements": "Refund tracking",
