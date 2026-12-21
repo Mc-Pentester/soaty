@@ -17,37 +17,68 @@ function fail(error: unknown) {
 
 const beneficiarySummary = { id: true, reference: true, name: true, ageBand: true } as const;
 
-export async function GET() {
+const PAGE_SIZE = 25;
+function pageParam(url: URL, key: string) {
+  const value = Number(url.searchParams.get(key) ?? "1");
+  return Number.isSafeInteger(value) && value > 0 ? value : 1;
+}
+
+export async function GET(request: Request) {
   try {
     await requirePermission("sponsorships:read");
-    const [beneficiaries, commitments, intents, donations] = await Promise.all([
+    const url = new URL(request.url);
+    const pages = {
+      beneficiaries: pageParam(url, "beneficiariesPage"),
+      commitments: pageParam(url, "commitmentsPage"),
+      intents: pageParam(url, "intentsPage"),
+      donations: pageParam(url, "donationsPage"),
+    };
+    const search = (url.searchParams.get("q") ?? "").trim().slice(0, 120);
+    const beneficiaryWhere = {
+      active: true,
+      family: { active: true },
+      ...(search ? { OR: [
+        { name: { contains: search, mode: "insensitive" as const } },
+        { reference: { contains: search, mode: "insensitive" as const } },
+      ] } : {}),
+    };
+    const donationWhere = { purpose: "INDIVIDUAL_SPONSORSHIP" as const, beneficiaryId: null, status: { in: [DonationStatus.PENDING, DonationStatus.VALIDATED] } };
+    const [beneficiaries, beneficiaryCount, commitments, commitmentCount, intents, intentCount, donations, donationCount] = await Promise.all([
       prisma.beneficiary.findMany({
-        where: { active: true, family: { active: true } },
+        where: beneficiaryWhere,
         orderBy: [{ reference: "asc" }],
-        take: 500,
+        skip: (pages.beneficiaries - 1) * PAGE_SIZE,
+        take: PAGE_SIZE,
         select: { ...beneficiarySummary, _count: { select: { recurringDonations: true, donationIntents: true, donations: true } } },
       }),
+      prisma.beneficiary.count({ where: beneficiaryWhere }),
       prisma.recurringDonation.findMany({
         where: { purpose: "INDIVIDUAL_SPONSORSHIP" },
         orderBy: [{ status: "asc" }, { createdAt: "desc" }],
-        take: 200,
+        skip: (pages.commitments - 1) * PAGE_SIZE,
+        take: PAGE_SIZE,
         select: { id: true, reference: true, name: true, email: true, phone: true, amountMinor: true, currency: true,
           frequency: true, status: true, nextDueAt: true, createdAt: true, beneficiary: { select: beneficiarySummary } },
       }),
+      prisma.recurringDonation.count({ where: { purpose: "INDIVIDUAL_SPONSORSHIP" } }),
       prisma.donationIntent.findMany({
         where: { purpose: "INDIVIDUAL_SPONSORSHIP" },
         orderBy: { createdAt: "desc" },
-        take: 200,
+        skip: (pages.intents - 1) * PAGE_SIZE,
+        take: PAGE_SIZE,
         select: { id: true, reference: true, name: true, email: true, phone: true, amountMinor: true, currency: true,
           status: true, createdAt: true, beneficiary: { select: beneficiarySummary } },
       }),
+      prisma.donationIntent.count({ where: { purpose: "INDIVIDUAL_SPONSORSHIP" } }),
       prisma.donation.findMany({
-        where: { purpose: "INDIVIDUAL_SPONSORSHIP", beneficiaryId: null, status: { in: [DonationStatus.PENDING, DonationStatus.VALIDATED] } },
+        where: donationWhere,
         orderBy: { createdAt: "desc" },
-        take: 100,
+        skip: (pages.donations - 1) * PAGE_SIZE,
+        take: PAGE_SIZE,
         select: { id: true, receiptNumber: true, amountMinor: true, currency: true, status: true, channel: true, createdAt: true,
           donor: { select: { name: true } }, campaign: { select: { title: true } } },
       }),
+      prisma.donation.count({ where: donationWhere }),
     ]);
     const beneficiaryIds = beneficiaries.map(item => item.id);
     const totals = beneficiaryIds.length ? await prisma.donation.groupBy({
@@ -69,6 +100,13 @@ export async function GET() {
       commitments: commitments.map(item => ({ ...item, amountMinor: item.amountMinor.toString() })),
       intents: intents.map(item => ({ ...item, amountMinor: item.amountMinor.toString() })),
       donations: donations.map(item => ({ ...item, name: item.donor?.name ?? "Donateur non renseigné", reference: item.receiptNumber, amountMinor: item.amountMinor.toString(), email: null, phone: null })),
+      pagination: {
+        pageSize: PAGE_SIZE,
+        beneficiaries: { page: pages.beneficiaries, total: beneficiaryCount, totalPages: Math.ceil(beneficiaryCount / PAGE_SIZE) },
+        commitments: { page: pages.commitments, total: commitmentCount, totalPages: Math.ceil(commitmentCount / PAGE_SIZE) },
+        intents: { page: pages.intents, total: intentCount, totalPages: Math.ceil(intentCount / PAGE_SIZE) },
+        donations: { page: pages.donations, total: donationCount, totalPages: Math.ceil(donationCount / PAGE_SIZE) },
+      },
       rules: { childProfilesPublic: false, onlyValidatedDonationsCount: true, currenciesSeparated: true, automaticRecurringCharge: false },
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) { return fail(error); }
