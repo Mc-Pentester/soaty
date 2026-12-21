@@ -20,9 +20,11 @@ const createSchema = z.object({
   purpose: z.nativeEnum(DonationIntentPurpose).optional(),
   channel: z.nativeEnum(DonationChannel),
 }).refine(value => {
+  if (value.campaignId && value.purpose === DonationIntentPurpose.GENERAL) return false;
   if (value.campaignId && value.purpose === DonationIntentPurpose.INDIVIDUAL_SPONSORSHIP) return false;
-  if (value.campaignId && value.purpose && ![DonationIntentPurpose.CAMPAIGN, DonationIntentPurpose.PROGRAM_SPONSORSHIP].includes(value.purpose)) return false;
-  return !(!value.campaignId && [DonationIntentPurpose.CAMPAIGN, DonationIntentPurpose.PROGRAM_SPONSORSHIP].includes(value.purpose as DonationIntentPurpose));
+  if (!value.campaignId && value.purpose === DonationIntentPurpose.CAMPAIGN) return false;
+  if (!value.campaignId && value.purpose === DonationIntentPurpose.PROGRAM_SPONSORSHIP) return false;
+  return true;
 }, {
   message: "PURPOSE_CAMPAIGN_MISMATCH", path: ["campaignId"],
 });
