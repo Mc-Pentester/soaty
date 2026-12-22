@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { usePathname } from "next/navigation";
 
 type PublicNavigationProps = {
   lang: "fr" | "ht" | "en";
+  isHome: boolean;
+  isAbout?: boolean;
   labels: {
     home: string;
     about: string;
@@ -18,14 +19,12 @@ type PublicNavigationProps = {
   };
 };
 
-export default function PublicNavigation({ lang, labels }: PublicNavigationProps) {
+export default function PublicNavigation({ lang, isHome, isAbout = false, labels }: PublicNavigationProps) {
   const [open, setOpen] = useState(false);
-  const pathname = usePathname();
-  const isHome = pathname === "/";
   const homeAnchor = (anchor: string) => isHome ? anchor : `/?lang=${lang}${anchor}`;
   const links = [
     { href: homeAnchor("#top"), label: labels.home, active: isHome },
-    { href: `/a-propos?lang=${lang}`, label: labels.about, active: pathname === "/a-propos" },
+    { href: `/a-propos?lang=${lang}`, label: labels.about, active: isAbout },
     { href: homeAnchor("#mission"), label: labels.actions },
     { href: `/campagnes?lang=${lang}`, label: labels.campaigns },
     { href: homeAnchor("#faq"), label: labels.faq },
