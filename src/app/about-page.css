@@ -63,3 +63,16 @@
 
 /* Improve contrast for the closing message on the About page. */
 .soaty-about-page .about-callout h2{color:#fff4d6!important;text-shadow:0 2px 8px #071d2e66;font-weight:900}
+
+
+/* Illustrations for intervention areas and sponsorship formats. */
+.about-card{overflow:hidden;padding:0}
+.about-card-image{display:block;width:100%;height:142px;object-fit:cover;background:#edf4f7}
+.about-card-body{padding:18px 20px 22px}
+.about-card-body .about-card-icon{width:36px;height:36px;font-size:18px}
+.about-card-body h3{margin:12px 0 7px}
+.about-two-columns article{overflow:hidden;padding:0}
+.about-sponsorship-image{display:block;width:100%;height:150px;object-fit:cover;background:#edf4f7}
+.about-sponsorship-body{padding:20px 22px 22px}
+.about-sponsorship-body h3{margin-top:0}
+@media(max-width:620px){.about-card-image{height:180px}.about-sponsorship-image{height:170px}}
