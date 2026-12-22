@@ -54,6 +54,7 @@ export default function PublicNavigation({ lang, isHome, isAbout = false, labels
             key={`${link.href}-${index}`}
             className={link.active ? "active" : undefined}
             href={link.href}
+            style={{ textDecoration: "none" }}
             onClick={() => setOpen(false)}
           >
             {link.label}
@@ -65,6 +66,7 @@ export default function PublicNavigation({ lang, isHome, isAbout = false, labels
             <a
               key={language}
               href={`/?lang=${language}`}
+              style={{ textDecoration: "none" }}
               aria-current={lang === language ? "page" : undefined}
               onClick={() => setOpen(false)}
             >
