@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import PublicNavigation from "@/app/components/public-navigation";
+import PublicSocialLinks from "@/app/components/public-social-links";
 
 export const dynamic = "force-dynamic";
 
@@ -148,7 +149,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
       <a href="mailto:contact@soaty.org?subject=SOATY%20-%20Contribution">{t.contactUs} <span>→</span></a>
     </section>
 
-    <footer id="contact" className="soaty-footer"><div className="soaty-footer-main"><Link href="/" aria-label="SOATY accueil"><img src="/brand/soaty-logo.svg" alt="SOATY" /></Link><strong>{t.footer}</strong><div className="soaty-social" aria-label="Réseaux sociaux"><span>f</span><span>▶</span><span>𝕏</span><span>in</span></div><a className="soaty-contact" href="mailto:contact@soaty.org">➤ {t.contactUs}</a></div>
+    <footer id="contact" className="soaty-footer"><div className="soaty-footer-main"><Link href="/" aria-label="SOATY accueil"><img src="/brand/soaty-logo.svg" alt="SOATY" /></Link><strong>{t.footer}</strong><PublicSocialLinks /><a className="soaty-contact" href="mailto:contact@soaty.org">➤ {t.contactUs}</a></div>
       <div className="soaty-footer-bottom"><span>© {new Date().getFullYear()} SOATY. {t.allRights}</span><span><a href="#contact">{t.legal}</a>　|　<a href="#contact">{t.privacy}</a>　|　<a href="#contact">{t.terms}</a></span><span>🇭🇹 Haïti</span></div>
     </footer>
   </main>;
