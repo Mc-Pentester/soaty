@@ -359,3 +359,54 @@ body{background:var(--paper);color:var(--soaty-blue)}
   .offline-conflict-panel { inset: auto .5rem .5rem; width: auto; max-height: 65vh; }
   .offline-conflict-panel li button { flex: 1 1 100%; }
 }
+
+
+/* Official SOATY social links — public pages only */
+.soaty-social-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.soaty-social-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 8px 13px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color .2s ease, color .2s ease, transform .2s ease;
+}
+.soaty-social-links a:hover {
+  background: #159b62;
+  border-color: #159b62;
+  color: #fff;
+  transform: translateY(-1px);
+}
+.soaty-social-links a span {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff24;
+  font-size: 14px;
+  font-weight: 900;
+}
+.soaty-footer .soaty-social-links { color: #fff; }
+.detail-footer .soaty-social-links { color: #526b78; }
+.donation-page > .soaty-social-links {
+  width: min(1050px, 100%);
+  margin: 36px auto 0;
+  justify-content: center;
+  color: #176b4b;
+}
+@media (max-width: 600px) {
+  .soaty-social-links { gap: 8px; }
+  .soaty-social-links a { min-height: 36px; padding: 7px 11px; font-size: 11px; }
+}

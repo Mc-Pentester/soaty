@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { createDonationReceiptAccessToken } from "@/lib/donation-receipt";
+import PublicSocialLinks from "@/app/components/public-social-links";
 
 export const dynamic = "force-dynamic";
 
@@ -42,5 +43,6 @@ export default async function PaymentConfirmationPage({ searchParams }: { search
     </>}
     <Link href={"/paiement/confirmation?reference=" + encodeURIComponent(attempt.reference)} style={{ display: "inline-block", marginTop: 16, color: "#176b4b", fontWeight: 700 }}>Actualiser le statut</Link>
     <p><Link href="/" style={{ color: "#65736b" }}>Retour au portail SOATY</Link></p>
+    <PublicSocialLinks />
   </main>;
 }

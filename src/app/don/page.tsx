@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import DonationIntentForm from "@/app/components/donation-intent-form";
+import PublicSocialLinks from "@/app/components/public-social-links";
 
 export const dynamic = "force-dynamic";
 
@@ -24,5 +25,6 @@ export default async function DonatePage({ searchParams }: { searchParams: Promi
         
       </section>
     </div>
+    <PublicSocialLinks />
   </main>;
 }

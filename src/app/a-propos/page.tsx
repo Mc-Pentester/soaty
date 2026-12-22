@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import PublicNavigation from "@/app/components/public-navigation";
+import PublicSocialLinks from "@/app/components/public-social-links";
 
 export const metadata: Metadata = {
   title: "À propos — SOATY | Sove Avni Timoun Yo",
@@ -89,6 +90,6 @@ export default async function AboutPage({ searchParams }: { searchParams: Promis
 
     <section className="about-callout"><div className="about-container"><h2>{t.callTitle}</h2><p>{t.callText}</p><a href="https://www.instagram.com/soaty2026/" target="_blank" rel="noopener noreferrer">{t.instagramCta} <span aria-hidden="true">↗</span></a></div></section>
 
-    <footer className="soaty-footer"><div className="soaty-footer-main"><Link href={"/?lang=" + lang} aria-label="SOATY accueil"><img src="/brand/soaty-logo.svg" alt="SOATY" /></Link><strong>{t.footer}</strong><div className="soaty-social" aria-label="Réseaux sociaux"><a href="https://www.instagram.com/soaty2026/" target="_blank" rel="noopener noreferrer" aria-label="Instagram SOATY">{t.instagram}</a></div><a className="soaty-contact" href="https://www.instagram.com/soaty2026/" target="_blank" rel="noopener noreferrer">➤ {t.instagram}</a></div><div className="soaty-footer-bottom"><span>© {new Date().getFullYear()} SOATY. {t.allRights}</span><span>🇭🇹 Haïti</span></div></footer>
+    <footer className="soaty-footer"><div className="soaty-footer-main"><Link href={"/?lang=" + lang} aria-label="SOATY accueil"><img src="/brand/soaty-logo.svg" alt="SOATY" /></Link><strong>{t.footer}</strong><PublicSocialLinks /><a className="soaty-contact" href="https://www.instagram.com/soaty2026/" target="_blank" rel="noopener noreferrer">➤ {t.instagram}</a></div><div className="soaty-footer-bottom"><span>© {new Date().getFullYear()} SOATY. {t.allRights}</span><span>🇭🇹 Haïti</span></div></footer>
   </main>;
 }
