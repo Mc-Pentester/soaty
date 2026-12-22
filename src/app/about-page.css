@@ -76,3 +76,24 @@
 .about-sponsorship-body{padding:20px 22px 22px}
 .about-sponsorship-body h3{margin-top:0}
 @media(max-width:620px){.about-card-image{height:180px}.about-sponsorship-image{height:170px}}
+
+
+/* About page: distinct hero photo with copy kept fully outside the image. */
+.soaty-about-page .about-hero{display:block;min-height:0;padding:58px 0;background:linear-gradient(135deg,#edf4fa 0%,#f8fbf8 58%,#fff4e2 100%);color:var(--soaty-blue,#173b59);overflow:hidden}
+.soaty-about-page .about-hero:before{display:none}
+.soaty-about-page .about-hero:after{right:-150px;top:-220px;border-color:#1877b922;box-shadow:0 0 0 34px #159b620c,0 0 0 72px #f4a62a0c}
+.soaty-about-page .about-hero-inner{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);align-items:center;gap:48px}
+.soaty-about-page .about-hero-copy{min-width:0;max-width:470px;text-align:left}
+.soaty-about-page .about-eyebrow{color:var(--soaty-green,#159b62)}
+.soaty-about-page .about-hero h1{max-width:470px;margin:18px 0 14px;color:var(--soaty-blue,#173b59);font-size:clamp(32px,4vw,52px);line-height:1.1}
+.soaty-about-page .about-subtitle{max-width:420px;margin:0;color:#526b7d;font-size:17px;line-height:1.7}
+.soaty-about-page .about-hero-image{position:static;z-index:auto;display:block;width:100%;height:clamp(280px,34vw,430px);border-radius:20px;object-fit:cover;object-position:center 38%;box-shadow:0 18px 48px #173b5920}
+.soaty-about-page .about-card-image,.soaty-about-page .about-sponsorship-image{background:#edf4f7}
+@media(max-width:760px){
+ .soaty-about-page .about-hero{padding:38px 0 42px}
+ .soaty-about-page .about-hero-inner{grid-template-columns:1fr;gap:24px}
+ .soaty-about-page .about-hero-copy{max-width:100%}
+ .soaty-about-page .about-hero h1{max-width:620px;font-size:clamp(32px,8vw,44px)}
+ .soaty-about-page .about-subtitle{font-size:15px}
+ .soaty-about-page .about-hero-image{height:clamp(220px,58vw,340px);object-position:center 35%;border-radius:15px}
+}
