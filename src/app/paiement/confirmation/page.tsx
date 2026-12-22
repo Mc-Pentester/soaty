@@ -43,5 +43,6 @@ export default async function PaymentConfirmationPage({ searchParams }: { search
     </>}
     <Link href={"/paiement/confirmation?reference=" + encodeURIComponent(attempt.reference)} style={{ display: "inline-block", marginTop: 16, color: "#176b4b", fontWeight: 700 }}>Actualiser le statut</Link>
     <p><Link href="/" style={{ color: "#65736b" }}>Retour au portail SOATY</Link></p>
+    <PublicSocialLinks />
   </main>;
 }
