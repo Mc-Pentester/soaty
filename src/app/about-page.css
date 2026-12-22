@@ -60,3 +60,6 @@
 @media(max-width:850px){.about-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.about-partner-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.about-container{width:calc(100% - 36px)}.about-hero{padding:58px 0 54px}.about-subtitle{font-size:14px}.about-content{padding-top:30px;padding-bottom:48px}.about-intro{grid-template-columns:1fr;gap:18px;padding:24px}.about-mark{width:66px;height:66px;font-size:40px;border-radius:19px}.about-mission{grid-template-columns:1fr;padding:24px;margin-bottom:52px}.about-mission-art{min-height:130px}.about-content h2{font-size:26px}.about-card-grid,.about-two-columns,.about-trust,.about-partner-grid{grid-template-columns:1fr}.about-card{min-height:0}.about-sponsorship{margin-top:52px;padding:24px}.about-why{margin:52px 0;padding:26px}.about-trust{padding:24px}.about-trust-note{grid-column:auto}.about-partners,.about-vision{margin-top:52px}.about-vision{padding:24px}.about-callout{padding:48px 0}}
 @media(prefers-reduced-motion:reduce){.soaty-about-page *{transition:none!important}}
+
+/* Improve contrast for the closing message on the About page. */
+.soaty-about-page .about-callout h2{color:#fff4d6!important;text-shadow:0 2px 8px #071d2e66;font-weight:900}
