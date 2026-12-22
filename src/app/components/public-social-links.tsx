@@ -1,4 +1,4 @@
-export default function PublicSocialLinks() {
+export default function PublicSocialLinks({ showInstagram = true }: { showInstagram?: boolean }) {
   return (
     <nav className="soaty-social-links" aria-label="Réseaux sociaux de SOATY">
       <a href="https://www.facebook.com/61597469408534/" target="_blank" rel="noopener noreferrer" aria-label="Suivre SOATY sur Facebook">
