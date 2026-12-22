@@ -74,6 +74,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
       <Link href="/" className="soaty-brand" aria-label="SOATY accueil"><img src="/brand/soaty-logo.svg" alt="SOATY — Sove Avni Timoun Yo" /></Link>
       <PublicNavigation
         lang={lang}
+        isHome={true}
         labels={{
           home: t.home,
           about: t.about,

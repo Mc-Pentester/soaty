@@ -54,7 +54,7 @@ export default async function AboutPage({ searchParams }: { searchParams: Promis
   return <main className="soaty-about-page">
     <header className="soaty-header"><div className="soaty-header-inner">
       <Link href={"/?lang=" + lang} className="soaty-brand" aria-label="SOATY accueil"><img src="/brand/soaty-logo.svg" alt="SOATY — Sove Avni Timoun Yo" /></Link>
-      <PublicNavigation lang={lang} labels={{ home: t.home, about: t.about, actions: t.actions, campaigns: t.campaigns, faq: t.faq, contact: t.contact, menu: t.menu, close: t.close, language: t.language }} />
+      <PublicNavigation lang={lang} isHome={false} isAbout={true} labels={{ home: t.home, about: t.about, actions: t.actions, campaigns: t.campaigns, faq: t.faq, contact: t.contact, menu: t.menu, close: t.close, language: t.language }} />
       <div className="soaty-header-tools"><div className="soaty-languages"><Link href="/a-propos?lang=fr" aria-current={lang === "fr" ? "page" : undefined}>FR</Link><Link href="/a-propos?lang=ht" aria-current={lang === "ht" ? "page" : undefined}>HT</Link><Link href="/a-propos?lang=en" aria-current={lang === "en" ? "page" : undefined}>EN</Link></div><Link className="soaty-donate" href={"/don?lang=" + lang}>♥ <span>{t.donate}</span></Link></div>
     </div></header>
 
