@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import DonationIntentForm from "@/app/components/donation-intent-form";
+import PublicSocialLinks from "@/app/components/public-social-links";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +64,6 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       <div className="detail-target"><span>{content.goal}</span><strong>{money(campaign.targetMinor, campaign.targetCurrency, lang)}</strong><div className="progress-track" role="progressbar" aria-label={content.progress} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><span style={{ width: pct + "%" }} /></div><div className="progress-meta"><span>{pct}% {content.progress}</span><span>{total._count._all} {content.donors}</span></div></div>
     </section>
     <section className="detail-bottom"><div><p className="eyebrow">SOATY · {content.about}</p><h2>{campaign.title}</h2><p>{campaign.description}</p>{campaign.beneficiarySummary && <p>{campaign.beneficiarySummary}</p>}</div><div id="contribuer">{campaign.startsAt && campaign.startsAt.getTime() > now.getTime() ? <p role="status" className="detail-note">{content.upcoming} <strong>{date(campaign.startsAt)}</strong>.</p> : <DonationIntentForm campaignId={campaign.id} currency={campaign.targetCurrency} language={lang} />}</div></section>
-    <footer className="detail-footer">SOATY · Sove Avni Timoun Yo <Link href={"/?lang=" + lang}>← {content.back}</Link></footer>
+    <footer className="detail-footer">SOATY · Sove Avni Timoun Yo <PublicSocialLinks /><Link href={"/?lang=" + lang}>← {content.back}</Link></footer>
   </main>;
 }
