@@ -90,6 +90,6 @@ export default async function AboutPage({ searchParams }: { searchParams: Promis
 
     <section className="about-callout"><div className="about-container"><h2>{t.callTitle}</h2><p>{t.callText}</p></div></section>
 
-    <footer className="soaty-footer"><div className="soaty-footer-main"><Link href={"/?lang=" + lang} aria-label="SOATY accueil"><img src="/brand/soaty-logo.svg" alt="SOATY" /></Link><strong>{t.footer}</strong><PublicSocialLinks showInstagram={false} /></div><div className="soaty-footer-bottom"><span>© {new Date().getFullYear()} SOATY. {t.allRights}</span><span>🇭🇹 Haïti</span></div></footer>
+    <footer className="soaty-footer"><div className="soaty-footer-main"><Link href={"/?lang=" + lang} aria-label="SOATY accueil"><img src="/brand/soaty-logo.svg" alt="SOATY" /></Link><strong>{t.footer}</strong><PublicSocialLinks /></div><div className="soaty-footer-bottom"><span>© {new Date().getFullYear()} SOATY. {t.allRights}</span><span>🇭🇹 Haïti</span></div></footer>
   </main>;
 }
