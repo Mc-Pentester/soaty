@@ -65,7 +65,7 @@ export default async function AboutPage({ searchParams }: { searchParams: Promis
     <section className="about-hero">
       <div className="about-hero-inner about-container">
         <div className="about-hero-copy"><span className="about-eyebrow">{t.eyebrow}</span><h1>{t.title}</h1><p className="about-subtitle">{t.subtitle}</p></div>
-        <img className="about-hero-image" src="/images/soaty-about-hero.webp" alt={t.heroImageAlt} fetchPriority="high" />
+        <div className="about-hero-photo"><img className="about-hero-image" src="/images/soaty-about-hero.webp" alt={t.heroImageAlt} fetchPriority="high" /></div>
       </div>
     </section>
 
