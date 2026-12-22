@@ -10,16 +10,16 @@
 .about-subtitle{max-width:680px;margin:0;color:#526b7d;font-size:17px;line-height:1.7}
 .about-content{padding-top:54px;padding-bottom:76px}
 .about-panel{border:1px solid #e1e9e9;border-radius:16px;background:#fff;box-shadow:0 8px 28px #173b5908}
-.about-intro{display:grid;grid-template-columns:100px 1fr;gap:28px;align-items:center;padding:34px;margin-bottom:24px}
-.about-mark{width:88px;height:88px;display:grid;place-items:center;border-radius:24px;background:#e6f4eb;color:var(--soaty-green,#159b62);font:800 52px Arial,Helvetica,sans-serif;transform:rotate(-4deg)}
+.about-intro{display:grid;grid-template-columns:minmax(220px,.72fr) 1.28fr;gap:32px;align-items:center;padding:30px;margin-bottom:24px}
+.about-intro-photo{height:230px;overflow:hidden;border-radius:13px;background:#e7f1f4}
+.about-intro-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 38%}
 .about-content h2{margin:8px 0 12px;color:var(--soaty-blue,#173b59);font:800 clamp(25px,3vw,34px)/1.2 Arial,Helvetica,sans-serif;letter-spacing:-.035em}
 .about-content p{color:#5f7482;font-size:14px;line-height:1.8}
 .about-intro p,.about-mission p,.about-trust p,.about-vision p{max-width:800px;margin-bottom:0}
 .about-kicker{color:var(--soaty-green,#159b62)}
 .about-mission{display:grid;grid-template-columns:1.4fr .6fr;gap:28px;align-items:center;padding:34px;margin-bottom:76px}
-.about-mission-art{min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:14px;background:linear-gradient(145deg,#e5f1f7,#fff2dc);color:var(--soaty-green,#159b62)}
-.about-mission-art span{font-size:76px;line-height:1;color:var(--soaty-orange,#f4a62a)}
-.about-mission-art small{margin-top:12px;font-size:11px;font-weight:900;letter-spacing:.2em;color:var(--soaty-blue,#173b59)}
+.about-mission-art{height:220px;overflow:hidden;border-radius:14px;background:linear-gradient(145deg,#e5f1f7,#fff2dc)}
+.about-mission-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
 .about-section-heading{max-width:720px;margin-bottom:24px}
 .about-section-heading>p{margin:0}
 .about-card-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
@@ -58,7 +58,7 @@
 .soaty-about-page .soaty-social a{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border:1px solid currentColor;border-radius:999px;color:inherit;text-decoration:none;font-size:11px;font-weight:800;letter-spacing:.04em;transition:background .2s,color .2s}
 .soaty-about-page .soaty-social a:hover{background:#ffffff18;color:#f4a62a}
 @media(max-width:850px){.about-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.about-partner-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:620px){.about-container{width:calc(100% - 36px)}.about-hero{padding:58px 0 54px}.about-subtitle{font-size:14px}.about-content{padding-top:30px;padding-bottom:48px}.about-intro{grid-template-columns:1fr;gap:18px;padding:24px}.about-mark{width:66px;height:66px;font-size:40px;border-radius:19px}.about-mission{grid-template-columns:1fr;padding:24px;margin-bottom:52px}.about-mission-art{min-height:130px}.about-content h2{font-size:26px}.about-card-grid,.about-two-columns,.about-trust,.about-partner-grid{grid-template-columns:1fr}.about-card{min-height:0}.about-sponsorship{margin-top:52px;padding:24px}.about-why{margin:52px 0;padding:26px}.about-trust{padding:24px}.about-trust-note{grid-column:auto}.about-partners,.about-vision{margin-top:52px}.about-vision{padding:24px}.about-callout{padding:48px 0}}
+@media(max-width:620px){.about-container{width:calc(100% - 36px)}.about-hero{padding:58px 0 54px}.about-subtitle{font-size:14px}.about-content{padding-top:30px;padding-bottom:48px}.about-intro{grid-template-columns:1fr;gap:18px;padding:24px}.about-intro-photo{height:210px}.about-mission{grid-template-columns:1fr;padding:24px;margin-bottom:52px}.about-mission-art{height:190px}.about-content h2{font-size:26px}.about-card-grid,.about-two-columns,.about-trust,.about-partner-grid{grid-template-columns:1fr}.about-card{min-height:0}.about-sponsorship{margin-top:52px;padding:24px}.about-why{margin:52px 0;padding:26px}.about-trust{padding:24px}.about-trust-note{grid-column:auto}.about-partners,.about-vision{margin-top:52px}.about-vision{padding:24px}.about-callout{padding:48px 0}}
 @media(prefers-reduced-motion:reduce){.soaty-about-page *{transition:none!important}}
 
 /* Improve contrast for the closing message on the About page. */
