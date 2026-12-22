@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import RecurringDonationForm from "./recurring-donation-form";
+import PublicSocialLinks from "@/app/components/public-social-links";
 
 export const dynamic = "force-dynamic";
 
@@ -37,5 +38,6 @@ export default async function RecurringDonationsPage({ searchParams }: { searchP
       <p style={{ background: "#f1f6f1", padding: 14, borderRadius: 8, color: "#52645a", lineHeight: 1.6 }}>{t.note}</p>
     </section>
     <RecurringDonationForm campaigns={campaigns} language={language}/>
+    <PublicSocialLinks />
   </main>;
 }
