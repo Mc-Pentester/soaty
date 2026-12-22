@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { createDonationReceiptAccessToken } from "@/lib/donation-receipt";
+import PublicSocialLinks from "@/app/components/public-social-links";
 
 export const dynamic = "force-dynamic";
 
