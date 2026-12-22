@@ -167,7 +167,6 @@ export default async function CampaignsPage({
           <Link href={"/?lang=" + lang} aria-label="SOATY accueil"><img src="/brand/soaty-logo.svg" alt="SOATY" /></Link>
           <strong>{lang === "en" ? "Together for a strong and responsible youth" : lang === "ht" ? "Ansanm pou yon jènès solidè ak responsab" : "Ensemble pour une jeunesse forte et responsable"}</strong>
           <PublicSocialLinks />
-          <a className="soaty-contact" href="mailto:contact@soaty.org">➤ {lang === "en" ? "Contact us" : lang === "ht" ? "Kontakte nou" : "Nous contacter"}</a>
         </div>
         <div className="soaty-footer-bottom"><span>© {new Date().getFullYear()} SOATY.</span><span>🇭🇹 Haïti</span></div>
       </footer>
