@@ -97,3 +97,12 @@
  .soaty-about-page .about-subtitle{font-size:15px}
  .soaty-about-page .about-hero-image{height:clamp(220px,58vw,340px);object-position:center 35%;border-radius:15px}
 }
+
+
+/* The supplied hero asset is a poster composite; show only its photographic right side. */
+.soaty-about-page .about-hero-photo{position:relative;width:100%;height:clamp(280px,34vw,430px);overflow:hidden;border-radius:20px;box-shadow:0 18px 48px #173b5920;background:#e8f0e9}
+.soaty-about-page .about-hero-image{position:absolute;top:0;left:-58%;display:block;width:158%;max-width:none;height:100%;border-radius:0;object-fit:cover;object-position:center center;box-shadow:none}
+@media(max-width:760px){
+ .soaty-about-page .about-hero-photo{height:clamp(220px,58vw,340px);border-radius:15px}
+ .soaty-about-page .about-hero-image{left:-58%;width:158%;height:100%;object-position:center center}
+}
