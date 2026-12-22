@@ -1,16 +1,16 @@
 .soaty-about-page{min-height:100vh;background:var(--paper,#fbfcfa);color:var(--soaty-blue,#173b59);font-family:Arial,Helvetica,sans-serif;overflow:hidden}
 .soaty-about-page *{box-sizing:border-box}
 .about-container{width:min(1160px,calc(100% - 64px));margin-inline:auto}
-.about-hero{position:relative;overflow:hidden;padding:76px 0 70px;background:linear-gradient(105deg,#edf5fa 0%,#f8fbfc 58%,#fff7e9 100%);color:var(--soaty-blue,#173b59);isolation:isolate}
+.about-hero{position:relative;display:flex;align-items:center;min-height:390px;overflow:hidden;padding:76px 0 70px;background:#173b59;color:#fff;isolation:isolate}.about-hero-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 42%;z-index:-2}.about-hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(13,42,65,.92) 0%,rgba(13,42,65,.76) 42%,rgba(13,42,65,.18) 100%);z-index:-1;pointer-events:none}
 .about-hero:after{content:"";position:absolute;width:390px;height:390px;right:-100px;top:-190px;border:2px solid #1877b933;border-radius:50%;box-shadow:0 0 0 34px #159b6210,0 0 0 72px #f4a62a12;pointer-events:none}
 .about-hero .about-container{position:relative;z-index:1}
 .about-eyebrow,.about-kicker{display:inline-flex;align-items:center;gap:9px;color:var(--soaty-green,#159b62);font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
-.about-eyebrow:before{content:"";width:25px;height:3px;border-radius:3px;background:var(--soaty-orange,#f4a62a)}
-.about-hero h1{max-width:820px;margin:18px 0 14px;color:var(--soaty-blue,#173b59);font:800 clamp(36px,5vw,58px)/1.08 Arial,Helvetica,sans-serif;letter-spacing:-.045em}
-.about-subtitle{max-width:680px;margin:0;color:#526b7d;font-size:17px;line-height:1.7}
+.about-eyebrow{color:#b9f0d1}.about-eyebrow:before{content:"";width:25px;height:3px;border-radius:3px;background:var(--soaty-orange,#f4a62a)}
+.about-hero h1{max-width:820px;margin:18px 0 14px;color:#fff;font:800 clamp(36px,5vw,58px)/1.08 Arial,Helvetica,sans-serif;letter-spacing:-.045em}
+.about-subtitle{max-width:680px;margin:0;color:#f0f6fa;font-size:17px;line-height:1.7}
 .about-content{padding-top:54px;padding-bottom:76px}
 .about-panel{border:1px solid #e1e9e9;border-radius:16px;background:#fff;box-shadow:0 8px 28px #173b5908}
-.about-intro{display:grid;grid-template-columns:minmax(220px,.72fr) 1.28fr;gap:32px;align-items:center;padding:30px;margin-bottom:24px}
+.about-intro{display:grid;grid-template-columns:1fr;gap:24px;align-items:center;padding:30px;margin-bottom:24px}
 .about-intro-photo{height:230px;overflow:hidden;border-radius:13px;background:#e7f1f4}
 .about-intro-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 38%}
 .about-content h2{margin:8px 0 12px;color:var(--soaty-blue,#173b59);font:800 clamp(25px,3vw,34px)/1.2 Arial,Helvetica,sans-serif;letter-spacing:-.035em}
@@ -58,8 +58,21 @@
 .soaty-about-page .soaty-social a{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border:1px solid currentColor;border-radius:999px;color:inherit;text-decoration:none;font-size:11px;font-weight:800;letter-spacing:.04em;transition:background .2s,color .2s}
 .soaty-about-page .soaty-social a:hover{background:#ffffff18;color:#f4a62a}
 @media(max-width:850px){.about-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.about-partner-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:620px){.about-container{width:calc(100% - 36px)}.about-hero{padding:58px 0 54px}.about-subtitle{font-size:14px}.about-content{padding-top:30px;padding-bottom:48px}.about-intro{grid-template-columns:1fr;gap:18px;padding:24px}.about-intro-photo{height:210px}.about-mission{grid-template-columns:1fr;padding:24px;margin-bottom:52px}.about-mission-art{height:190px}.about-content h2{font-size:26px}.about-card-grid,.about-two-columns,.about-trust,.about-partner-grid{grid-template-columns:1fr}.about-card{min-height:0}.about-sponsorship{margin-top:52px;padding:24px}.about-why{margin:52px 0;padding:26px}.about-trust{padding:24px}.about-trust-note{grid-column:auto}.about-partners,.about-vision{margin-top:52px}.about-vision{padding:24px}.about-callout{padding:48px 0}}
+@media(max-width:620px){.about-container{width:calc(100% - 36px)}.about-hero{min-height:320px;padding:58px 0 54px}.about-hero-image{object-position:58% center}.about-hero:before{background:linear-gradient(90deg,rgba(13,42,65,.88) 0%,rgba(13,42,65,.62) 58%,rgba(13,42,65,.24) 100%)}.about-subtitle{font-size:14px}.about-content{padding-top:30px;padding-bottom:48px}.about-intro{grid-template-columns:1fr;gap:18px;padding:24px}.about-intro-photo{height:210px}.about-mission{grid-template-columns:1fr;padding:24px;margin-bottom:52px}.about-mission-art{height:190px}.about-content h2{font-size:26px}.about-card-grid,.about-two-columns,.about-trust,.about-partner-grid{grid-template-columns:1fr}.about-card{min-height:0}.about-sponsorship{margin-top:52px;padding:24px}.about-why{margin:52px 0;padding:26px}.about-trust{padding:24px}.about-trust-note{grid-column:auto}.about-partners,.about-vision{margin-top:52px}.about-vision{padding:24px}.about-callout{padding:48px 0}}
 @media(prefers-reduced-motion:reduce){.soaty-about-page *{transition:none!important}}
 
 /* Improve contrast for the closing message on the About page. */
 .soaty-about-page .about-callout h2{color:#fff4d6!important;text-shadow:0 2px 8px #071d2e66;font-weight:900}
+
+
+/* Illustrations for intervention areas and sponsorship formats. */
+.about-card{overflow:hidden;padding:0}
+.about-card-image{display:block;width:100%;height:142px;object-fit:cover;background:#edf4f7}
+.about-card-body{padding:18px 20px 22px}
+.about-card-body .about-card-icon{width:36px;height:36px;font-size:18px}
+.about-card-body h3{margin:12px 0 7px}
+.about-two-columns article{overflow:hidden;padding:0}
+.about-sponsorship-image{display:block;width:100%;height:150px;object-fit:cover;background:#edf4f7}
+.about-sponsorship-body{padding:20px 22px 22px}
+.about-sponsorship-body h3{margin-top:0}
+@media(max-width:620px){.about-card-image{height:180px}.about-sponsorship-image{height:170px}}
