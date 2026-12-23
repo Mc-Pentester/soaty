@@ -106,3 +106,43 @@
  .soaty-about-page .about-hero-photo{height:clamp(220px,58vw,340px);border-radius:15px}
  .soaty-about-page .about-hero-image{left:-58%;width:158%;height:100%;object-position:center center}
 }
+
+
+/* Full-width photographic hero without editorial text. */
+.soaty-about-page .about-hero{width:100%;min-height:0;height:clamp(300px,42vw,560px);padding:0;margin:0;border-radius:0;background:#e8f0e9;overflow:hidden}
+.soaty-about-page .about-hero:after{display:none}
+.soaty-about-page .about-hero-image{position:static;display:block;width:100%;height:100%;max-width:none;border-radius:0;object-fit:cover;object-position:center 38%;box-shadow:none}
+.soaty-about-page .about-hero-photo,.soaty-about-page .about-hero-copy{display:none}
+
+/* Every major text section receives a supporting photograph. */
+.soaty-about-page .about-intro{grid-template-columns:minmax(240px,.8fr) minmax(0,1.2fr);gap:30px}
+.soaty-about-page .about-section-image{display:block;width:100%;height:100%;min-height:190px;max-height:260px;object-fit:cover;border-radius:13px;background:#edf4f7}
+.soaty-about-page .about-feature{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(0,1.2fr);gap:30px;align-items:center}
+.soaty-about-page .about-why .about-section-image,.soaty-about-page .about-vision .about-section-image{height:230px}
+.soaty-about-page .about-trust{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.soaty-about-page .about-trust-heading{display:grid;grid-template-columns: minmax(130px,.75fr) minmax(0,1.25fr);gap:22px;align-items:center}
+.soaty-about-page .about-trust-heading .about-section-image{height:190px;min-height:160px}
+.soaty-about-page .about-section-heading.about-feature-heading{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(0,1.2fr);gap:30px;align-items:center;max-width:none}
+.soaty-about-page .about-feature-heading .about-section-image{height:210px}
+.soaty-about-page .about-partner-grid article{overflow:hidden;padding:0}
+.soaty-about-page .about-partner-grid article img{display:block;width:100%;height:130px;object-fit:cover;background:#edf4f7}
+.soaty-about-page .about-partner-grid article h3,.soaty-about-page .about-partner-grid article p{margin-left:20px;margin-right:20px}
+.soaty-about-page .about-partner-grid article h3{margin-top:17px}
+.soaty-about-page .about-partner-grid article p{margin-bottom:20px}
+.soaty-about-page .about-callout-inner{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.8fr);gap:36px;align-items:center}
+.soaty-about-page .about-callout-inner img{display:block;width:100%;height:230px;object-fit:cover;border-radius:16px}
+.soaty-about-page .soaty-social-links{display:flex;align-items:center;gap:12px}
+.soaty-about-page .soaty-social-links a{width:42px;height:42px;min-height:42px;padding:0;border:1px solid currentColor;border-radius:50%;font-size:0;letter-spacing:0}
+.soaty-about-page .soaty-social-links a svg{width:20px;height:20px;display:block;fill:currentColor}
+.soaty-about-page .soaty-social-links a:hover{background:#ffffff18;color:#f4a62a}
+@media(max-width:760px){
+ .soaty-about-page .about-hero{height:clamp(240px,62vw,360px)}
+ .soaty-about-page .about-hero-image{object-position:center 38%}
+ .soaty-about-page .about-intro,.soaty-about-page .about-feature,.soaty-about-page .about-section-heading.about-feature-heading{grid-template-columns:1fr;gap:18px}
+ .soaty-about-page .about-section-image{height:190px;min-height:170px}
+ .soaty-about-page .about-trust{grid-template-columns:1fr}
+ .soaty-about-page .about-trust-heading{grid-template-columns:1fr}
+ .soaty-about-page .about-trust-heading .about-section-image{height:190px}
+ .soaty-about-page .about-callout-inner{grid-template-columns:1fr;gap:20px}
+ .soaty-about-page .about-callout-inner img{height:190px}
+}
