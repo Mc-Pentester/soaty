@@ -62,15 +62,12 @@ export default async function AboutPage({ searchParams }: { searchParams: Promis
       <div className="soaty-header-tools"><div className="soaty-languages"><Link href="/a-propos?lang=fr" aria-current={lang === "fr" ? "page" : undefined}>FR</Link><Link href="/a-propos?lang=ht" aria-current={lang === "ht" ? "page" : undefined}>HT</Link><Link href="/a-propos?lang=en" aria-current={lang === "en" ? "page" : undefined}>EN</Link></div><Link className="soaty-donate" href={"/don?lang=" + lang}>♥ <span>{t.donate}</span></Link></div>
     </div></header>
 
-    <section className="about-hero">
-      <div className="about-hero-inner about-container">
-        <div className="about-hero-copy"><span className="about-eyebrow">{t.eyebrow}</span><h1>{t.title}</h1><p className="about-subtitle">{t.subtitle}</p></div>
-        <div className="about-hero-photo"><img className="about-hero-image" src="/images/soaty-about-hero.webp" alt={t.heroImageAlt} fetchPriority="high" /></div>
-      </div>
+    <section className="about-hero" aria-label={t.heroImageAlt}>
+      <img className="about-hero-image" src="/images/soaty-about-hero.webp" alt={t.heroImageAlt} fetchPriority="high" />
     </section>
 
     <div className="about-container about-content">
-      <section className="about-intro about-panel"><div><span className="about-kicker">SOATY</span><h2>{t.introTitle}</h2><p>{t.intro}</p></div></section>
+      <section className="about-intro about-panel"><img className="about-section-image" src="https://images.unsplash.com/photo-1509099836639-18ba1795216d?auto=format&fit=crop&w=1200&q=85" alt="Des enfants réunis dans un cadre éducatif et communautaire" loading="lazy" /><div><span className="about-kicker">SOATY</span><h2>{t.introTitle}</h2><p>{t.intro}</p></div></section>
 
       <section className="about-mission about-panel"><div><span className="about-kicker">01</span><h2>{t.missionTitle}</h2><p>{t.mission}</p></div><div className="about-mission-art"><img src="/images/soaty-mission-heart.webp" alt="Illustration SOATY représentant une écolière au cœur de notre mission" loading="lazy" /></div></section>
 
@@ -83,18 +80,18 @@ export default async function AboutPage({ searchParams }: { searchParams: Promis
 
       <section className="about-sponsorship about-panel"><div className="about-section-heading"><span className="about-kicker">03</span><h2>{t.sponsorTitle}</h2><p>{t.sponsorIntro}</p></div><div className="about-two-columns"><article><img className="about-sponsorship-image" src="https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=85" alt={t.individualImageAlt} loading="lazy" /><div className="about-sponsorship-body"><h3>{t.individual}</h3><p>{t.individualText}</p></div></article><article><img className="about-sponsorship-image" src="https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?auto=format&fit=crop&w=1200&q=85" alt={t.collectiveImageAlt} loading="lazy" /><div className="about-sponsorship-body"><h3>{t.collective}</h3><p>{t.collectiveText}</p></div></article></div><p className="about-privacy">🔒 {t.privacy}</p></section>
 
-      <section className="about-why"><span className="about-kicker">04</span><h2>{t.whyTitle}</h2><p>{t.whyIntro}</p></section>
+      <section className="about-why about-feature"><img className="about-section-image" src="https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=85" alt="Un accompagnement bienveillant auprès des enfants" loading="lazy" /><div><span className="about-kicker">04</span><h2>{t.whyTitle}</h2><p>{t.whyIntro}</p></div></section>
 
-      <section className="about-trust about-panel"><div><span className="about-kicker">05</span><h2>{t.trustTitle}</h2><p>{t.trustIntro}</p></div><ul><li>{t.trust1}</li><li>{t.trust2}</li><li>{t.trust3}</li><li>{t.trust4}</li><li>{t.trust5}</li></ul><p className="about-trust-note">{t.trustNote}</p></section>
+      <section className="about-trust about-panel"><div className="about-trust-heading"><img className="about-section-image" src="https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1200&q=85" alt="Une équipe échange autour d’un travail collectif" loading="lazy" /><div><span className="about-kicker">05</span><h2>{t.trustTitle}</h2><p>{t.trustIntro}</p></div></div><ul><li>{t.trust1}</li><li>{t.trust2}</li><li>{t.trust3}</li><li>{t.trust4}</li><li>{t.trust5}</li></ul><p className="about-trust-note">{t.trustNote}</p></section>
 
-      <section className="about-partners"><div className="about-section-heading"><span className="about-kicker">06</span><h2>{t.partnerTitle}</h2><p>{t.partnerIntro}</p></div><div className="about-partner-grid">
-        <article><h3>{t.partner1}</h3><p>{t.partner1Text}</p></article><article><h3>{t.partner2}</h3><p>{t.partner2Text}</p></article><article><h3>{t.partner3}</h3><p>{t.partner3Text}</p></article><article><h3>{t.partner4}</h3><p>{t.partner4Text}</p></article><article><h3>{t.partner5}</h3><p>{t.partner5Text}</p></article>
+      <section className="about-partners"><div className="about-section-heading about-feature-heading"><img className="about-section-image" src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1200&q=85" alt="Des partenaires collaborent autour d’un projet" loading="lazy" /><div><span className="about-kicker">06</span><h2>{t.partnerTitle}</h2><p>{t.partnerIntro}</p></div></div><div className="about-partner-grid">
+        <article><img src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=900&q=85" alt="Soutien financier" loading="lazy" /><h3>{t.partner1}</h3><p>{t.partner1Text}</p></article><article><img src="https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=900&q=85" alt="Accompagnement d’un enfant" loading="lazy" /><h3>{t.partner2}</h3><p>{t.partner2Text}</p></article><article><img src="https://images.unsplash.com/photo-1588072432836-e10032774350?auto=format&fit=crop&w=900&q=85" alt="Fournitures et ressources" loading="lazy" /><h3>{t.partner3}</h3><p>{t.partner3Text}</p></article><article><img src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=85" alt="Collaboration entre organisations" loading="lazy" /><h3>{t.partner4}</h3><p>{t.partner4Text}</p></article><article><img src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=900&q=85" alt="Partage de compétences" loading="lazy" /><h3>{t.partner5}</h3><p>{t.partner5Text}</p></article>
       </div></section>
 
-      <section className="about-vision about-panel"><span className="about-kicker">07</span><h2>{t.visionTitle}</h2><p>{t.vision}</p></section>
+      <section className="about-vision about-panel about-feature"><img className="about-section-image" src="https://images.unsplash.com/photo-1472162072942-cd5147eb3902?auto=format&fit=crop&w=1200&q=85" alt="Des enfants regardent vers un avenir plein de possibilités" loading="lazy" /><div><span className="about-kicker">07</span><h2>{t.visionTitle}</h2><p>{t.vision}</p></div></section>
     </div>
 
-    <section className="about-callout"><div className="about-container"><h2>{t.callTitle}</h2><p>{t.callText}</p></div></section>
+    <section className="about-callout"><div className="about-container about-callout-inner"><div><h2>{t.callTitle}</h2><p>{t.callText}</p></div><img src="https://images.unsplash.com/photo-1531206715517-5c0ba140b2b8?auto=format&fit=crop&w=1200&q=85" alt="Une communauté réunie autour d’un engagement solidaire" loading="lazy" /></div></section>
 
     <footer className="soaty-footer"><div className="soaty-footer-main"><Link href={"/?lang=" + lang} aria-label="SOATY accueil"><img src="/brand/soaty-logo.svg" alt="SOATY" /></Link><strong>{t.footer}</strong><PublicSocialLinks /></div><div className="soaty-footer-bottom"><span>© {new Date().getFullYear()} SOATY. {t.allRights}</span><span>🇭🇹 Haïti</span></div></footer>
   </main>;
