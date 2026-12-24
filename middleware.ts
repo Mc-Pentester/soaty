@@ -20,7 +20,7 @@ export default withAuth({
         return isPlatformRole(token.role);
       }
 
-      // Internal API handlers perform their own database-backed permission checks.
+      // Internal API handlers must still enforce their own database-backed permissions.
       return true;
     },
   },
