@@ -10,6 +10,11 @@ const securityHeaders = [
     : []),
 ];
 
+const privateWorkspaceHeaders = [
+  { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+  { key: "Cache-Control", value: "private, no-store, max-age=0" },
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
@@ -21,6 +26,14 @@ const nextConfig: NextConfig = {
       {
         source: "/api/:path*",
         headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }],
+      },
+      {
+        source: "/admin/:path*",
+        headers: privateWorkspaceHeaders,
+      },
+      {
+        source: "/superadmin/:path*",
+        headers: privateWorkspaceHeaders,
       },
     ];
   },
