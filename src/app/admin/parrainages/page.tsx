@@ -120,7 +120,7 @@ export default function SponsorshipsPage() {
     </article>;
   }
 
-  return <main style={{ maxWidth: 1180, margin: "0 auto", padding: "28px 20px 72px" }}>
+  return <main className="soaty-sponsorship-page" style={{ maxWidth: 1180, margin: "0 auto", padding: "20px 20px 48px" }}>
     <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
       <div><a href="/admin" style={{ color: "var(--muted)", textDecoration: "none" }}>{t("← Espace administration")}</a>
         <h1 style={{ fontSize: 32, margin: "12px 0 4px" }}>{t("Parrainages individuels")}</h1>
