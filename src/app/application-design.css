@@ -484,3 +484,35 @@ main:not(.soaty-home) :where(form button[type="submit"]) { min-height: 48px; }
   .soaty-all-campaigns-list .soaty-campaign-image{height:180px}
   .soaty-all-campaigns-list .soaty-campaign-content{padding:18px}
 }
+
+
+/* Espacements dédiés à l'espace d'administration des parrainages. */
+main.soaty-sponsorship-page > section:not(:first-of-type) {
+  padding: 22px 24px;
+}
+main.soaty-sponsorship-page > section:not(:first-of-type) > h2 {
+  margin-top: 0;
+  margin-bottom: 12px;
+}
+main.soaty-sponsorship-page > section:not(:first-of-type) > p {
+  margin-top: 0;
+}
+main.soaty-sponsorship-page article {
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  main.soaty-sponsorship-page { padding: 18px 18px 40px !important; }
+  main.soaty-sponsorship-page > section:not(:first-of-type) { padding: 18px 20px; }
+}
+@media (max-width: 600px) {
+  main.soaty-sponsorship-page { padding: 16px 16px 32px !important; }
+  main.soaty-sponsorship-page > section:not(:first-of-type) { padding: 16px; }
+  main.soaty-sponsorship-page > header { align-items: flex-start; }
+  main.soaty-sponsorship-page > header > div { min-width: 0; }
+  main.soaty-sponsorship-page > header h1 { font-size: clamp(1.65rem, 8vw, 2rem) !important; }
+  main.soaty-sponsorship-page > section:first-of-type { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  main.soaty-sponsorship-page > section:first-of-type > div { min-width: 0; padding: 13px !important; }
+  main.soaty-sponsorship-page article[style*="grid-template-columns"] { grid-template-columns: minmax(0, 1fr) !important; }
+  main.soaty-sponsorship-page article > div[style*="text-align: right"] { text-align: left !important; }
+  main.soaty-sponsorship-page article select { width: 100%; }
+}
