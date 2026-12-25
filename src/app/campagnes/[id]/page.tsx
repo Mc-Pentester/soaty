@@ -22,7 +22,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return {
     title: campaign.title + " | SOATY",
     description,
-    alternates: campaign.slug ? { canonical: "/campagnes/" + campaign.slug } : undefined,
+    alternates: {
+      canonical: "/campagnes/" + (campaign.slug ?? id),
+    },
     openGraph: { title: campaign.title, description, type: "article", images: campaign.coverImageUrl ? [campaign.coverImageUrl] : undefined },
     twitter: { card: "summary_large_image", title: campaign.title, description, images: campaign.coverImageUrl ? [campaign.coverImageUrl] : undefined },
   };
