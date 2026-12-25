@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     title: "SOATY — Sove Avni Timoun Yo",
     description: "Ensemble, soutenons l’avenir des enfants en Haïti.",
     type: "website",
-    ...(publicSiteUrl ? { url: new URL("/", publicSiteUrl).toString() } : {}),
+    ...(publicSiteUrl ? { url: "/" } : {}),
   },
   twitter: { card: "summary_large_image" },
 };
@@ -135,7 +135,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
         const upcoming = c.startsAt !== null && c.startsAt.getTime() > now.getTime();
         const startsOn = c.startsAt?.toLocaleDateString(lang === "en" ? "en-US" : "fr-HT", { day: "numeric", month: "long", year: "numeric" });
         return <article className="soaty-campaign-card" key={c.id}>
-          <Link className="soaty-campaign-image" href={"/campagnes/" + (c.slug ?? c.id) + "?lang=" + lang}><img src={c.coverImageUrl || campaignPhotos[i]} alt="" loading="lazy" /></Link>
+          <Link className="soaty-campaign-image" href={"/campagnes/" + (c.slug ?? c.id) + "?lang=" + lang}><img src={c.coverImageUrl || campaignPhotos[i]} alt={"Illustration de la campagne " + c.title} loading="lazy" /></Link>
           <div className="soaty-campaign-content"><h3>{c.title}</h3><p>{c.description}</p><div className="soaty-progress"><span style={{ width: pct + "%" }}></span></div>
             <div className="soaty-progress-line"><strong>{pct}%</strong><span>{money(collected, c.targetCurrency, lang)} / {money(c.targetMinor, c.targetCurrency, lang)}</span></div>
             <div className="soaty-campaign-meta"><span>♟ {count} {t.donations}</span>{upcoming ? <span>▣ {t.upcoming} · {t.startsOn} {startsOn}</span> : days !== null && <span>▣ {days} {t.remaining}</span>}</div>
