@@ -16,7 +16,7 @@ const privateWorkspaceHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  poweredByHeader: false,
+  poweredByHeader: false,\n  async redirects() {\n    const legacyUrl = process.env.SOATY_LEGACY_URL;\n    const publicUrl = process.env.SOATY_PUBLIC_URL || process.env.NEXT_PUBLIC_SITE_URL;\n    if (!legacyUrl || !publicUrl) return [];\n\n    const legacy = new URL(legacyUrl);\n    const destination = new URL(publicUrl);\n    if (legacy.hostname === destination.hostname) return [];\n\n    return [{\n      source: "/:path*",\n      has: [{ type: "host", value: legacy.host }],\n      destination: `${destination.origin}/:path*`,\n      permanent: true,\n    }];\n  },
   async headers() {
     return [
       {
