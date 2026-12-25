@@ -1,9 +1,25 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import PublicNavigation from "@/app/components/public-navigation";
 import PublicSocialLinks from "@/app/components/public-social-links";
 
 export const dynamic = "force-dynamic";
+
+const publicSiteUrl = process.env.SOATY_PUBLIC_URL || process.env.NEXT_PUBLIC_SITE_URL;
+
+export const metadata: Metadata = {
+  title: "SOATY — Sove Avni Timoun Yo",
+  description: "SOATY agit pour l’éducation, la santé et le bien-être des enfants en Haïti. Découvrez nos actions et nos campagnes.",
+  alternates: publicSiteUrl ? { canonical: "/" } : undefined,
+  openGraph: {
+    title: "SOATY — Sove Avni Timoun Yo",
+    description: "Ensemble, soutenons l’avenir des enfants en Haïti.",
+    type: "website",
+    ...(publicSiteUrl ? { url: "/" } : {}),
+  },
+  twitter: { card: "summary_large_image" },
+};
 
 const campaignPhotos = [
   "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=85",
@@ -119,7 +135,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
         const upcoming = c.startsAt !== null && c.startsAt.getTime() > now.getTime();
         const startsOn = c.startsAt?.toLocaleDateString(lang === "en" ? "en-US" : "fr-HT", { day: "numeric", month: "long", year: "numeric" });
         return <article className="soaty-campaign-card" key={c.id}>
-          <Link className="soaty-campaign-image" href={"/campagnes/" + (c.slug ?? c.id) + "?lang=" + lang}><img src={c.coverImageUrl || campaignPhotos[i]} alt="" loading="lazy" /></Link>
+          <Link className="soaty-campaign-image" href={"/campagnes/" + (c.slug ?? c.id) + "?lang=" + lang}><img src={c.coverImageUrl || campaignPhotos[i]} alt={"Illustration de la campagne " + c.title} loading="lazy" /></Link>
           <div className="soaty-campaign-content"><h3>{c.title}</h3><p>{c.description}</p><div className="soaty-progress"><span style={{ width: pct + "%" }}></span></div>
             <div className="soaty-progress-line"><strong>{pct}%</strong><span>{money(collected, c.targetCurrency, lang)} / {money(c.targetMinor, c.targetCurrency, lang)}</span></div>
             <div className="soaty-campaign-meta"><span>♟ {count} {t.donations}</span>{upcoming ? <span>▣ {t.upcoming} · {t.startsOn} {startsOn}</span> : days !== null && <span>▣ {days} {t.remaining}</span>}</div>

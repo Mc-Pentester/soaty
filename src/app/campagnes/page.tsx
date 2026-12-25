@@ -8,6 +8,15 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Toutes les campagnes | SOATY",
   description: "Découvrez toutes les campagnes publiques de SOATY et suivez les contributions validées.",
+  alternates: (process.env.SOATY_PUBLIC_URL || process.env.NEXT_PUBLIC_SITE_URL)
+    ? { canonical: "/campagnes" }
+    : undefined,
+  openGraph: {
+    title: "Toutes les campagnes | SOATY",
+    description: "Découvrez les initiatives publiques de SOATY et choisissez celles que vous souhaitez soutenir.",
+    type: "website",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 const photos = [
