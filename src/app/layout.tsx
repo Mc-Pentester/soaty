@@ -6,11 +6,19 @@ import "./application-design.css";
 import { OfflineSyncBootstrap } from "@/app/components/offline-sync-bootstrap";
 import { ServiceWorkerRegister } from "@/app/components/service-worker-register";
 
-const publicSiteUrl = process.env.SOATY_PUBLIC_URL || process.env.NEXT_PUBLIC_SITE_URL;
+const configuredPublicUrl = process.env.SOATY_PUBLIC_URL || process.env.NEXT_PUBLIC_SITE_URL;
+const metadataBase = (() => {
+  if (!configuredPublicUrl) return undefined;
+  try {
+    const parsed = new URL(configuredPublicUrl);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+})();
 
 export const metadata: Metadata = {
-  ...(publicSiteUrl ? { metadataBase: new URL(publicSiteUrl) } : {}),
-  alternates: publicSiteUrl ? { canonical: "/" } : undefined,
+  ...(metadataBase ? { metadataBase } : {}),
   title: "SOATY — Sove Avni Timoun Yo",
   description: "Ensemble, soutenons l’avenir des enfants. Découvrez les campagnes SOATY et suivez les contributions validées.",
   applicationName: "SOATY",
@@ -18,20 +26,13 @@ export const metadata: Metadata = {
   icons: {
     icon: [{ url: "/icon.svg", type: "image/svg+xml", sizes: "any" }],
     shortcut: "/icon.svg",
-    apple: [{ url: "/icon.svg", type: "image/svg+xml" }],
   },
   appleWebApp: {
     capable: true,
     title: "SOATY",
     statusBarStyle: "default",
   },
-  openGraph: {
-    title: "SOATY — Ensemble pour l’avenir des enfants",
-    description: "Découvrez nos campagnes, soutenez des projets utiles et suivez les contributions validées.",
-    type: "website",
-    ...(publicSiteUrl ? { url: publicSiteUrl } : {}),
-    images: [{ url: "/brand/soaty-logo-stacked.svg", alt: "SOATY — Sove Avni Timoun Yo" }],
-  },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
