@@ -1,9 +1,25 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import PublicNavigation from "@/app/components/public-navigation";
 import PublicSocialLinks from "@/app/components/public-social-links";
 
 export const dynamic = "force-dynamic";
+
+const publicSiteUrl = process.env.SOATY_PUBLIC_URL || process.env.NEXT_PUBLIC_SITE_URL;
+
+export const metadata: Metadata = {
+  title: "SOATY — Sove Avni Timoun Yo",
+  description: "SOATY agit pour l’éducation, la santé et le bien-être des enfants en Haïti. Découvrez nos actions et nos campagnes.",
+  alternates: publicSiteUrl ? { canonical: "/" } : undefined,
+  openGraph: {
+    title: "SOATY — Sove Avni Timoun Yo",
+    description: "Ensemble, soutenons l’avenir des enfants en Haïti.",
+    type: "website",
+    ...(publicSiteUrl ? { url: new URL("/", publicSiteUrl).toString() } : {}),
+  },
+  twitter: { card: "summary_large_image" },
+};
 
 const campaignPhotos = [
   "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=85",
