@@ -21,7 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       active: true,
       AND: [{ OR: [{ endsAt: null }, { endsAt: { gte: now } }] }],
     },
-    select: { id: true, slug: true, updatedAt: true },
+    select: { id: true, slug: true, createdAt: true },
   });
 
   const staticPages = [
@@ -38,7 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
     ...campaigns.map((campaign) => ({
       url: new URL(`/campagnes/${campaign.slug ?? campaign.id}`, base).toString(),
-      lastModified: campaign.updatedAt,
+      lastModified: campaign.createdAt,
       changeFrequency: "weekly" as const,
       priority: 0.7,
     })),
