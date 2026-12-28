@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type DocumentItem = {
   id: string; title: string; description: string | null; category: "PROJECT" | "PUBLIC_REPORT";
@@ -15,7 +15,7 @@ export default function PartnerSpaceClient({ canManage }: { canManage: boolean }
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     setLoading(true);
     try {
       const response = await fetch("/api/partner/documents", { cache: "no-store" });
@@ -24,9 +24,9 @@ export default function PartnerSpaceClient({ canManage }: { canManage: boolean }
       setDocuments(data.documents ?? []);
     } catch (e) { setError(e instanceof Error ? e.message : "Erreur de chargement."); }
     finally { setLoading(false); }
-  }
+  }, []);
 
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => { void refresh(); }, [refresh]);
 
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(""); setSaving(true);
