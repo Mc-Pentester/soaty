@@ -1,1 +1,25 @@
-import { NextResponse } from "next/server";\nimport { prisma } from "@/lib/prisma";\nimport { requirePartnerInvitationManager } from "@/lib/partner-access";\n\nexport const runtime = "nodejs";\nexport async function DELETE(_request: Request, context: { params: Promise<{ invitationId: string }> }) {\n  try {\n    const actor = await requirePartnerInvitationManager();\n    const { invitationId } = await context.params;\n    const result = await prisma.$transaction(async (tx) => {\n      const invitation = await tx.partnerInvitation.findUnique({ where: { id: invitationId } });\n      if (!invitation) return null;\n      if (invitation.acceptedAt || invitation.revokedAt) return invitation;\n      const updated = await tx.partnerInvitation.update({ where: { id: invitationId }, data: { revokedAt: new Date() } });\n      await tx.auditLog.create({ data: { action: "CANCEL", entityType: "PartnerInvitation", entityId: invitationId, actorId: actor.id, before: { revokedAt: null }, after: { revokedAt: updated.revokedAt?.toISOString() } } });\n      return updated;\n    });\n    if (!result) return NextResponse.json({ error: "INVITATION_NOT_FOUND" }, { status: 404 });\n    if (result.acceptedAt) return NextResponse.json({ error: "INVITATION_ALREADY_ACCEPTED" }, { status: 409 });\n    return NextResponse.json({ success: true });\n  } catch (error) {\n    const status = error instanceof Error && error.message === "UNAUTHENTICATED" ? 401 : 403;\n    return NextResponse.json({ error: "FORBIDDEN" }, { status });\n  }\n}\n
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { requirePartnerInvitationManager } from "@/lib/partner-access";
+
+export const runtime = "nodejs";
+export async function DELETE(_request: Request, context: { params: Promise<{ invitationId: string }> }) {
+  try {
+    const actor = await requirePartnerInvitationManager();
+    const { invitationId } = await context.params;
+    const result = await prisma.$transaction(async (tx) => {
+      const invitation = await tx.partnerInvitation.findUnique({ where: { id: invitationId } });
+      if (!invitation) return null;
+      if (invitation.acceptedAt || invitation.revokedAt) return invitation;
+      const updated = await tx.partnerInvitation.update({ where: { id: invitationId }, data: { revokedAt: new Date() } });
+      await tx.auditLog.create({ data: { action: "CANCEL", entityType: "PartnerInvitation", entityId: invitationId, actorId: actor.id, before: { revokedAt: null }, after: { revokedAt: updated.revokedAt?.toISOString() } } });
+      return updated;
+    });
+    if (!result) return NextResponse.json({ error: "INVITATION_NOT_FOUND" }, { status: 404 });
+    if (result.acceptedAt) return NextResponse.json({ error: "INVITATION_ALREADY_ACCEPTED" }, { status: 409 });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    const status = error instanceof Error && error.message === "UNAUTHENTICATED" ? 401 : 403;
+    return NextResponse.json({ error: "FORBIDDEN" }, { status });
+  }
+}
