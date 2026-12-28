@@ -41,7 +41,9 @@ export type Permission =
   | "assistance:read"
   | "assistance:manage"
   | "impact:read"
-  | "impact:manage";
+  | "impact:manage"
+  | "partners:manage"
+  | "partner-documents:manage";
 
 const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   // Platform operators use dedicated routes, never ordinary operational permissions.
@@ -55,7 +57,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     "expenses:create", "expenses:read", "expenses:manage", "expenses:approve", "budgets:read", "budgets:create",
     "treasury:read", "treasury:manage", "reports:read", "audit:read",
     "beneficiaries:read", "beneficiaries:manage", "programs:read", "programs:manage",
-    "assistance:read", "assistance:manage", "impact:read", "impact:manage",
+    "assistance:read", "assistance:manage", "impact:read", "impact:manage", "partner-documents:manage",
   ],
   TREASURER: [
     "campaigns:read", "campaigns:approve", "campaigns:suspend", "campaigns:archive",
@@ -67,13 +69,14 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   ],
   COLLECTOR: ["campaigns:read", "donors:create", "donors:read", "donations:create", "donations:read", "beneficiaries:read", "beneficiaries:manage", "programs:read", "assistance:read", "assistance:manage"],
   MEMBER: [],
+  PARTNER: [],
   PROJECT_MANAGER: ["campaigns:manage", "campaigns:read", "campaigns:submit", "donations:read", "recurring-donations:read", "expenses:create", "expenses:read", "budgets:read", "budgets:create", "reports:read",
     "beneficiaries:read", "beneficiaries:manage", "programs:read", "programs:manage",
-    "assistance:read", "assistance:manage", "impact:read", "impact:manage"],
+    "assistance:read", "assistance:manage", "impact:read", "impact:manage", "partner-documents:manage"],
   PROGRAM_MANAGER: [
     "campaigns:read", "donations:read", "expenses:create", "expenses:read", "budgets:read", "budgets:create", "reports:read",
     "beneficiaries:read", "beneficiaries:manage", "programs:read", "programs:manage",
-    "assistance:read", "assistance:manage", "impact:read", "impact:manage",
+    "assistance:read", "assistance:manage", "impact:read", "impact:manage", "partner-documents:manage",
   ],
   EXPENSE_MANAGER: ["campaigns:read", "expenses:create", "expenses:read", "expenses:manage", "budgets:read", "programs:read"],
   FINANCE_APPROVER: ["expenses:read", "expenses:approve", "budgets:read", "reports:read", "audit:read"],

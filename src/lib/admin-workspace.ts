@@ -34,6 +34,7 @@ export const ADMIN_MODULES: readonly AdminModule[] = [
   { href: "/admin/aides", label: "Aides distribuées", description: "Consultez le suivi des aides apportées.", permission: "assistance:read", group: "Programmes" },
   { href: "/admin/impact", label: "Impact", description: "Consultez les indicateurs et résultats des actions.", permission: "impact:read", group: "Programmes" },
   { href: "/admin/utilisateurs", label: "Équipe et autorisations", description: "Gérez les comptes et rôles de l’équipe.", permission: "users:manage", group: "Administration" },
+  { href: "/admin/espace-partenaire", label: "Espace partenaire", description: "Publiez les documents de projet et rapports publics accessibles aux partenaires invités.", permission: "partner-documents:manage", group: "Administration" },
 ];
 
 const GROUP_ORDER: readonly AdminModuleGroup[] = ["Pilotage", "Collecte", "Finances", "Programmes", "Administration"];

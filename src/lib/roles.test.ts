@@ -13,7 +13,9 @@ describe("operational role catalog and workspace access", () => {
   it("keeps platform superadmins and public members outside the staff workspace", () => {
     expect(ADMIN_ACCESS_ROLES).not.toContain("SUPERADMIN");
     expect(ADMIN_ACCESS_ROLES).not.toContain("MEMBER");
+    expect(ADMIN_ACCESS_ROLES).not.toContain("PARTNER");
     expect(isStaffRole("SUPERADMIN")).toBe(false);
     expect(isStaffRole("MEMBER")).toBe(false);
+    expect(isStaffRole("PARTNER")).toBe(false);
   });
 });

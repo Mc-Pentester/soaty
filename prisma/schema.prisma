@@ -19,6 +19,7 @@ enum UserRole {
   COLLECTOR
   PROJECT_MANAGER
   MEMBER
+  PARTNER
   PROGRAM_MANAGER
   EXPENSE_MANAGER
   FINANCE_APPROVER
@@ -181,6 +182,11 @@ enum RecurringPurpose {
   INDIVIDUAL_SPONSORSHIP
 }
 
+enum PartnerDocumentCategory {
+  PROJECT
+  PUBLIC_REPORT
+}
+
 enum DonationIntentPurpose {
   GENERAL
   CAMPAIGN
@@ -218,6 +224,9 @@ model User {
   reviewedTreasuryCashCountResolutions TreasuryCashCountResolution[]
   offlineDrafts OfflineDraft[]
   offlineSyncReceipts OfflineSyncReceipt[]
+  partnerInvitationsCreated PartnerInvitation[] @relation("PartnerInvitationCreator")
+  acceptedPartnerInvitations PartnerInvitation[]
+  partnerDocumentsUploaded PartnerDocument[] @relation("PartnerDocumentUploader")
 }
 
 model EmailVerificationToken {
@@ -286,6 +295,7 @@ model Campaign {
   donations Donation[]
   donationIntents DonationIntent[]
   recurringDonations RecurringDonation[]
+  partnerDocuments PartnerDocument[]
   budgets Budget[]
   expenses Expense[]
   auditEntries AuditLog[]
@@ -617,6 +627,7 @@ model HumanitarianProgram {
   assessments ImpactAssessment[]
   budgets Budget[]
   expenses Expense[]
+  partnerDocuments PartnerDocument[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([status, type])
@@ -904,4 +915,47 @@ model OfflineSyncReceipt {
   createdAt DateTime @default(now())
   @@unique([userId, idempotencyKey])
   @@index([userId, createdAt])
+}
+
+
+model PartnerInvitation {
+  id String @id @default(cuid())
+  email String
+  tokenHash String @unique
+  invitedById String
+  invitedBy User @relation("PartnerInvitationCreator", fields: [invitedById], references: [id], onDelete: Restrict)
+  acceptedById String? @unique
+  acceptedBy User? @relation(fields: [acceptedById], references: [id], onDelete: SetNull)
+  expiresAt DateTime
+  acceptedAt DateTime?
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([email, createdAt])
+  @@index([expiresAt, acceptedAt, revokedAt])
+}
+
+model PartnerDocument {
+  id String @id @default(cuid())
+  title String
+  description String?
+  category PartnerDocumentCategory
+  projectName String?
+  campaignId String?
+  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  programId String?
+  program HumanitarianProgram? @relation(fields: [programId], references: [id], onDelete: SetNull)
+  storageKey String @unique
+  originalName String
+  mimeType String
+  sizeBytes Int
+  sha256 String
+  uploadedById String
+  uploadedBy User @relation("PartnerDocumentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+  publishedAt DateTime?
+  archivedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([category, publishedAt, archivedAt, createdAt])
+  @@index([campaignId])
+  @@index([programId])
 }

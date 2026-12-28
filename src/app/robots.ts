@@ -27,6 +27,8 @@ export default function robots(): MetadataRoute.Robots {
         "/inscription",
         "/compte/",
         "/espace/",
+        "/espace-partenaire/",
+        "/inscription-partenaire",
         "/changer-mot-de-passe",
         "/mot-de-passe-oublie",
         "/reinitialiser-mot-de-passe",
