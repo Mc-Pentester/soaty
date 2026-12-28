@@ -19,7 +19,8 @@ export async function DELETE(_request: Request, context: { params: Promise<{ inv
     if (result.acceptedAt) return NextResponse.json({ error: "INVITATION_ALREADY_ACCEPTED" }, { status: 409 });
     return NextResponse.json({ success: true });
   } catch (error) {
-    const status = error instanceof Error && error.message === "UNAUTHENTICATED" ? 401 : 403;
-    return NextResponse.json({ error: "FORBIDDEN" }, { status });
+    if (error instanceof Error && error.message === "UNAUTHENTICATED") return NextResponse.json({ error: "UNAUTHENTICATED" }, { status: 401 });
+    if (error instanceof Error && error.message === "FORBIDDEN") return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
+    return NextResponse.json({ error: "INVITATION_REVOKE_FAILED" }, { status: 500 });
   }
 }
