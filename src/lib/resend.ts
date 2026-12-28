@@ -100,6 +100,30 @@ export async function sendPasswordResetEmail(email: string, name: string, token:
   return response.json() as Promise<{ id?: string }>;
 }
 
+export async function sendPartnerInvitationEmail(email: string, token: string) {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.RESEND_FROM_EMAIL;
+  const publicUrl = process.env.SOATY_PUBLIC_URL;
+  if (!apiKey || !from || !publicUrl) throw new Error("RESEND_NOT_CONFIGURED");
+  const origin = new URL(publicUrl);
+  if (process.env.NODE_ENV === "production" && origin.protocol !== "https:") throw new Error("SOATY_PUBLIC_URL_MUST_USE_HTTPS");
+  if (origin.pathname !== "/" || origin.search || origin.hash || origin.username || origin.password) throw new Error("SOATY_PUBLIC_URL_MUST_BE_ORIGIN");
+  const invitationUrl = new URL("/inscription-partenaire", origin);
+  invitationUrl.searchParams.set("token", token);
+  const safeUrl = escapeHtml(invitationUrl.toString());
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(10_000),
+    body: JSON.stringify({
+      from, to: [email], subject: "Invitation à rejoindre l’espace partenaire SOATY",
+      text: "Vous êtes invité(e) à rejoindre l’espace partenaire SOATY. Créez votre compte avec ce lien valable 7 jours : " + invitationUrl.toString(),
+      html: "<div style=\"font-family:Arial,sans-serif;line-height:1.6;color:#173b59\"><h2>SOATY — Espace partenaire</h2><p>Vous êtes invité(e) à accéder à l’espace partenaire de SOATY pour consulter les documents de projets et les rapports publics.</p><p><a href=\"" + safeUrl + "\" style=\"display:inline-block;background:#176b4b;color:#fff;padding:12px 18px;border-radius:6px;text-decoration:none\">Créer mon compte partenaire</a></p><p>Ce lien est personnel et expire dans 7 jours. Si vous n’attendez pas cette invitation, ignorez ce message.</p></div>",
+    }),
+  });
+  if (!response.ok) throw new Error("RESEND_DELIVERY_FAILED");
+  return response.json() as Promise<{ id?: string }>;
+}
 export async function sendEmailVerification(email: string, name: string, token: string, lang: Language = "fr") {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM_EMAIL;
