@@ -120,6 +120,10 @@ describe("donation permission boundaries", () => {
 });
 
 describe("public member permission boundaries", () => {
+  it("does not grant partner accounts internal staff permissions", () => {
+    for (const permission of ["users:manage", "campaigns:read", "treasury:read", "reports:read", "partner-documents:manage", "partners:manage"] as const) expect(hasPermission("PARTNER", permission)).toBe(false);
+  });
+
   it("does not grant public donor accounts any internal staff permissions", () => {
     for (const permission of [
       "users:manage", "campaigns:manage", "campaigns:read", "campaigns:approve", "expenses:approve",
