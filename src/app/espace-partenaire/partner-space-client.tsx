@@ -30,12 +30,13 @@ export default function PartnerSpaceClient({ canManage }: { canManage: boolean }
 
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(""); setSaving(true);
+    const formElement = event.currentTarget;
     try {
       const form = new FormData(event.currentTarget);
       const response = await fetch("/api/partner/documents", { method: "POST", body: form });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error === "DOCUMENT_STORAGE_NOT_CONFIGURED" ? "Le stockage privé des documents n’est pas configuré." : "Le téléversement a échoué.");
-      event.currentTarget.reset();
+      formElement.reset();
       await refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Erreur de téléversement."); }
     finally { setSaving(false); }
