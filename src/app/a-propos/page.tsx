@@ -6,6 +6,15 @@ import PublicSocialLinks from "@/app/components/public-social-links";
 export const metadata: Metadata = {
   title: "À propos — SOATY | Sove Avni Timoun Yo",
   description: "Découvrez la mission, les engagements et les possibilités de partenariat avec SOATY.",
+  alternates: (process.env.SOATY_PUBLIC_URL || process.env.NEXT_PUBLIC_SITE_URL)
+    ? { canonical: "/a-propos" }
+    : undefined,
+  openGraph: {
+    title: "À propos — SOATY | Sove Avni Timoun Yo",
+    description: "La mission, les engagements et le programme de parrainage de SOATY.",
+    type: "website",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 const content = {
