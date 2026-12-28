@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Invitation = { id: string; email: string; expiresAt: string; acceptedAt: string | null; revokedAt: string | null; createdAt: string; invitedBy: { name: string } };
 
@@ -10,12 +10,13 @@ export default function PartnerInvitationManager() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     const response = await fetch("/api/internal/partner-invitations", { cache: "no-store" });
     if (!response.ok) throw new Error("Chargement des invitations impossible.");
     const data = await response.json(); setInvitations(data.invitations ?? []);
   }
-  useEffect(() => { void refresh().catch(() => setMessage("Impossible de charger les invitations.")); }, []);
+  const refreshInvitations = useCallback(refresh, []);
+  useEffect(() => { void refreshInvitations().catch(() => setMessage("Impossible de charger les invitations.")); }, [refreshInvitations]);
 
   async function invite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage("");
@@ -23,7 +24,7 @@ export default function PartnerInvitationManager() {
       const response = await fetch("/api/internal/partner-invitations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error === "EMAIL_SERVICE_UNAVAILABLE" ? "Le service d’envoi d’e-mails n’est pas configuré." : data.error === "INVITATION_EMAIL_FAILED" ? "L’e-mail n’a pas pu être envoyé. Aucune invitation active n’a été conservée." : "Impossible de créer cette invitation.");
-      setEmail(""); setMessage("Invitation envoyée à " + email + "."); await refresh();
+      setEmail(""); setMessage("Invitation envoyée à " + email + "."); await refreshInvitations();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Erreur."); }
     finally { setBusy(false); }
   }
