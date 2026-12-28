@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
+import { AuthorizationError } from "@/lib/authorization";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requirePartnerInvitationManager } from "@/lib/partner-access";
@@ -48,11 +49,15 @@ export async function POST(request: Request) {
     await sendPartnerInvitationEmail(input.email, token);
     return NextResponse.json({ invitation: { id: invitation.id, email: invitation.email, expiresAt: invitation.expiresAt } }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    if (invitationId) await prisma.partnerInvitation.delete({ where: { id: invitationId } }).catch(() => undefined);
+    if (invitationId) {
+      await prisma.auditLog.deleteMany({ where: { entityType: "PartnerInvitation", entityId: invitationId } }).catch(() => undefined);
+      await prisma.partnerInvitation.delete({ where: { id: invitationId } }).catch(() => undefined);
+    }
     if (error instanceof z.ZodError || error instanceof SyntaxError) return NextResponse.json({ error: "VALIDATION_ERROR" }, { status: 400 });
     if (error instanceof Error && error.message === "RESEND_NOT_CONFIGURED") return NextResponse.json({ error: "EMAIL_SERVICE_UNAVAILABLE" }, { status: 503 });
     if (error instanceof Error && error.message === "RESEND_DELIVERY_FAILED") return NextResponse.json({ error: "INVITATION_EMAIL_FAILED" }, { status: 503 });
-    const status = error instanceof Error && error.message === "UNAUTHENTICATED" ? 401 : 403;
-    return NextResponse.json({ error: "INVITATION_CREATE_FAILED" }, { status });
+    if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message === "UNAUTHENTICATED" ? 401 : 403 });
+    if (error instanceof Error && error.message.includes("RATE_LIMIT")) return NextResponse.json({ error: "RATE_LIMIT_UNAVAILABLE" }, { status: 503 });
+    return NextResponse.json({ error: "INVITATION_CREATE_FAILED" }, { status: 500 });
   }
 }
