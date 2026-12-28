@@ -10,12 +10,13 @@ export default function PartnerInvitationManager() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
-  const refresh = useCallback(async () => {
+  const refreshInvitations = useCallback(async () => {
     const response = await fetch("/api/internal/partner-invitations", { cache: "no-store" });
     if (!response.ok) throw new Error("Chargement des invitations impossible.");
-    const data = await response.json(); setInvitations(data.invitations ?? []);
-  }
-  const refreshInvitations = useCallback(refresh, []);
+    const data = await response.json();
+    setInvitations(data.invitations ?? []);
+  }, []);
+
   useEffect(() => { void refreshInvitations().catch(() => setMessage("Impossible de charger les invitations.")); }, [refreshInvitations]);
 
   async function invite(event: FormEvent<HTMLFormElement>) {
@@ -33,7 +34,7 @@ export default function PartnerInvitationManager() {
     setMessage("");
     const response = await fetch("/api/internal/partner-invitations/" + encodeURIComponent(id), { method: "DELETE" });
     if (!response.ok) { setMessage("Impossible de révoquer cette invitation."); return; }
-    await refresh();
+    await refreshInvitations();
   }
 
   return <section style={{ border: "1px solid #dce7df", borderRadius: 14, padding: 20, margin: "24px auto", maxWidth: 1120 }}>
