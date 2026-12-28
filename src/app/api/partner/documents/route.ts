@@ -11,7 +11,7 @@ import { AuthorizationError } from "@/lib/authorization";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
-const metadataSchema = z.object({ title: z.string().trim().min(2).max(180), description: z.string().trim().max(2000).optional().nullable(), category: z.nativeEnum(PartnerDocumentCategory), projectName: z.string().trim().max(180).optional().nullable(), published: z.enum(["true","false"]).default("false") }).strict();
+const metadataSchema = z.object({ title: z.string().trim().min(2).max(180), description: z.string().trim().max(2000).optional().nullable(), category: z.nativeEnum(PartnerDocumentCategory), projectName: z.string().trim().max(180).optional().nullable(), published: z.enum(["true","false"]).default("false") }).strict().superRefine((value, context) => { if (value.category === PartnerDocumentCategory.PROJECT && !value.projectName) context.addIssue({ code: z.ZodIssueCode.custom, path: ["projectName"], message: "PROJECT_NAME_REQUIRED" }); });
 
 export async function GET() {
   try {
