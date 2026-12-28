@@ -5,6 +5,7 @@ import PartnerSpaceClient from "./partner-space-client";
 import PartnerInvitationManager from "./partner-invitation-manager";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Espace partenaire | SOATY", robots: { index: false, follow: false } };
 
 export default async function EspacePartenairePage() {
   try {
