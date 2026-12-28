@@ -1,1 +1,63 @@
-import { createHash, randomUUID } from "node:crypto";\nimport { NextResponse } from "next/server";\nimport { z } from "zod";\nimport { PartnerDocumentCategory } from "@prisma/client";\nimport { prisma } from "@/lib/prisma";\nimport { requirePartnerDocumentManager, requirePartnerSpaceAccess } from "@/lib/partner-access";\nimport { putPrivateDocument, safeDocumentName, validateExpenseDocument, deletePrivateDocument } from "@/lib/private-document-storage";\nimport { readLimitedBytes } from "@/lib/read-limited-bytes";\nimport { AuthorizationError } from "@/lib/authorization";\n\nexport const runtime = "nodejs";\nexport const dynamic = "force-dynamic";\nconst MAX_FILE_BYTES = 10 * 1024 * 1024;\nconst metadataSchema = z.object({ title: z.string().trim().min(2).max(180), description: z.string().trim().max(2000).optional().nullable(), category: z.nativeEnum(PartnerDocumentCategory), projectName: z.string().trim().max(180).optional().nullable(), published: z.enum(["true","false"]).default("false") }).strict();\n\nexport async function GET() {\n  try {\n    const actor = await requirePartnerSpaceAccess();\n    const isPartner = actor.role === "PARTNER";\n    const documents = await prisma.partnerDocument.findMany({\n      where: isPartner ? { publishedAt: { not: null }, archivedAt: null } : { archivedAt: null },\n      orderBy: [{ category: "asc" }, { createdAt: "desc" }],\n      select: { id: true, title: true, description: true, category: true, projectName: true, originalName: true, mimeType: true, sizeBytes: true, publishedAt: true, createdAt: true },\n    });\n    return NextResponse.json({ documents }, { headers: { "Cache-Control": "private, no-store" } });\n  } catch (error) {\n    const status = error instanceof Error && error.message === "UNAUTHENTICATED" ? 401 : 403;\n    return NextResponse.json({ error: "FORBIDDEN" }, { status });\n  }\n}\n\nexport async function POST(request: Request) {\n  let storageKey: string | null = null;\n  try {\n    const actor = await requirePartnerDocumentManager();\n    const contentType = request.headers.get("content-type") ?? "";\n    if (!contentType.toLowerCase().startsWith("multipart/form-data;")) return NextResponse.json({ error: "MULTIPART_REQUIRED" }, { status: 415 });\n    const body = await readLimitedBytes(request, MAX_FILE_BYTES + 64 * 1024);\n    if (!body) return NextResponse.json({ error: "UPLOAD_TOO_LARGE" }, { status: 413 });\n    const form = await new Request(request.url, { method: "POST", headers: { "Content-Type": contentType }, body: Buffer.from(body) }).formData();\n    const file = form.get("file");\n    if (!(file instanceof File) || file.size < 8 || file.size > MAX_FILE_BYTES) return NextResponse.json({ error: "FILE_SIZE_INVALID" }, { status: 413 });\n    const metadata = metadataSchema.parse({ title: form.get("title"), description: form.get("description") || null, category: form.get("category"), projectName: form.get("projectName") || null, published: form.get("published") ?? "false" });\n    const bytes = new Uint8Array(await file.arrayBuffer());\n    if (!validateExpenseDocument(bytes, file.type)) return NextResponse.json({ error: "UNSUPPORTED_OR_INVALID_FILE" }, { status: 415 });\n    storageKey = "partner-documents/" + randomUUID();\n    const digest = createHash("sha256").update(bytes).digest("hex");\n    await putPrivateDocument(storageKey, bytes, file.type);\n    const created = await prisma.$transaction(async (tx) => {\n      const document = await tx.partnerDocument.create({ data: { title: metadata.title, description: metadata.description || null, category: metadata.category, projectName: metadata.projectName || null, storageKey: storageKey!, originalName: safeDocumentName(file.name), mimeType: file.type, sizeBytes: bytes.byteLength, sha256: digest, uploadedById: actor.id, publishedAt: metadata.published === "true" ? new Date() : null } });\n      await tx.auditLog.create({ data: { action: "CREATE", entityType: "PartnerDocument", entityId: document.id, actorId: actor.id, after: { title: document.title, category: document.category, published: Boolean(document.publishedAt), sha256: digest } } });\n      return document;\n    });\n    storageKey = null;\n    return NextResponse.json({ document: { id: created.id, title: created.title, category: created.category, publishedAt: created.publishedAt } }, { status: 201, headers: { "Cache-Control": "no-store" } });\n  } catch (error) {\n    if (storageKey) await deletePrivateDocument(storageKey).catch(() => undefined);\n    if (error instanceof z.ZodError) return NextResponse.json({ error: "VALIDATION_ERROR", details: error.flatten() }, { status: 400 });\n    if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message === "UNAUTHENTICATED" ? 401 : 403 });\n    if (error instanceof Error && error.message.startsWith("DOCUMENT_STORAGE_")) return NextResponse.json({ error: error.message }, { status: 503 });\n    return NextResponse.json({ error: "DOCUMENT_UPLOAD_FAILED" }, { status: 500 });\n  }\n}\n
+import { createHash, randomUUID } from "node:crypto";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { PartnerDocumentCategory } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { requirePartnerDocumentManager, requirePartnerSpaceAccess } from "@/lib/partner-access";
+import { putPrivateDocument, safeDocumentName, validateExpenseDocument, deletePrivateDocument } from "@/lib/private-document-storage";
+import { readLimitedBytes } from "@/lib/read-limited-bytes";
+import { AuthorizationError } from "@/lib/authorization";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const metadataSchema = z.object({ title: z.string().trim().min(2).max(180), description: z.string().trim().max(2000).optional().nullable(), category: z.nativeEnum(PartnerDocumentCategory), projectName: z.string().trim().max(180).optional().nullable(), published: z.enum(["true","false"]).default("false") }).strict();
+
+export async function GET() {
+  try {
+    const actor = await requirePartnerSpaceAccess();
+    const isPartner = actor.role === "PARTNER";
+    const documents = await prisma.partnerDocument.findMany({
+      where: isPartner ? { publishedAt: { not: null }, archivedAt: null } : { archivedAt: null },
+      orderBy: [{ category: "asc" }, { createdAt: "desc" }],
+      select: { id: true, title: true, description: true, category: true, projectName: true, originalName: true, mimeType: true, sizeBytes: true, publishedAt: true, createdAt: true },
+    });
+    return NextResponse.json({ documents }, { headers: { "Cache-Control": "private, no-store" } });
+  } catch (error) {
+    const status = error instanceof Error && error.message === "UNAUTHENTICATED" ? 401 : 403;
+    return NextResponse.json({ error: "FORBIDDEN" }, { status });
+  }
+}
+
+export async function POST(request: Request) {
+  let storageKey: string | null = null;
+  try {
+    const actor = await requirePartnerDocumentManager();
+    const contentType = request.headers.get("content-type") ?? "";
+    if (!contentType.toLowerCase().startsWith("multipart/form-data;")) return NextResponse.json({ error: "MULTIPART_REQUIRED" }, { status: 415 });
+    const body = await readLimitedBytes(request, MAX_FILE_BYTES + 64 * 1024);
+    if (!body) return NextResponse.json({ error: "UPLOAD_TOO_LARGE" }, { status: 413 });
+    const form = await new Request(request.url, { method: "POST", headers: { "Content-Type": contentType }, body: Buffer.from(body) }).formData();
+    const file = form.get("file");
+    if (!(file instanceof File) || file.size < 8 || file.size > MAX_FILE_BYTES) return NextResponse.json({ error: "FILE_SIZE_INVALID" }, { status: 413 });
+    const metadata = metadataSchema.parse({ title: form.get("title"), description: form.get("description") || null, category: form.get("category"), projectName: form.get("projectName") || null, published: form.get("published") ?? "false" });
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!validateExpenseDocument(bytes, file.type)) return NextResponse.json({ error: "UNSUPPORTED_OR_INVALID_FILE" }, { status: 415 });
+    storageKey = "partner-documents/" + randomUUID();
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    await putPrivateDocument(storageKey, bytes, file.type);
+    const created = await prisma.$transaction(async (tx) => {
+      const document = await tx.partnerDocument.create({ data: { title: metadata.title, description: metadata.description || null, category: metadata.category, projectName: metadata.projectName || null, storageKey: storageKey!, originalName: safeDocumentName(file.name), mimeType: file.type, sizeBytes: bytes.byteLength, sha256: digest, uploadedById: actor.id, publishedAt: metadata.published === "true" ? new Date() : null } });
+      await tx.auditLog.create({ data: { action: "CREATE", entityType: "PartnerDocument", entityId: document.id, actorId: actor.id, after: { title: document.title, category: document.category, published: Boolean(document.publishedAt), sha256: digest } } });
+      return document;
+    });
+    storageKey = null;
+    return NextResponse.json({ document: { id: created.id, title: created.title, category: created.category, publishedAt: created.publishedAt } }, { status: 201, headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    if (storageKey) await deletePrivateDocument(storageKey).catch(() => undefined);
+    if (error instanceof z.ZodError) return NextResponse.json({ error: "VALIDATION_ERROR", details: error.flatten() }, { status: 400 });
+    if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message === "UNAUTHENTICATED" ? 401 : 403 });
+    if (error instanceof Error && error.message.startsWith("DOCUMENT_STORAGE_")) return NextResponse.json({ error: error.message }, { status: 503 });
+    return NextResponse.json({ error: "DOCUMENT_UPLOAD_FAILED" }, { status: 500 });
+  }
+}
