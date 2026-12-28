@@ -225,6 +225,7 @@ model User {
   offlineDrafts OfflineDraft[]
   offlineSyncReceipts OfflineSyncReceipt[]
   partnerInvitationsCreated PartnerInvitation[] @relation("PartnerInvitationCreator")
+  acceptedPartnerInvitations PartnerInvitation[]
   partnerDocumentsUploaded PartnerDocument[] @relation("PartnerDocumentUploader")
 }
 
@@ -294,6 +295,7 @@ model Campaign {
   donations Donation[]
   donationIntents DonationIntent[]
   recurringDonations RecurringDonation[]
+  partnerDocuments PartnerDocument[]
   budgets Budget[]
   expenses Expense[]
   auditEntries AuditLog[]
@@ -625,6 +627,7 @@ model HumanitarianProgram {
   assessments ImpactAssessment[]
   budgets Budget[]
   expenses Expense[]
+  partnerDocuments PartnerDocument[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([status, type])
