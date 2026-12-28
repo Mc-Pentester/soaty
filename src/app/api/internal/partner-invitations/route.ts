@@ -21,8 +21,8 @@ export async function GET() {
     });
     return NextResponse.json({ invitations }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
-    const status = error instanceof Error && error.message === "UNAUTHENTICATED" ? 401 : 403;
-    return NextResponse.json({ error: "FORBIDDEN" }, { status });
+    if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message === "UNAUTHENTICATED" ? 401 : 403 });
+    return NextResponse.json({ error: "INVITATION_LIST_FAILED" }, { status: 500 });
   }
 }
 
