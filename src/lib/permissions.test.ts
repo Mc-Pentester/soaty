@@ -119,6 +119,17 @@ describe("donation permission boundaries", () => {
   });
 });
 
+describe("partner document permission boundaries", () => {
+  it("limits document management to administrators and the two programme/project leads", () => {
+    expect(hasPermission("ADMIN", "partner-documents:manage")).toBe(true);
+    expect(hasPermission("PROGRAM_MANAGER", "partner-documents:manage")).toBe(true);
+    expect(hasPermission("PROJECT_MANAGER", "partner-documents:manage")).toBe(true);
+    expect(hasPermission("PARTNER", "partner-documents:manage")).toBe(false);
+    expect(hasPermission("TREASURER", "partner-documents:manage")).toBe(false);
+    expect(hasPermission("MEMBER", "partner-documents:manage")).toBe(false);
+  });
+});
+
 describe("public member permission boundaries", () => {
   it("does not grant partner accounts internal staff permissions", () => {
     for (const permission of ["users:manage", "campaigns:read", "treasury:read", "reports:read", "partner-documents:manage", "partners:manage"] as const) expect(hasPermission("PARTNER", permission)).toBe(false);
