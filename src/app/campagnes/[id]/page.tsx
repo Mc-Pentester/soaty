@@ -19,12 +19,13 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   });
   if (!campaign) return { title: "Campagne SOATY" };
   const description = campaign.summary || campaign.description.slice(0, 160);
+  const configuredPublicUrl = process.env.SOATY_PUBLIC_URL || process.env.NEXT_PUBLIC_SITE_URL;
   return {
     title: campaign.title + " | SOATY",
     description,
-    alternates: {
-      canonical: "/campagnes/" + (campaign.slug ?? id),
-    },
+    alternates: configuredPublicUrl
+      ? { canonical: "/campagnes/" + (campaign.slug ?? id) }
+      : undefined,
     openGraph: { title: campaign.title, description, type: "article", images: campaign.coverImageUrl ? [campaign.coverImageUrl] : undefined },
     twitter: { card: "summary_large_image", title: campaign.title, description, images: campaign.coverImageUrl ? [campaign.coverImageUrl] : undefined },
   };
