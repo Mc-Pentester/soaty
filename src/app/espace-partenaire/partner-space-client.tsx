@@ -71,7 +71,7 @@ export default function PartnerSpaceClient({ canManage }: { canManage: boolean }
           <form onSubmit={upload} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 12 }}>
             <label style={labelStyle}>Titre du document<input name="title" required minLength={2} maxLength={180} style={fieldStyle} /></label>
             <label style={labelStyle}>Catégorie<select name="category" required style={fieldStyle}><option value="PROJECT">Projet</option><option value="PUBLIC_REPORT">Rapport public</option></select></label>
-            <label style={labelStyle}>Nom du projet (facultatif)<input name="projectName" maxLength={180} style={fieldStyle} /></label>
+            <label style={labelStyle}>Nom du projet<input name="projectName" required maxLength={180} style={fieldStyle} /></label>
             <label style={labelStyle}>Fichier (PDF, JPG, PNG)<input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required style={fieldStyle} /></label>
             <label style={{ ...labelStyle, gridColumn: "1 / -1" }}>Description<textarea name="description" maxLength={2000} rows={2} style={fieldStyle} /></label>
             <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}><input name="published" type="checkbox" value="true" /> Publier immédiatement pour les partenaires</label>
