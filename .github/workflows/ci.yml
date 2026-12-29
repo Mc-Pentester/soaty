@@ -24,6 +24,7 @@ jobs:
           --health-retries 5
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/soaty_test?schema=public
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/soaty_test?schema=public
       RATE_LIMIT_HASH_SECRET: soaty-ci-rate-limit-secret-32-characters-minimum
     steps:
       - uses: actions/checkout@v4
